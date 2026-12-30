@@ -36,7 +36,7 @@ moment later you ease back out to the whole country, the car where you left it.
 - **You gain:** no back button, no small map, and the empty West is one hop. You always know where you are. Chapel Hill to
   Philadelphia took about 4 seconds at full lean, and New York 1 more.
 - **It costs:** nothing on the first screen says it is about roads until you touch it. If you lift your finger too long you are
-  back out, and must dive again. On the whole country a fingertip covers about 100 miles.
+  back out, and must dive again. On the whole country a fingertip (44 pixels) covers about 300 miles.
 
 ### B. Stay close
 
@@ -125,7 +125,7 @@ small roads while the land moves (`light` in `FEEL` does it for the dive), then 
 
 ## Good to know
 
-- **Why it must go close.** On the whole country 125 miles is 11 pixels, so a small station's reach is one or two. Up there the
+- **Why it must go close.** On the whole country 125 miles is about 18 pixels, so a small station's reach is one or two. Up there the
   pools are drawn no smaller than a dot; close up they are true to scale.
 - **Reach is the page's own** (`web/src/features/screensaver/air.ts`). It disagrees with the research on some: WXPN 26 miles against
   34, WFMT 34 against 43. Neither was changed. The Drop has no figure there, so it has the research's 7 miles.
