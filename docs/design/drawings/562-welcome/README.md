@@ -1,6 +1,7 @@
 # A welcome for new listeners (#562)
 
-> **Where it stands:** three concepts drawn on 30 Dec 2026, for Miles to choose from. Nothing is picked and nothing is built.
+> **Where it stands:** Miles chose C, the letter, on 30 Dec 2026, and only C launches: no A, no B, and no comparison between them. Its words
+> are still to be chosen, from `copy.md`. Nothing is built yet.
 >
 > **To touch them:** open [`page.html`](page.html) from a checkout in a browser (GitHub shows only its code). In a terminal, at the
 > top of the checkout: `open docs/design/drawings/562-welcome/page.html`. It is the real page on sample songs, and it plays nothing.
