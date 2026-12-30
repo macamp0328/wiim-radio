@@ -746,3 +746,29 @@
 {"station": "WXPN 88.5", "kind": "song", "at": 1798614036, "show": "Echoes with John Diliberto", "seconds": 110, "right": 110, "counted": true, "stream": -10, "source": -30, "gap": 40, "card": -30}
 {"station": "WXPN 88.5", "kind": "ahead", "at": 1798611756, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798611749, "seconds": 2386, "right": 2386}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798622127, "show": "Variety Mix with Abbie", "seconds": 210, "right": 56}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798622337, "show": "Variety Mix with Abbie", "seconds": 29, "right": 0, "counted": true, "stream": -10}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798622367, "show": "Variety Mix with Abbie", "seconds": 165, "right": 159, "counted": true, "stream": -10, "source": -17, "gap": 40, "card": 3}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798622532, "show": "Variety Mix with Abbie", "seconds": 239, "right": 238, "counted": true, "stream": -10, "source": -2, "gap": 43, "card": -2}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798622772, "show": "Variety Mix with Abbie", "seconds": 214, "right": 194, "counted": true, "stream": -10, "source": -2, "gap": 29, "card": 18}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798623255, "show": "Variety Mix with Abbie", "seconds": 119, "right": 100, "counted": true, "stream": -10, "source": -5, "gap": 97, "card": 15}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798623374, "show": "Variety Mix with Abbie", "seconds": 245, "right": 245, "counted": true, "stream": -10, "source": -4, "gap": 30, "card": -4}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798623620, "show": "Variety Mix with Abbie", "seconds": 261, "right": 248, "counted": true, "stream": -10, "source": 10, "gap": 23, "card": 10}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798623881, "show": "Variety Mix with Abbie", "seconds": 328, "right": 306, "counted": true, "stream": -10, "source": 9, "gap": 32, "card": 19}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798624356, "show": "Variety Mix with Abbie", "seconds": 133, "right": 106, "counted": true, "stream": -10, "source": 14, "gap": 62, "card": 25}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798624489, "show": "Variety Mix with Abbie", "seconds": 21, "right": 0}
+{"station": "KEXP 90.3", "kind": "ahead", "at": 1798622120, "seconds": 10.0}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798622136, "show": "Music Mix", "seconds": 157, "right": 157}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798622294, "show": "Music Mix", "seconds": 265, "right": 208, "counted": true, "stream": -10, "card": 56}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798622560, "show": "Music Mix", "seconds": 193, "right": 160, "counted": true, "stream": -10, "card": 30}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798622753, "show": "Music Mix", "seconds": 253, "right": 234, "counted": true, "stream": -10, "card": 17}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798623007, "show": "Music Mix", "seconds": 238, "right": 172, "counted": true, "stream": -10, "card": 63}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798623245, "show": "Music Mix", "seconds": 222, "right": 154, "counted": true, "stream": -10, "card": 65}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798623467, "show": "Music Mix", "seconds": 172, "right": 148, "counted": true, "stream": -10, "card": 23}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798623640, "show": "Music Mix", "seconds": 178, "right": 146, "counted": true, "stream": -10, "card": 30}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798623818, "show": "Music Mix", "seconds": 192, "right": 158, "counted": true, "stream": -10, "card": 32}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798624011, "show": "Music Mix", "seconds": 198, "right": 176, "counted": true, "stream": -10, "card": 19}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798624210, "show": "Music Mix", "seconds": 190, "right": 128, "counted": true, "stream": -10, "card": 61}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798624400, "show": "Music Mix", "seconds": 110, "right": 58, "counted": true, "stream": -10, "card": 50}
+{"station": "WNXP 91.1", "kind": "ahead", "at": 1798622120, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798622113, "seconds": 2386, "right": 2386}
