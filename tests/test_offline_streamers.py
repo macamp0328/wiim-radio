@@ -363,7 +363,8 @@ class DashboardStateTests(unittest.TestCase):
 
 
 class ScriptedStreamer(wiim.WiiM):
-    """A streamer that does as `does` says at each question: "answers", "fails", or "hangs" until `free` is set."""
+    """A streamer that does as `does` says at each question: "answers", "slow" (answers after a moment), "fails",
+    or "hangs" until `free` is set."""
 
     def __init__(self, ip, name, model="WiiM_Pro"):
         super().__init__(ip, name, model)
@@ -373,7 +374,9 @@ class ScriptedStreamer(wiim.WiiM):
         self.asked += 1
         if self.does == "hangs":
             self.free.wait(5)
-        if self.does != "answers":
+        if self.does == "slow":
+            time.sleep(0.03)
+        elif self.does != "answers":
             raise wiim.WiiMError("no answer")
         return {"state": self.playing, "title": "Song", "artist": "Band", "volume": "50", "muted": False, "grouped": False}
 
@@ -404,9 +407,6 @@ class MissedLookTests(unittest.TestCase):
         if does:
             self.pro.does = does
         row, = self.devices.states()
-        if self.pro.does == "fails":        # a silent one is not waited for: let its question end before the next look
-            for ask, _ in list(self.devices._inflight.values()):
-                ask.exception(timeout=5)
         return row
 
     def settle(self, does="answers"):
@@ -438,15 +438,30 @@ class MissedLookTests(unittest.TestCase):
         self.assertEqual([self.look("hangs") for _ in range(6)], [before] * 6)    # several phones at once
         self.assertEqual(self.pro.asked, 2)
 
-    def test_a_streamer_really_off_is_soon_shown_so_and_does_not_hold_the_page(self):
+    def test_a_streamer_really_off_is_soon_shown_so_and_then_holds_no_page(self):
         self.look()
         with mock.patch.object(dashboard, "SHOWN_SECONDS", 0.3):
             self.assertTrue(self.look("hangs")["ok"])
-            started = time.monotonic()
-            self.assertTrue(self.look()["ok"])
-            self.assertLess(time.monotonic() - started, 0.09)   # already silent: not waited for
             time.sleep(0.35)
             self.assertFalse(self.look()["ok"])                 # time is up, after one missed question only
+            started = time.monotonic()
+            self.assertFalse(self.look()["ok"])
+            self.assertLess(time.monotonic() - started, 0.09)   # shown as off: not waited for
+
+    def test_after_one_failed_look_and_a_long_gap_a_healthy_streamer_is_on(self):
+        before = self.look()
+        with mock.patch.object(dashboard, "SHOWN_SECONDS", 0.05):
+            self.assertEqual(self.look("fails"), before)
+            time.sleep(0.1)                  # as a quiet page: longer than SHOWN_SECONDS to its next look
+            self.assertEqual(self.look("slow"), before)     # waited for, so this look has its answer
+            self.assertEqual(self.devices._silent, set())
+
+    def test_after_two_failed_looks_the_third_waits_for_its_own_answer(self):
+        before = self.look()
+        self.look("fails")
+        self.look()
+        self.assertEqual(self.look("slow"), before)
+        self.assertEqual(self.devices._last[("10.0.0.1", "10.0.0.1")].misses, 0)
 
     def test_back_on_it_is_shown_at_once_and_forgiven_again(self):
         self.look()
@@ -465,11 +480,13 @@ class MissedLookTests(unittest.TestCase):
         self.pro.does = "hangs"
         self.assertFalse(self.look()["ok"])
 
-    def test_an_answer_from_before_a_pause_in_the_looks_is_not_shown(self):
+    def test_after_a_pause_in_the_looks_one_miss_leaves_it_on_but_not_what_it_played(self):
         self.look()
         time.sleep(0.1)
         with mock.patch.object(dashboard, "SHOWN_OLDEST", 0.05):
-            self.assertFalse(self.look("fails")["ok"])
+            row = self.look("fails")
+        self.assertEqual((row["ok"], row["volume"]), (True, "50"))
+        self.assertFalse(set(dashboard.PLAYBACK) & set(row))
 
     def test_after_our_own_stop_what_it_was_playing_is_not_said(self):
         self.assertEqual(self.look()["state"], "play")

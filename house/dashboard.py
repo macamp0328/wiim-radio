@@ -65,8 +65,8 @@ STATE_WAIT = 2.0         # longest a page refresh waits for the streamers; a swi
 SHOWN_MISSES = 3         # ... until it has missed this many looks in a row,
 SHOWN_SECONDS = 15       # or the first it missed was this long ago, however few came after
 SHOWN_OLDEST = 65        # an answer older than this when it first missed was from before a pause in the looks (a page
-                         # looks at least once a minute while it has anything to keep up with), and is not shown
-PLAYBACK = ("state", "slot", "title", "artist")     # what a Play or a Stop of ours changes in a streamer's row
+                         # looks at least once a minute while it has anything to keep up with): what it played is not said
+PLAYBACK = ("state", "slot", "title", "artist")     # what a row says is playing, which may no longer be so
 JOIN_PATIENCE = 2.0      # longest Play waits to hear from each other streamer before leaving it out
 PLAYING_WAIT = 8.0       # longest a switch stays held, after regrouping, for the leader to say it is playing
 PLAYING_POLL = 0.3       # how often it is asked meanwhile
@@ -171,6 +171,7 @@ class LastHeard:
     misses: int = 0
     since: float = 0.0                  # when the first of those was
     missed: Optional[Future] = None     # the last one counted, so that it is counted once
+    shown: bool = True                  # whether the last look showed it as on
 
 
 class Devices:
@@ -508,11 +509,14 @@ class Devices:
                 asked[d.ip] = ask
             for key in [k for k, (f, _) in self._inflight.items() if k not in active_keys and f.done()]:
                 self._inflight.pop(key, None)
-            to_wait = [f for ip, (f, _) in asked.items() if ip not in self._silent]
+            # Held for: those that answered last time, and those the last look still showed as on, whose next answer
+            # decides it. Unheard, that answer would count as a missed look however soon it came.
+            to_wait = [f for ip, (f, _) in asked.items()
+                       if ip not in self._silent or ((ip, leader.ip) in self._last and self._last[(ip, leader.ip)].shown)]
         for key, (fut, put) in new_asks:
             fut.add_done_callback(lambda f, key=key, put=put: self._note(key, f, put))
         # Every streamer is asked every time, so one that has just been switched on shows up on
-        # the next refresh. Only those that answered last time are worth holding the page for.
+        # the next refresh.
         wait(to_wait, timeout=STATE_WAIT)
         rows = []
         for d in devices:
@@ -523,6 +527,9 @@ class Devices:
             if not (said and said["ok"]):
                 off = {"ip": d.ip, "name": d.name, "ok": False, "leader": d.ip == leader.ip}
                 said = self._last_word(key) or said or off
+            with self._state_lock:
+                if key in self._last:
+                    self._last[key].shown = said["ok"]
             rows.append(said)
         return sorted(rows, key=lambda r: not r["leader"])
 
@@ -543,17 +550,17 @@ class Devices:
 
     def _last_word(self, key: Tuple[str, str]) -> Optional[dict]:
         """What to show for a streamer this look has no good answer from: its last one, or None when it is to be
-        shown as off. One never heard is off at once. Without what it was playing, if we have played or stopped
-        since it said so."""
+        shown as off. One never heard is off at once. What it was playing is left out when that answer is old, or
+        from before our own last Play or Stop."""
         now = time.monotonic()
         with self._state_lock:
             last = self._last.get(key)
             if last is None or last.misses >= SHOWN_MISSES:
                 return None
             since = last.since or now
-            if now - since >= SHOWN_SECONDS or since - last.at > SHOWN_OLDEST:
+            if now - since >= SHOWN_SECONDS:
                 return None
-            forgotten = PLAYBACK if last.asked <= self._changed else ()
+            forgotten = PLAYBACK if since - last.at > SHOWN_OLDEST or last.asked <= self._changed else ()
             return {field: value for field, value in last.row.items() if field not in forgotten}
 
 
