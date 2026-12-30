@@ -42,7 +42,7 @@ KNOWN = {
     "104.5 Dave FM": (104.5, "unknown", "start_only", "not_seen", "artist-title", "performer", "no", "SecureNet Systems", "one_programme", "unknown"),
     "WMSE 91.7": (91.7, "unknown", "start_only", "not_seen", "title-by-artist-alone", "performer", "yes", "Spinitron", "wmse", "unknown"),
     "WXPN 88.5": (88.5, 40, "start_only", "sometimes", "artist-title", "performer", "no", "", "wxpn", "unknown"),
-    "KALX 90.7": (90.7, "unknown", "start_only", "not_seen", "artist-title", "performer", "yes", "Spinitron", "spinitron", "unknown"),
+    "KALX 90.7": (90.7, "n/a", "none", "not_seen", "artist-title", "performer", "yes", "", "spinitron", "unknown"),
     "WNXP 91.1": (91.1, "n/a", "none", "sometimes", "artist-title", "performer", "no", "", "wnxp", "unknown"),
     "The Drop 104.7": (104.7, "n/a", "none", "not_seen", "title-hyphen-artist", "performer", "no", "", "one_programme", "unknown"),
     "KCRW Eclectic24": (89.9, "unknown", "start_only", "not_seen", "artist-title", "performer", "no", "", "one_programme", "unknown"),

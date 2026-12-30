@@ -412,6 +412,44 @@ class SpinitronAddressTests(unittest.TestCase):
         self.assertEqual(got.call_args[0][0], "https://spinitron.com/KALX/")      # without it, a 301
 
 
+class KalxTests(unittest.TestCase):
+    """What KALX's front page asks for (30 Dec 2026), with made-up names."""
+
+    PIECE = """
+        <div class="on-the-air">
+        <span class="small-14">On the Air:</span> <span class="small-15 artist bold">DJ Someone\t\t</span>
+        </div>
+        <div class="title">
+            <div class="img-box"><img width="100" src="https://example.org/cover.jpg"\\></div>
+            <span class="small-15 artist bold">The B&amp;Bs\t\t</span>
+            <p class="song small-14 bold">A  Song\t\t</p>
+            <p class="release small-13">from From Here\t\t</p>
+        </div>
+    """
+
+    def test_the_song_and_its_cover_but_not_the_dj(self):
+        self.assertEqual(np.parse_kalx(self.PIECE), {"title": "A Song", "artist": "The B&Bs", "album": "From Here",
+                                                     "art": "https://example.org/cover.jpg"})
+
+    def test_a_song_with_no_release_or_cover_is_still_a_song(self):
+        bare = self.PIECE.replace("from From Here", "from").replace("https://example.org/cover.jpg", "")
+        self.assertEqual(np.parse_kalx(bare), {"title": "A Song", "artist": "The B&Bs", "album": ""})
+
+    def test_no_song_or_a_changed_page_gives_nothing(self):
+        for page in ("", "<html>Down for maintenance</html>", self.PIECE.replace("A  Song", ""),
+                     self.PIECE.replace("The B&amp;Bs", ""), self.PIECE.replace('class="title"', 'class="now"'),
+                     self.PIECE.split('<div class="title">')[0]):
+            self.assertEqual(np.parse_kalx(page), {}, page)
+
+    def test_it_is_asked_at_the_stations_own_site(self):
+        st = Station(1, "X", "City", "tag", "q", "https://example.org/x", "kalx")
+        with mock.patch.object(np, "http_get", return_value=self.PIECE) as got, \
+                mock.patch.object(np.guest, "_asked", {}), mock.patch.object(np.guest, "_refused", {}):
+            self.assertEqual(np.fetch_kalx(st)["title"], "A Song")
+        self.assertEqual(got.call_args[0][0],
+                         "https://www.kalx.berkeley.edu/wp-content/plugins/kalx-spinitron/now-playing.php")
+
+
 class SpinitronTests(unittest.TestCase):
     """The parts of https://spinitron.com/<CALL> that are read, as they were on 23 Dec 2026."""
     AT = datetime(2026, 12, 23, 18, 50, tzinfo=timezone.utc).timestamp()        # 10:50 AM in Los Angeles

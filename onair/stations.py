@@ -270,9 +270,10 @@ STATIONS: List[Station] = [
                     "stream_text": Seen("song", "2026-12-24", how="and programme segments by name"),
                     "opens_with_advert": _advert(2, 16)}),
     Station(16, "KALX 90.7", "Berkeley", "College / indie", "425k FLAC",
-            "https://stream.kalx.berkeley.edu:8443/kalx.flac", "spinitron", "KALX",
+            "https://stream.kalx.berkeley.edu:8443/kalx.flac", "kalx", "",
             "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/27/27/5c/27275cdf-2886-cd42-659b-31b494e268a2/AppIcon-0-0-1x_U007emarketing-0-5-85-220.png/512x512bb.jpg",
-            traits={**_look(73, 0.8, "breathe", 3.4, 37.87, -122.27, "America/Los_Angeles", 90.7, own_signal=YES), "loudness": _loudness(-16.2, 5), "starts_behind": _behind(2), "platform": "Spinitron", "feed_zone": "America/Los_Angeles", "timing": "start_only", "guide": "spinitron", "spinitron": "KALX", "scraped": YES,
+            traits={**_look(73, 0.8, "breathe", 3.4, 37.87, -122.27, "America/Los_Angeles", 90.7, own_signal=YES), "loudness": _loudness(-16.2, 5), "starts_behind": _behind(2), "feed_zone": "America/Los_Angeles", "timing": "none", "guide": "spinitron", "spinitron": "KALX", "scraped": YES,
+                    "delay": Seen(NOT_APPLICABLE, "2026-12-30", how="its song comes with no start time"),
                     "stream_text": Seen("empty", ADDED, how="no titles in the AAC stream, so its delay cannot be timed this way"),
                     # 4 rounds, not 4 of each stream: the page's AAC was compared in 3 (rounds 1, 3 and 5), the
                     # FLAC the speakers play in only 2 (rounds 1 and 4).

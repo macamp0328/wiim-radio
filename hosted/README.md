@@ -71,7 +71,7 @@ its card for five minutes (`live.settle`), and `history.is_new_play` says what i
   function has 40). A station that has not answered counts as a failed look, the others are written,
   and the slow one is not asked again while its request is still open.
 - **Stations that take turns** (those on Spinitron, which wants 10 seconds between two requests) are asked
-  one after another beside the rest, and written as they come: about 23 seconds a round for three of them, in
+  one after another beside the rest, and written as they come: about 12 seconds a round for two of them, in
   which nobody else's card waits and the others' cover art is looked for. The one looked at longest ago goes first, so one that missed its turn on a slow round
   (the log names it) is first in the next. WMSE, whose stream is read too, is given 30 seconds' start in that line
   (`HEAD_START`), so that on an ordinary round it goes first and its second look comes far enough after, and one that missed its turn still goes ahead of it. The functions take turns there with each other too, through a lease
@@ -83,7 +83,7 @@ its card for five minutes (`live.settle`), and `history.is_new_play` says what i
   passed up: nothing is written as failed, its card stays, and WMSE's stream is still read. The poller's log says
   "every 3 min" when it slows and "at the usual pace again" when it stops; search for those to see if it helps.
 - **A second look** (`SECOND_LOOK`) comes 26 seconds after the first, for the stations that may be asked twice a minute
-  (`nowplaying.may_look_twice`: not those on Spinitron, WXYC or WNXP). WMSE's stream is its own and not Spinitron's, so
+  (`nowplaying.may_look_twice`: not those on Spinitron, KALX, WXYC or WNXP). WMSE's stream is its own and not Spinitron's, so
   that alone is looked at again (`live.listen_again`). It writes only the cards that changed, and one that
   fails is dropped. `/api/now` says when the next cards are due (`next_look`, from `CARDS_KEPT`), and the page asks 1 to 4 seconds
   after that, so a new song on those stations waits 40 seconds at most where it was 90, for the same number of requests.

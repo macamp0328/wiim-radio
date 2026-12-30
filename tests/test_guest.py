@@ -304,6 +304,7 @@ class GuestTests(unittest.TestCase):
         self.refuse(403)
         self.refuse(403, site="example.org")
         self.refuse(403, site="api.wxyc.org")
+        self.refuse(403, site=np.KALX_SITE)
         sent = AssertionError("a request was sent")
         for feed in np.SELDOM:
             st = Station(1, "X", "City", "tag", "q", "https://example.org/stream", feed)

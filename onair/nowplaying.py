@@ -656,6 +656,38 @@ def fetch_spinitron(st: Station) -> Info:
     return parse_spinitron(page, st.trait("feed_zone"), time.time())
 
 
+# ---- KALX: the small "now playing" piece its own front page asks for -------------
+KALX_SITE = "www.kalx.berkeley.edu"
+KALX_NOW = f"https://{KALX_SITE}/wp-content/plugins/kalx-spinitron/now-playing.php"
+
+
+def parse_kalx(page: str) -> Info:
+    """The song on air, from the piece of HTML KALX's front page asks for. It gives no start time and no name of a
+    show, only the DJ, whom the programme guide names as the host. A piece with no song, or one that has changed,
+    gives nothing."""
+    _, found, block = page.partition('class="title"')
+    if not found:
+        return {}
+
+    def said(pattern: str) -> str:
+        m = re.search(pattern, block)
+        return _plain(m.group(1)) if m else ""
+
+    title = said(r'(?s)<p class="song\b[^"]*">(.*?)</p>')
+    artist = said(r'(?s)<span class="[^"]*\bartist\b[^"]*">(.*?)</span>')
+    if not title or not artist:
+        return {}
+    cover = re.search(r'<img[^>]*\bsrc="([^"]*)"', block)
+    return {"title": title, "artist": artist,
+            "album": re.sub(r"^from\b\s*", "", said(r'(?s)<p class="release\b[^"]*">(.*?)</p>')),
+            **_cover(html.unescape(cover.group(1)) if cover and "/placeholders/" not in cover.group(1) else None)}
+
+
+def fetch_kalx(st: Station) -> Info:
+    with guest.visit(KALX_SITE):
+        return parse_kalx(http_get(KALX_NOW, timeout=10))
+
+
 def _named(value) -> str:
     """A name given as text, or inside a record of its own."""
     value = value.get("name") if isinstance(value, dict) else value
@@ -886,13 +918,13 @@ FEEDS: Dict[str, Callable[[Station], Info]] = {
     "icy": fetch_icy, "cadence": fetch_cadence, "composer": fetch_composer, "kexp": fetch_kexp,
     "kcrw": fetch_kcrw, "wwoz": fetch_wwoz, "wqxr": fetch_wqxr, "current": fetch_current,
     "wxpn": fetch_wxpn, "wfuv": fetch_wfuv, "securenetsystems": fetch_securenetsystems,
-    "spinitron": fetch_spinitron, "wxyc": fetch_wxyc,
+    "spinitron": fetch_spinitron, "kalx": fetch_kalx, "wxyc": fetch_wxyc,
 }
 STREAM_EVERY = 25       # seconds between two looks at a stream whose titles are read beside a feed: twice a minute
 SAME_TITLE = 0.85       # how alike two titles by one artist must be to be one song
 _LOOKED: Dict[str, Tuple[float, Optional[Info]]] = {}      # each of those streams: when it was last looked at, and what it said
-SELDOM = {"icy", "spinitron", "wxyc"}   # asked once a minute at most on the Mac, and never a second time at once
-ONCE = {"wxyc"}         # and the hosted poller, which looks twice in a round, asks these only the first time
+SELDOM = {"icy", "spinitron", "kalx", "wxyc"}   # asked once a minute at most on the Mac, and never a second time at once
+ONCE = {"kalx", "wxyc"}  # and the hosted poller, which looks twice in a round, asks these only the first time
 SPACED = {"spinitron": SPINITRON}       # feeds whose stations share a site that wants time between requests
 
 
