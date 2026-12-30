@@ -9,6 +9,7 @@ import {
   type Store,
 } from '../../api';
 import { LAST_KEY } from '../../api/comeback';
+import { SCREEN_NAMES } from '../../shell/routes';
 import { stubMedia, unstubMedia } from '../../theme/testMedia';
 import { NEXT_MS } from '../figures/engine';
 import { due, PLAYED_KEY } from '../figures/memory';
@@ -333,11 +334,14 @@ describe('the words', () => {
     expect(quoted.textContent).not.toMatch(/spite|solution/);
   });
 
-  it('lead somewhere: to More for as long as the two pages are not built', async () => {
+  it('lead somewhere: to their own page once it is built, and to More until then', async () => {
     await visit();
     await run(AFTER_MS + 10);
-    for (const name of Object.values(words.LINKS))
-      expect(screen.getByRole('link', { name })).toHaveAttribute('href', '#/more');
+    for (const [page, name] of Object.entries(words.LINKS)) {
+      const built = (SCREEN_NAMES as readonly string[]).includes(page);
+      const to = built ? `#/${page}` : '#/more';
+      expect(screen.getByRole('link', { name })).toHaveAttribute('href', to);
+    }
   });
 });
 
