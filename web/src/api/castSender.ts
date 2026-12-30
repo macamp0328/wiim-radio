@@ -197,8 +197,9 @@ export function createGoogleSender(
       const now = mine.next;
       mine.next = null;
       try {
-        if (now > 0 && session.isMute()) await session.setMute(false);
+        // In this order: a muted TV keeps its old level underneath, which may be a loud one.
         await session.setVolume(now);
+        if (now > 0 && session.isMute()) await session.setMute(false);
       } catch {
         // what the TV says next is how loud it is
       }

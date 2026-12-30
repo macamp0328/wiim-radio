@@ -363,12 +363,15 @@ describe('a session', () => {
     expect(g.volumes().slice(before)).toEqual([0.65]);
   });
 
-  it('comes out of mute when it is turned up', async () => {
+  it('comes out of mute when it is turned up, and only once it has the new level', async () => {
     const g = await connected();
     g.session.mute = true;
     g.sender.turn(0.3);
     await Promise.resolve();
-    expect(g.log.slice(-2)).toEqual(['mute false', 'volume 0.3']);
+    expect(g.log.at(-1)).toBe('volume 0.3'); // the old level underneath may be a loud one
+    g.answers.shift()?.();
+    await Promise.resolve();
+    expect(g.log.slice(-2)).toEqual(['volume 0.3', 'mute false']);
   });
 
   it('looked for before the script has come is asked for once', () => {
