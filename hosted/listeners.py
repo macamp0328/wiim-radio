@@ -24,7 +24,9 @@ time between its words by this clock, and no silence counts for more than `KEPT`
 
 **Several instances at once**, each with rows read up to `REUSE` seconds ago:
 - A start and each mark are claimed with a write that only one can win (`Store.first`), so each is counted once.
-- A play this instance does not know, but whose start was counted, is looked for in the table.
+- A play this instance does not know, but whose start was counted, is looked for in the table. So is one that
+  only says it stopped, `STOPS_LOOKED_FOR` times between two reads of the rows. One stop more than that is let
+  go: its play then counts until its last word runs out, as for a page that just went away.
 - The limit for one address (`MOST_HERE`) is worked out from the rows, which costs no write. Pages that come
   at the same moment through several instances can pass it for a moment. The newest of them are then refused
   their next word, and are gone when their last one runs out.
@@ -48,6 +50,7 @@ MOST = 300          # pages counted at once: 10 writes a second of the table's 2
 MOST_HERE = 20      # and from one address: a household, an office, phones that share a network's address
 WINDOW = 15 * 60    # seconds until an address has another name; more than KEPT
 REUSE = 10          # seconds a warm instance uses the rows it read
+STOPS_LOOKED_FOR = 10   # in that time, of plays that it does not know
 GONE = 10 * 60      # a page silent for longer than this starts its time again, and is still not a new play
 MARKS = (3 * 60, 30 * 60, 2 * 3600)     # seconds of one play
 # The key for a visitor's local NPR station (#38; `LOCAL_SLOT` in web/src/api/local/pick.ts). Every place
@@ -87,6 +90,7 @@ class Listeners:
         self.store, self.clock, self.stations, self.name = store, clock, stations or {}, name
         self._rows: Dict[str, Row] = {}
         self._read: Optional[float] = None
+        self._stops = 0             # looked for since then
 
     def _known(self) -> Dict[str, Row]:
         now = self.clock()
@@ -97,7 +101,7 @@ class Listeners:
                 for who, row in self.store.listening(one).items():
                     if who not in rows or row["at"] >= rows[who]["at"]:
                         rows[who] = row
-            self._rows, self._read = rows, now
+            self._rows, self._read, self._stops = rows, now, 0
         return self._rows
 
     def _room(self, who: str, held: Optional[Row], names: Sequence[str], now: float) -> bool:
@@ -130,6 +134,10 @@ class Listeners:
         if slot and not self._room(who, held, names, now):
             return
         begins = bool(slot) and not held and self.store.first(who, "start")
+        if not held and not slot:
+            self._stops += 1
+            if self._stops > STOPS_LOOKED_FOR:
+                return
         if not held and not begins:
             held = self._before(who, now, GONE if slot else KEPT)
             if not held and not slot:                       # it stopped, and was never counted
