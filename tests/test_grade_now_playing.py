@@ -247,6 +247,17 @@ class Grading(unittest.TestCase):
         out = self.old_lines("WKCR", [{"from": 0, "to": 200, "titles": [title(0, "Zero by Zed")]}, again("Zero by Zed")])
         self.assertEqual((out["seconds"], out["doubted"]), (0, 200 + 290))
 
+    def test_a_title_nobody_saw_begin_stays_out_when_it_comes_back(self):
+        for between in ("WKCR", ""):        # a station line or nothing, for longer than a song is talked over
+            out = self.old_lines("WKCR", [{"from": 0, "to": 900, "titles": [
+                title(0, "Zero by Zed"), title(100, between), title(600, "Zero by Zed")]}])
+            self.assertEqual((out["seconds"], out["doubted"]), (0, 100 + 300))
+        first = {"from": 0, "to": 900, "titles": [title(0, "Zero by Zed"), title(100, "One by Ann"),
+                                                  title(600, "Zero by Zed")]}
+        later = {"from": 910, "to": 1200, "titles": [title(910, "Two by Bob"), title(1000, "Zero by Zed")]}
+        out = self.old_lines("WKCR", [first, later])
+        self.assertEqual((out["seconds"], out["doubted"]), (500, 100 + 300 + 90 + 200))
+
     def test_the_report_says_a_station_may_have_stood_on_an_old_line(self):
         wkcr = named("WKCR")
         events = [{"type": "poll", "site": "public", "at": 0}, {"type": "poll", "site": "public", "at": 6300},

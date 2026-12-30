@@ -19,7 +19,7 @@ titles cannot be graded: the report says so and gives only what the card did.
 The one open connection can be given an old line too, and keep it for hours while the station plays on (#536).
 So a title is believed for so long and no longer (`believed_for`), counted from when it was first heard, over
 reconnections. On a stream known to go back to old lines (the `falls_back` trait) only a title that was seen to
-come is counted.
+come is counted, and one that was not stays out each time it comes back.
 
 Gentle on purpose: few streams at once, none played or recorded, and a stream that opens with an advert for
 On Air (WNXP) gets one connection in half an hour, with no second try.
@@ -479,12 +479,14 @@ def grade_stream(st: Station, streams: List[dict], cards: Cards, sources: Tuple[
     A title is taken at its word for `believed_for` seconds and what follows is only in `standing`. One that was up for
     longer than that and that nobody saw begin is left out whole. A connection that is told the title the one before
     ended on has had it up since then: hand the same `held` to each call for a station, earliest watch first. On a
-    stream that goes back to old lines, a title nobody saw begin is left out however short, and is in `doubted`."""
+    stream that goes back to old lines, a title nobody saw begin is left out however short, each time it is told
+    again too, and is in `doubted`."""
     shows = [words(r.get("show")) for r in cards.rows if r.get("show")]
     out = {"songs": 0, "missed": 0, "lags": [], "right": 0, "wrong_song": 0, "show": 0, "nothing": 0, "seconds": 0,
            "talk": {"song": 0, "show": 0, "nothing": 0}, "talk_seconds": 0, "texts": 0, "standing": 0, "doubted": 0,
            "plays": []}
     held = {} if held is None else held     # the song the last connection ended on, and since when it was up
+    unseen = held.setdefault("unseen", set())      # songs left out because nobody saw them begin
     for stretch in streams:
         titles = [t for t in stretch["titles"] if t["at"] < stretch["to"]]
         out["texts"] += sum(1 for t in titles if t["text"])
@@ -498,11 +500,14 @@ def grade_stream(st: Station, streams: List[dict], cards: Cards, sources: Tuple[
             standing = 0
             if song:
                 since, seen_to_come = start, start != opening
-                if before and before["song"] == named_by(song) and start - before["to"] <= believed_for(st):
+                if before.get("song") == named_by(song) and start - before["to"] <= believed_for(st):
                     since, seen_to_come = min(start, before["since"]), before["seen_to_come"]
+                if named_by(song) in unseen:        # an old line that comes back has not just begun
+                    seen_to_come = False
                 before = {}             # only a connection's first song can be the one the last ended on
                 held.update(song=named_by(song), since=since, seen_to_come=seen_to_come, to=end)
                 if not seen_to_come and st.trait("falls_back") == YES:
+                    unseen.add(named_by(song))
                     out["doubted"] += end - start
                     first_song = False
                     continue

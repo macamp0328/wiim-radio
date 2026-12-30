@@ -428,7 +428,7 @@ Not covered: a real piece of more than an hour that an old line breaks into, wit
 **The daily measuring does the same since 30 Dec 2026** (#536), with no connection more than before:
 
 - *A title keeps its age over a reconnection.* One that the new connection is told and the last one ended on has been up since it was first heard, so it gets no 15 minutes more. This holds for every station, and from one watch to the next when several are reported together.
-- *On a stream that goes back to old lines* (`falls_back`, only WKCR today), a title nobody saw begin is left out, however short. That is what a connection is told as it starts, and nothing says how old it is. A watch that starts on an old line no longer counts it as true. The cost: the end of a true piece that was on at the start is lost too, and a watch in which no new title comes has no score.
+- *On a stream that goes back to old lines* (`falls_back`, only WKCR today), a title nobody saw begin is left out, however short. That is what a connection is told as it starts, and nothing says how old it is. It stays out each time it comes back, after other lines too. A watch that starts on an old line no longer counts it as true. The cost: the end of a true piece that was on at the start is lost too, and a watch in which no new title comes has no score.
 - *The sheet says so:* the minutes left out this way, and each watch that got no score because of it.
 
 Asking with short new connections beside the open one was not done. They are told the old line at times as well, so one that agrees proves little.
