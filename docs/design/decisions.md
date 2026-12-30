@@ -756,6 +756,15 @@ The same page, where there is no house.
 - Not his words, his to change: the words "Even out loud stations"; on the public site only,
   where the page does the playing; not shown where the browser ignores a page's volume (iPhone).
 
+## 23. Road trip (#437)
+
+- Of the ways to drive ([`drawings/437-road-trip/`](drawings/437-road-trip/README.md)) Miles picked **A, dive and rise,
+  with the finger leading the car** (30 Dec 2026), after driving the rough version: "for driving, just did the demo. I
+  like "drive" and finger leads the car". No key there says Drive, so it is read as Dive.
+- The other ways (stay close, the lens, held to the road, one highway as a dial) stay as drawings that were not picked.
+- **Building it for real is a separate go, which he has not given.**
+- Still open: whether it was smooth on his phone, and whether Dive comes back up too soon after he lets go.
+
 ## How it is being built
 
 Miles's answers on 21 Dec 2026, when asked how to plan the build:
