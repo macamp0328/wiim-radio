@@ -390,13 +390,15 @@
 }
 
 /* ---- LinkRow: the row that leads to another screen -------------------------------------- */
+/* The height is the one-line row's (58 px, the text centred in it). Two lines of words take the
+   padding too: the key grows by the second line and keeps the same space above and below (#511). */
 .link-row {
   flex: none;
   justify-content: space-between;
   gap: 10px;
   width: 100%;
   min-height: 58px;
-  padding: 0 14px;
+  padding: 7.5px 14px;
   text-align: left;
 }
 
@@ -413,8 +415,8 @@
   line-height: 1;
 }
 
-/* Never cut: no other place says it whole. On a narrow phone it takes a second line, which the
-   row's own height has room for, so nothing below moves. */
+/* Never cut: no other place says it whole. On a narrow phone it takes a second line, and the row
+   grows for it (see .link-row), so nothing is pressed against an edge (#511). */
 .link-row-sub {
   font: var(--type-readout);
   text-wrap: balance;
@@ -450,15 +452,15 @@
 }
 
 .toast[data-nudge="odd"] {
-  animation: toastNudge 0.2s ease-out;
+  animation: toastNudge var(--dur-nudge) ease-out;
 }
 
 .toast[data-nudge="even"] {
-  animation: toastNudgeAgain 0.2s ease-out;
+  animation: toastNudgeAgain var(--dur-nudge) ease-out;
 }
 
 .toast[data-leaving] {
-  animation: toastOut 0.15s ease-in both;
+  animation: toastOut var(--dur-toast-out) ease-in both;
 }
 
 /* A warning is cream; a failure is ink, like any other word. The words say which. */

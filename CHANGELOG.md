@@ -11,6 +11,85 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v231 (30 Dec 2026): YouTube matches are checked again after 30 days
+
+- Changed: a song's YouTube link older than 30 days is checked with YouTube before it is shared, saved or shown in the saved list, as YouTube's rules ask. It costs no search. A video that has gone is looked for again, and a saved song waits to be added with the new one (#529).
+- Changed: only the video's id is kept of what YouTube answers, not its title or channel (#529).
+- Changed: while YouTube cannot be asked, an old link is left out instead of used (#529).
+
+## v230 (30 Dec 2026): More rows that take two lines
+
+- Fixed: on a narrow phone, a More row whose words take two lines (the Screensaver row's "The song, a clock and faces, full screen") now grows to fit them. Its title no longer sits against the top edge and the second line no longer runs into the bottom, and the space above and below is the same as on a one-line row (#511).
+- Changed: a "Cast to a TV" row whose line takes two lines grows the same way, so the rows below it move down while it does.
+
+## v229 (29 Dec 2026): An old title no longer takes WKCR's card back
+
+- Fixed: WKCR's stream sometimes goes back to a title that has stood for an hour or more, just after it named a new piece. The card then went back to it too, for up to 15 minutes each time. Now the new piece keeps the card for its time, and then the show's name comes (#273).
+
+## v228 (29 Dec 2026): Even out loud stations
+
+- New: More on the public site has a switch, "Even out loud stations". Turned on, louder stations play softer, so changing station jumps less. It is off until you turn it on. Not on iPhones, which do not let a page set the volume (#247).
+
+## v227 (29 Dec 2026): WKCR's card no longer drops a piece that is still playing
+
+- Fixed: WKCR's stream at times tells On Air no title for a minute or so while a piece is still on, and the card then went to the show's name and back, 15 times in two hours one morning. Now the piece stays (#273).
+
+## v226 (29 Dec 2026): How loud each station runs
+
+- New: a table of how loud each of the 18 stations runs, how far apart they are, and what matching them would
+  take, in `docs/station-loudness.md`, with the tool that measures it (`python3 -m tools.loudness`). Nothing on
+  the page changes (part of #247).
+
+## v225 (29 Dec 2026): A check or a trial waits as the dashboard does
+
+- Fixed: while the Mac's dashboard was waiting after Spinitron's "too many requests", `dashboard.py --check`
+  and a trial dashboard asked its pages anyway. Both now read the dashboard's list, without changing it, and
+  wait too. The check marks what it did not ask `--` with how long is left, and does not count it as a
+  failure (#525).
+
+## v224 (29 Dec 2026): Long pieces on WFMU and WKCR stay up while they play
+
+- Fixed: a long piece on WFMU left the card after five and a half minutes while it was still playing ("In C" ran for 47). It now stays while the station still names it, for an hour at most (#273).
+- Fixed: WKCR's card dropped a Mass or a cantata when the one movement the host had named would have been over. The title now stays while the station names it, 15 minutes at most (#273).
+- Fixed: on WYEP, a song that its list named very far ahead could show too early (#273).
+
+## v223 (28 Dec 2026): The Mac remembers that Spinitron refused it
+
+- Fixed: the Mac's dashboard forgot Spinitron's "too many requests" each time an update restarted it, and asked
+  at the full pace again at once. It now keeps that in a small file, `refusals.json`, so a restart keeps the
+  wait and the slower pace (#524). Just after a restart in the slower pace, KXLU, WMSE and KALX may show no
+  song for up to 3 minutes, until their pages are due.
+
+## v222 (28 Dec 2026): Quieter motion in the background
+
+- Changed: on the screensaver and the TV two or three small leaves drift by, in a soft shade of the station's own colour, where there were about fifteen with dark outlines. Snow, petals, dust and fireflies are as few and as soft; the snow stays white.
+- Changed: one small thing happens at a time. On the screensaver a note leaves the singing face, a ring spreads from its city, your dot glows as if it had heard it, and then it is quiet for a moment. The signal map has the ring and the dot. The sunburst and the line to your dot move much more slowly.
+- Changed: the ON AIR light's pulse and the playing key's lamp are slower and fainter.
+
+## v221 (28 Dec 2026): A cast no longer stutters on some local stations
+
+- Fixed: casting a local station that comes through StreamTheWorld to a newer TV made it drop out again and again, or stay silent for 12 seconds. The TV now gets the whole stream on one line, as it does for other stations (#495).
+
+## v220 (28 Dec 2026): The public site's build is tried before a merge
+
+- Changed: the checks now build the public site's page too, into a throwaway folder, so a change that would only have failed while the site was being put up fails on the pull request instead (#500).
+
+## v219 (28 Dec 2026): Stopping the scrolling keys only stops them
+
+- Fixed: a finger put down to stop the station keys while they scroll no longer counts as a hold or
+  a tap, so it cannot open Last 10 or change the station (#506). This covers small keys, and the
+  plain list under "reduce motion". Holding a still key opens Last 10 as before.
+
+## v218 (28 Dec 2026): The status screen says when a site refused us
+
+- Changed: where a feed says a site refused us, it now also says when that was ("14 min ago"), not only how
+  long is left, so that an old refusal does not look like it was caused by an update (#496).
+
+## v217 (28 Dec 2026): WYEP's songs no longer turn over a minute early
+
+- Fixed: during WYEP's live shows its own song list runs one to three minutes ahead of the sound, more and more as the day goes on, and the card named the next song too soon. The card now learns how far ahead the list is from its last three songs (#273).
+- Fixed: after a restart, an old title from WKCR's stream kept taking turns with a long piece on the card. It now shows once at most (#273).
+
 ## v216 (28 Dec 2026): Two knobs round the back
 
 - New: on the Mac's page, More opens "Round the back". Turn two knobs (a cup of tea to a boilermaker, a tune you know to

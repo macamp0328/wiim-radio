@@ -87,8 +87,8 @@ What it balances, for whoever adds or moves a station later:
 - **Style:** no two neighbours share one, and the first six stations cover five.
 - **Easy and adventurous:** a challenging station is always followed by an easier one.
 - **Place:** never the same region twice in a row, and the three North Carolina stations are spread out (6, 9, 12).
-- **Loudness:** jumps are kept small where possible. The biggest measured is about 9 to 11 dB, from slot 7 to
-  8 (two samples). KALX, slot 16, has not been measured for loudness.
+- **Loudness:** jumps are kept small where possible. Every station in the lineup was measured several times on
+  28 and 29 Dec 2026: the levels and the biggest jumps are in `docs/station-loudness.md`.
 - **WiiM:** slots 1 to 12 are the presets and work as a loop, 12 back to 1. All 8 new stations
   were played on a WiiM Pro on 23 Dec 2026, KALX's FLAC and WMSE among them, and all 8 work.
 
@@ -498,10 +498,11 @@ and KJLH 102.3 in Los Angeles (Stevie Wonder's). All three are commercial. The s
 - **Only https streams play.** The public site's security rule (`media-src https:` in `web/hosted/_headers`)
   blocks http ones, so http addresses from old lists need an https version first.
 - **Stations are not equally loud.** The quietest (XRAY, -27.1) and the loudest (WMSE, -10.2) are about 17 dB
-  apart. Changing between them can startle someone in headphones. This was one ten-minute sample each, so
-  measure again before building anything. Evening them out in the page needs the station's server to allow it
-  (CORS). Most do. **WFMU and KFJC do not**, and an iPhone ignores a page's own volume setting, so those two could not
-  be evened out without a relay of our own.
+  apart. Changing between them can startle someone in headphones. This was one ten-minute sample each. The
+  lineup's stations were measured again, several times each, on 28 and 29 Dec 2026: build from
+  `docs/station-loudness.md`, not from these figures. A listener can have the page turn loud stations down (More), by the audio
+  element's volume (#247), which needs nothing from the station but which an iPhone ignores. Doing more than that (turning a
+  quiet one up) would need Web Audio, so the station's server would have to allow it (CORS): **WFMU and KFJC do not**.
 - **A plain MP3 or AAC stream is the safest choice.** Not every browser plays HLS by itself, and FLAC
   uses far more mobile data.
 - **Do not trust names or directories for the bitrate.** WPRB's `.mp3` is AAC, KMHD's `_128` is 256k and WHUP's

@@ -24,7 +24,12 @@ class Speaker {
   removeAttribute() {
     this.src = '';
   }
-  load() {}
+  volume = 1;
+  /** The volume in force each time a stream was asked for. */
+  asked: number[] = [];
+  load() {
+    this.asked.push(this.volume);
+  }
   play() {
     this.paused = false;
     return Promise.resolve();
@@ -93,5 +98,26 @@ describe('the silence that holds the lock screen', () => {
     await quiet.play(); // the browser again, after the call
     quiet.fire('playing');
     expect(quiet.paused).toBe(true);
+  });
+});
+
+describe('the volume of the stream', () => {
+  it('is set before the stream is asked for, and is full again for the next one', async () => {
+    const audio = createBrowserAudio();
+    await audio.play('https://example.test/loud', 0.4);
+    await audio.play('https://example.test/other');
+    const [stream] = Speaker.made as [Speaker];
+    expect(stream.asked).toEqual([0.4, 1]);
+  });
+
+  it('changes on the stream as it runs, with nothing asked for again', async () => {
+    const audio = createBrowserAudio();
+    audio.setVolume?.(0.4); // nothing in hand: nothing is made
+    expect(Speaker.made).toHaveLength(0);
+    await audio.play('https://example.test/loud');
+    audio.setVolume?.(0.4);
+    const [stream] = Speaker.made as [Speaker];
+    expect(stream.volume).toBe(0.4);
+    expect(stream.asked).toEqual([1]);
   });
 });

@@ -98,6 +98,7 @@ FORBIDDEN_FILES = {
     "config.json",
     "saved.jsonl",
     "youtube_cache.json",
+    "refusals.json",
     "deploy.json",
     "deploy.lock",
     ".claude/settings.local.json",

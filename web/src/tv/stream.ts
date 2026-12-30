@@ -52,6 +52,29 @@ function kindOf(answer: Response): string | null {
   return kind && MediaSource.isTypeSupported(kind) ? kind : null;
 }
 
+/** What StreamTheWorld sends before it cuts a stream that was not asked for from its first byte. */
+export const CUT_BYTES = 32_768;
+const isWorld = (url: string): boolean =>
+  /\.streamtheworld\.com$/.test(new URL(url, window.location.href).hostname);
+
+/**
+ * Asks a station for its stream. StreamTheWorld ends it after 32 kB, about 2 seconds, for most browsers' names, newer
+ * TVs' among them, unless it is asked for from its first byte (#495). Only it is asked so: before Chrome 99 the header
+ * makes the browser ask leave first (a preflight), which it and many stations refuse. Refused, it is asked without,
+ * which the oldest TVs' names get all of.
+ */
+async function ask(url: string, signal: AbortSignal): Promise<Response> {
+  const how: RequestInit = { signal, cache: 'no-store' };
+  if (isWorld(url)) {
+    try {
+      return await fetch(url, { ...how, headers: { Range: 'bytes=0-' } });
+    } catch (e) {
+      if (signal.aborted) throw e;
+    }
+  }
+  return fetch(url, how);
+}
+
 export const canReadStreams = (): boolean =>
   typeof MediaSource !== 'undefined' && typeof ReadableStream !== 'undefined';
 
@@ -88,6 +111,9 @@ export function createStreamAudio(): StreamAudio {
     /** When something new came last, and when a line was opened last. */
     let came = 0;
     let opened = 0;
+    /** How many bytes the player was handed. */
+    let taken = 0;
+    const world = isWorld(url);
     /** Up to when the player has the sound. As `came`, which a pause from the TV starts afresh. */
     let has = 0;
     /** For `late`: when the sound was asked for, less what was never heard. */
@@ -160,6 +186,7 @@ export function createStreamAudio(): StreamAudio {
     function take(bytes: Uint8Array<ArrayBuffer>): void {
       if (!bytes.length) return;
       came = has = performance.now();
+      taken += bytes.length;
       tail.add(bytes);
       queue.push(bytes);
       feed();
@@ -181,7 +208,7 @@ export function createStreamAudio(): StreamAudio {
 
     async function read(line: Line): Promise<void> {
       try {
-        const answer = await fetch(url, { signal: line.stop.signal, cache: 'no-store' });
+        const answer = await ask(url, line.stop.signal);
         if (!answer.ok || !answer.body) throw new Error(String(answer.status));
         if (over || !lines.includes(line)) return;
         if (!buffer) {
@@ -196,10 +223,20 @@ export function createStreamAudio(): StreamAudio {
           buffer.addEventListener('updateend', feed);
         }
         const reader = answer.body.getReader();
+        let brought = 0;
         for (;;) {
           const { done, value } = await reader.read();
           if (over || !lines.includes(line)) return;
-          if (done) throw new Error('ended');
+          if (done) {
+            // Cut all the same: a TV on Chrome 95 to 98 may not send the header. An ordinary player sends it unasked.
+            if (!heard && world && brought <= CUT_BYTES) {
+              note(line, 'cut short');
+              finishAs('refused');
+              return;
+            }
+            throw new Error('ended');
+          }
+          brought += value.length;
           if (line === main) take(value);
           else if (!tail.bytes.length) follow(line, value);
           else {
@@ -264,7 +301,9 @@ export function createStreamAudio(): StreamAudio {
         return;
       }
       const left = inHand();
-      if (!asked && left >= START_S) begin();
+      // A cut stream holds more than START_S at 64k and below, and its end may come a moment after its sound:
+      // it must not have started by then, or it could not be left to the other players.
+      if (!asked && left >= START_S && !(world && taken <= CUT_BYTES)) begin();
       if (dry && now - dry > GIVE_UP_MS) {
         fail('given up');
         return;

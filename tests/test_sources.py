@@ -217,6 +217,32 @@ class FallingBack(unittest.TestCase):
                          [self.BACH["title"], "Bachfest", "Bachfest", "Bachfest", "Bachfest", self.BACH["title"]])
         self.assertEqual(self.entry["since"], NOON + 60)            # the piece did not start again
 
+    def test_a_connection_that_is_told_nothing_leaves_the_piece_that_is_on(self):
+        nothing = {"note": np.NOTHING}
+        self.assertEqual([self.look(line) for line in (nothing, self.BACH, nothing, nothing, self.BACH, nothing)],
+                         ["Bachfest"] + [self.BACH["title"]] * 5)
+        self.assertEqual(self.entry["since"], NOON + 120)           # the piece did not start again
+        self.assertEqual(self.look({**self.BACH, "title": "Air"}), "Air")
+        self.on = {**self.on, "title": "Jazz Profiles"}             # the piece's show is over
+        self.assertEqual(self.look(nothing), "Jazz Profiles")
+        self.assertEqual(self.look(nothing), "Jazz Profiles")
+
+    def test_told_nothing_for_long_the_piece_goes_when_its_time_is_up(self):
+        self.look(self.BACH)
+        came, longest = self.at, self.st.trait("longest_piece") * 60
+        over = []
+        for _ in range(20):
+            self.look({"note": np.NOTHING})
+            over.append(live.is_over(self.st, self.entry, self.at) == (self.at > came + longest))
+        self.assertTrue(all(over))
+
+    def test_told_nothing_without_a_guide_or_on_another_station(self):
+        self.on = None
+        self.look(self.BACH)
+        self.assertEqual(self.look({"note": np.NOTHING}), self.BACH["title"])
+        self.st = named("WFMU")
+        self.assertIsNone(self.look({"note": np.NOTHING}))
+
     def test_it_is_believed_until_the_stream_and_the_guide_have_agreed(self):
         self.assertEqual(self.look(self.OLD), "Again")
         self.look(self.BACH)
@@ -235,6 +261,68 @@ class FallingBack(unittest.TestCase):
         self.assertEqual(self.entry["at"], self.at)
         for i in range(live.LINES_KEPT * 2):                        # nor is it forgotten while it keeps coming
             self.assertEqual(shown(line(f"Invention {i}"), old), ["Inventi"] * 2)
+
+    def test_an_old_line_does_not_take_turns_with_a_long_piece(self):
+        line = lambda title: {"title": title, "artist": "Johann Sebastian Bach", "show": "BACHFEST"}
+        old, sonata, cantata = line("Erfreut euch, ihr Herzen"), line("Sonata in B minor"), line("Gelobet seist du")
+        shown = lambda *lines: [self.look(x)[:7] for x in lines]
+        self.assertEqual(shown(sonata, sonata, sonata, old, sonata), ["Sonata "] * 3 + ["Erfreut", "Sonata "])
+        came = self.entry["since"]
+        self.assertEqual(shown(old, sonata, old, old, sonata, old), ["Sonata "] * 6)
+        self.assertEqual(self.entry["since"], came)
+        self.assertEqual(shown(cantata, old, cantata), ["Gelobet"] * 3)
+
+    def test_a_piece_first_heard_after_an_old_line_wins_by_staying(self):
+        """After a restart the old line may be the first that is heard, and for longer than the piece so far."""
+        line = lambda title: {"title": title, "artist": "Johann Sebastian Bach", "show": "BACHFEST"}
+        old, sonata = line("Erfreut euch, ihr Herzen"), line("Sonata in B minor")
+        shown = [self.look(x)[:7] for x in (old, old, sonata, old, sonata, sonata, sonata, sonata, old, sonata)]
+        self.assertEqual(shown[-3:], ["Sonata "] * 3)
+
+    def seen(self, *looks):
+        """What the card says after each of these looks, (line, how many), without the repeats: a piece past its time gives
+        way to the show, as on the page."""
+        said = []
+        for title, times in looks:
+            for _ in range(times):
+                self.look({"title": title, "artist": "Johann Sebastian Bach", "show": "BACHFEST"})
+                info = self.entry["info"]
+                on = "show" if info.get("kind") == np.PROGRAMME or live.is_over(self.st, self.entry, self.at) else info.get("title")
+                said += [on] if said[-1:] != [on] else []
+        return said
+
+    def test_a_title_left_standing_does_not_win_back_the_card_by_how_often_it_was_named(self):
+        """WKCR on 29 Dec 2026, as the Mac's new connections had it and then as the public site's."""
+        old, first, second, third = "Wie will ich lustig lachen", "Ewigkeit, du machst", "Gott ist gerecht", "Wacht auf"
+        self.assertEqual(self.seen((old, 94), (first, 3), (old, 12), (second, 2), (old, 60)), [old, "show", first, second, "show"])
+        self.entry = None
+        self.assertEqual(self.seen((old, 94), (first, 2), (old, 13), (second, 1), (third, 1), (old, 60)),
+                         [old, "show", first, second, third, "show"])
+
+    def test_a_piece_named_for_one_look_stays_its_time_and_then_the_show_comes(self):
+        """The evening of 28 Dec 2026: "Prelude" for one look, 131 minutes into a line that then came back."""
+        self.assertEqual(self.seen(("Mein Jesu", 131), ("Prelude", 1), ("Mein Jesu", 14)), ["Mein Jesu", "show", "Prelude"])
+        self.assertEqual(self.seen(("Mein Jesu", 10), ("Toccata", 1), ("Mein Jesu", 3)), ["Prelude", "show", "Toccata"])
+
+    def test_a_long_piece_past_its_time_is_not_beaten_by_an_old_line(self):
+        """The sonata of 43 minutes on 28 Dec 2026, from a start at which nobody knew the old line: it has the card for its
+        first look or two only, and the piece gets no second quarter of an hour."""
+        self.assertEqual(self.seen(("Sonata", 20), ("Erfreut euch", 1), ("Sonata", 5), ("Erfreut euch", 2), ("Sonata", 15)),
+                         ["Sonata", "show", "Erfreut euch", "show"])
+        self.entry = None
+        self.assertEqual(self.seen(("Sonata", 11), ("Erfreut euch", 1), ("Sonata", 3)), ["Sonata", "Erfreut euch", "Sonata"])
+        self.assertEqual(self.seen(("Sonata", 9), ("Erfreut euch", 1), ("Sonata", 9)), ["Sonata", "show"])
+
+    def test_a_title_without_an_artist_is_no_line_and_no_fault(self):
+        self.look(self.BACH)
+        self.assertEqual(self.look({"title": "Station break"}), "Station break")
+        self.assertEqual(self.entry["since"], self.at)
+
+    def test_what_was_kept_before_looks_were_counted_is_read(self):
+        self.look(self.BACH)
+        self.entry["sources"].pop("looks")
+        self.entry["sources"].pop("first")
+        self.assertEqual([self.look(line) for line in ({**self.BACH, "title": "Air"}, self.BACH)], ["Air", self.BACH["title"]])
 
     def test_two_movements_told_apart_in_brackets_are_two_lines(self):
         titles = ["Suite No. 2 (Prelude)", "Air", "Toccata", "Suite No. 2 (Gigue)"]
@@ -274,6 +362,25 @@ class FallingBack(unittest.TestCase):
             said["line"] = self.OLD
             cache._fetch(self.st)
         self.assertEqual(cache._entries[self.st.slot]["info"]["title"], "Bachfest")
+
+    def test_a_piece_kept_on_the_mac_s_card_is_not_heard_again_for_the_status_page(self):
+        said = {"line": self.BACH}
+        cache = live.NowPlayingCache([self.st])
+        with mock.patch.object(live, "ask", lambda st: dict(said["line"])):
+            cache._fetch(self.st)
+            first = dict(cache._health[self.st.slot])
+            said["line"] = {"note": np.NOTHING}
+            cache._fetch(self.st)
+        self.assertEqual(cache._entries[self.st.slot]["info"]["title"], self.BACH["title"])
+        now = cache._health[self.st.slot]
+        self.assertEqual(now["heard"], first["heard"])
+        self.assertGreater(now["good"], first["good"])
+
+    def test_what_a_look_is_said_to_have_named(self):
+        nothing = {"note": np.NOTHING}
+        self.assertEqual(live.named_in(nothing, self.BACH), nothing)
+        for answer in (self.OLD, {**nothing, "stream": self.BACH}, {"feed_error": "down", "stream": {}}):
+            self.assertEqual(live.named_in(answer, self.BACH), self.BACH)
 
 
 class Unseen(unittest.TestCase):

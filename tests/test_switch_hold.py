@@ -507,10 +507,13 @@ class FakeYouTube:
         self.playlist_url = "https://music.youtube.com/playlist?list=PL123"
         return self.playlist_id, self.playlist_url
 
-    def find_video(self, artist, title):
+    def find_video(self, artist, title, search=True):
         if self.error:
             raise self.error
         return self.match
+
+    def saved_entries(self, store):
+        return store.entries()
 
     def save_song(self, station, title, artist="", album="", store=None):
         self.saved_calls.append((station, title, artist, album))

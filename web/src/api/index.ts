@@ -51,6 +51,16 @@ export {
   wearsTree,
 } from './helpers';
 export { LOCAL_SLOT } from './local/pick';
+export {
+  askVolume,
+  forgetEvened,
+  isEvened,
+  onEvenedChange,
+  onVolumeAnswer,
+  setEvened,
+  VOLUME_READ_MS,
+  volumeWorks,
+} from './loudness';
 export type { OnAirProviderProps } from './react';
 export { OnAirProvider, sampleFromAddress, useOnAir, useServerClock } from './react';
 export type { SampleServer, SampleServerOptions } from './sample';

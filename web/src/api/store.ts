@@ -33,6 +33,7 @@ import {
   onAKey,
   withLocal,
 } from './local/pick';
+import { onEvenedChange, volumeFor } from './loudness';
 import type { StoreSeed } from './sample';
 import { buildSharePayload, copyText, nativeShare, publicShare, type SharePayload } from './share';
 import { hostedBuild, siteAddress } from './site';
@@ -971,7 +972,7 @@ export function createStore(options: StoreOptions): Store {
   // Coming back to the last station (#297) is in `comeback.ts`.
   const back = createComeBack(options, {
     remember,
-    audio,
+    play: (station) => sound(station),
     now: () => ({
       now: state.now,
       locked: state.locked,
@@ -1052,11 +1053,21 @@ export function createStore(options: StoreOptions): Store {
     }, wait);
   }
 
+  /** A station's stream on this phone's speaker, at its own volume (`loudness.ts`). */
+  const sound = ({ url, loudness }: Pick<Station, 'url' | 'loudness'>): Promise<void> =>
+    audio.play(url, volumeFor(loudness));
+
+  // The switch turned while a station is in hand: heard at once, on the stream as it runs.
+  const unfollow = onEvenedChange(() => {
+    const held = state.now?.stations.find((s) => s.slot === state.phone.slot);
+    if (held) audio.setVolume?.(volumeFor(held.loudness));
+  });
+
   /** Join the live stream of the station this phone holds. */
   async function connect(): Promise<void> {
     const { slot } = state.phone;
-    const url = state.now?.stations.find((s) => s.slot === slot)?.url;
-    if (!url) {
+    const station = state.now?.stations.find((s) => s.slot === slot);
+    if (!station?.url) {
       dropPhone();
       return;
     }
@@ -1068,7 +1079,7 @@ export function createStore(options: StoreOptions): Store {
     // that for a moment: a retry, the network coming back, or Play after a pause.
     if (heard) audio.bridge();
     try {
-      await audio.play(url);
+      await sound(station);
     } catch (e) {
       const name = e instanceof DOMException ? e.name : '';
       if (mine !== connection || name === 'AbortError') return; // another try replaced this one
@@ -1479,6 +1490,7 @@ export function createStore(options: StoreOptions): Store {
       casting?.close();
       back.close();
       unlisten();
+      unfollow();
       listeners.clear();
     },
   };

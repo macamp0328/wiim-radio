@@ -212,7 +212,7 @@ def _settle_one(store: storage.Store, guide: Optional[schedule.Guide], st: Stati
                              at, looked=_last_asked.get(st.name), cover=cover_of(st, previous))
     if error is None:
         _note_look(st, sources, at)
-    health = live.settle_health(previous.get("health"), at, heard=heard, error=error,
+    health = live.settle_health(previous.get("health"), at, heard=live.named_in(said, heard), error=error,
                                 broken=said.get("feed_error", ""))
     if nowplaying.spaced(st):
         health["asked"] = at            # who was asked longest ago goes first next round (`poll`)

@@ -84,6 +84,17 @@ A new reader is a pure `parse_x` and a thin `fetch_x` in `onair/nowplaying.py`, 
   - **pulse**: `breathe` for indie and roots, `beat` livelier, `swing` jazz, `swell` classical, `shimmer` eclectic, `steady` news (with `None` seconds).
   - **place**: the city's real position, never a nudge. The map spreads close cities by itself.
   - **frequency**: looked up, never read from the name.
+- **`loudness`** (a trait; the page turns a loud station down by it): measured, never copied. With the entry in `STATIONS`, run this at several times of day (morning, afternoon, evening), each time into the same file, then print the table:
+
+  ```bash
+  python3 -m tools.loudness sample <scratch>/loudness.jsonl --only "<name>" --seconds 360
+  ```
+
+  ```bash
+  python3 -m tools.loudness table <scratch>/loudness.jsonl
+  ```
+
+  State the middle level as `Seen(lufs, "YYYY-MM-DD", how=...)`, and add its row to "What was chosen" in `docs/station-loudness.md`. Until then leave it out: the station plays as it is. Where the stream the page plays changes (`url` or `web_url`), and when a station comes back from the shelf, measure it again or take the figure out, or the page keeps an old step.
 
 **Who picks**: give it a line in `RECORDS` in `onair/picking.py` (`NEVER` until something says who chooses); `tests/test_picking.py` asks for one.
 
@@ -124,7 +135,7 @@ python3 dashboard.py --check
 python3 -m hosted.check_site --streams
 ```
 
-`--check` has to say `ok` for the station's song or programme and for its schedule, and no `note` for its logo unless the pull request says why. "Nothing reported" now and then is normal between songs; run it again.
+`--check` has to say `ok` for the station's song or programme and for its schedule, and no `note` for its logo unless the pull request says why. "Nothing reported" now and then is normal between songs; run it again. `-- ... waiting:` means the running dashboard was refused by that site: run it again after the time it names.
 
 **2. Look at it.** `python3 dashboard.py --trial` prints its address. In `/api/now` the station has a `look`, and a song, a programme or a note. Leave it running for the next step, then stop it with Ctrl-C (from a script: `kill <its process id>`, since a program started in the background ignores Ctrl-C).
 

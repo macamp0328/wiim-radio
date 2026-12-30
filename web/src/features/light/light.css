@@ -129,10 +129,10 @@
   opacity: 0;
 }
 
-/* The pulse is the only thing on the deck that moves at rest. `steady` has none. */
+/* Twice as slow as the station's own period, and faint: a light that is alive, not one that calls. `steady` has none. */
 .light[data-state="lit"] .light-tube[data-pulse],
 .light[data-state="lit"] .light-tube[data-pulse]::after {
-  animation-duration: var(--light-period);
+  animation-duration: calc(var(--light-period) * 2);
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
 }
@@ -190,12 +190,12 @@
 /* ---- warming: half-lit at rest, flickering while it is live ---- */
 .light[data-state="warming"] .light-tube {
   opacity: 0.55;
-  animation: light-flicker 2.2s linear infinite;
+  animation: light-flicker var(--dur-flicker) linear infinite;
 }
 
 .light[data-state="warming"] .light-letters > span {
   color: var(--sign-letter-warm);
-  animation: light-flicker-ink 2.2s linear infinite;
+  animation: light-flicker-ink var(--dur-flicker) linear infinite;
 }
 
 .light[data-state="warming"] .light-letters > span:nth-child(2) {
@@ -232,7 +232,7 @@
 
 @keyframes light-breathe-glow {
   50% {
-    opacity: 0.75;
+    opacity: 0.4;
   }
 }
 
@@ -248,7 +248,7 @@
 
 @keyframes light-swell-glow {
   50% {
-    opacity: 1;
+    opacity: 0.5;
   }
 }
 
@@ -268,7 +268,7 @@
     opacity: 0;
   }
   12% {
-    opacity: 0.75;
+    opacity: 0.4;
   }
 }
 
@@ -293,10 +293,10 @@
     opacity: 0;
   }
   10% {
-    opacity: 0.75;
+    opacity: 0.4;
   }
   38% {
-    opacity: 0.35;
+    opacity: 0.2;
   }
 }
 
@@ -312,7 +312,7 @@
 
 @keyframes light-shimmer-glow {
   50% {
-    opacity: 0.35;
+    opacity: 0.2;
   }
 }
 

@@ -6,6 +6,9 @@ with buttons that start a preset on every WiiM streamer in the house, in sync.
     python3 dashboard.py --check    print one round of now-playing data and exit
     python3 dashboard.py --trial    isolated local copy on a free port (safe alongside the real one)
 
+Both leave a site alone while the running dashboard is waiting out its refusal, and neither writes its list
+(a trial given a --data-dir goes by that folder's list instead).
+
 The address is http://onair.local for anything on the same Wi-Fi: the name is announced by
 Bonjour while the dashboard runs and follows this computer if its address changes.
 
@@ -34,7 +37,7 @@ from typing import Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, unquote, urlparse
 
 from house import logos, service, upkeep, webbuild, wiim
-from onair import art, history, live, nowplaying, place, saved, schedule, youtube
+from onair import art, guest, history, live, nowplaying, place, saved, schedule, youtube
 from onair.live import NowPlayingCache
 from onair.stations import BY_SLOT, BY_URL, PRESETS, STATIONS, Station
 from tools import release
@@ -51,6 +54,7 @@ CONFIG = wiim.data_dir(HERE) / "config.json"   # the main checkout, even when ru
 HISTORY = wiim.data_dir(HERE) / "history"      # the song log, one file per day, kept beside config.json
 SAVED_PATH = wiim.data_dir(HERE) / "saved.jsonl"          # songs saved by listeners
 YOUTUBE_CACHE = wiim.data_dir(HERE) / "youtube_cache.json"  # cached song-to-video lookups
+REFUSALS_PATH = wiim.data_dir(HERE) / "refusals.json"  # sites that said no, so that a restart remembers (guest.py)
 BACKUPS = wiim.data_dir(HERE) / "backups"      # a streamer's presets as they were, saved before Bring up to date writes
 MAX_JSON_BODY = 65536        # max JSON request body accepted by POST endpoints (64 KB)
 OAUTH_STATE_TTL = 900        # OAuth CSRF state nonce lifetime in seconds (15 minutes)
@@ -1196,9 +1200,10 @@ class Handler(BaseHTTPRequestHandler):
             entries = CACHE.history.recent(station.name) if CACHE.history else []
             self._send(200, {"slot": station.slot, "name": station.name, "entries": entries})
         elif path == "/api/saved":
-            store = _saved()
+            store, yt = _saved(), _youtube()
+            items = (yt.saved_entries(store) if yt else store.entries()) if store else []
             self._send(200, {
-                "items": store.entries() if store else [],
+                "items": items,
                 "youtube": _youtube_status(),
                 "pending": len(store.pending()) if store else 0,
             })
@@ -1356,20 +1361,27 @@ class Handler(BaseHTTPRequestHandler):
 def check() -> int:
     """One round of lookups, printed as a table: every feed, then every programme schedule.
     Exit code 1 if any of either failed. A logo that will not do is noted after them (logos.py),
-    and is not a failure, and nor is a schedule that could not be looked at from here (`schedule.BotCheck`)."""
+    and is not a failure, and nor is a schedule that could not be looked at from here (`schedule.BotCheck`)
+    or a feed or schedule that was not asked while the running dashboard waits out a refusal (`guest.Waiting`)."""
     failures = 0
     GUIDE.refresh(everything=True)          # first, so each feed's line can name the show on air
     CACHE.snapshot()
     CACHE.wait_for_everyone(90)             # some take turns at a site they share, 10 seconds apart
-    for row in CACHE.snapshot()["stations"]:
+    rows = CACHE.snapshot()["stations"]
+    errors = {health["slot"]: health.get("error", "") for health in CACHE.health()}
+    for row in rows:
         ok = row.get("note") != "Feed unavailable"
-        failures += not ok
+        waiting = guest.waiting(errors.get(row["slot"], ""))       # also where its stream stands in for the feed
+        failures += not (ok or waiting)
         text = " / ".join(filter(None, [row.get("artist"), row.get("title")])) or row.get("note", "")
         clock = lambda seconds: f"{int(seconds) // 60}:{int(seconds) % 60:02d}"
         timing = ""
         if row.get("started"):
             timing = f"   ({clock(max(0, time.time() - row['started']))} of {clock(row['duration']) if row.get('duration') else '?'})"
-        print(f"{'ok ' if ok else 'ERR'} {row['slot']:>2} {row['name']:<16} {text}" + (f"   [{row['show']}]" if row.get("show") else "") + timing)
+        if waiting:
+            text = f"waiting: {waiting}" + (f"   (its stream: {text})" if ok else "")
+        mark = "-- " if waiting else "ok " if ok else "ERR"
+        print(f"{mark} {row['slot']:>2} {row['name']:<16} {text}" + (f"   [{row['show']}]" if row.get("show") else "") + timing)
     print()
     for line, ok in schedule_lines(GUIDE, time.time()):
         failures += not ok
@@ -1386,13 +1398,17 @@ def schedule_lines(guide, now: float) -> List[Tuple[str, bool]]:
     next. Each comes with whether it counts as working: a station with no schedule to read does,
     one whose schedule gave nothing does not, unless the reader said that nobody is on air. A site that
     sent a browser check (`schedule.BotCheck`) is marked "--" and counts as working: that page says
-    nothing of its schedule. A dashboard that gets it still shows the guide as failing."""
+    nothing of its schedule. A dashboard that gets it still shows the guide as failing. So is one that was not
+    asked while the running dashboard waits out a refusal (`guest.Waiting`)."""
     lines = []
     for st, row in zip(guide.stations, guide.health()):
         unseen = schedule.is_bot_check(row["error"])
-        ok = row["state"] in ("ok", "none") or unseen
+        waiting = guest.waiting(row["error"])
+        ok = row["state"] in ("ok", "none") or unseen or bool(waiting)
         if row["state"] == "none":
             text = "no schedule to read"
+        elif waiting:
+            text = "waiting: " + waiting
         elif unseen:
             text = "could not look from here: " + row["error"].partition(": ")[2]
         elif not ok:
@@ -1406,7 +1422,7 @@ def schedule_lines(guide, now: float) -> List[Tuple[str, bool]]:
                 text = "one programme around the clock"
             if then:
                 text += f"   then: {'usually ' if then.get('usual') else ''}{schedule.label(then)}"
-        mark = "-- " if unseen else "ok " if ok else "ERR"
+        mark = "-- " if unseen or waiting else "ok " if ok else "ERR"
         lines.append((f"{mark} {st.slot:>2} {st.name:<16} schedule: {text}", ok))
     return lines
 
@@ -1531,7 +1547,8 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
                         help="isolated copy on localhost with a free port, temp data dir, no Bonjour and no auto-join")
     parser.add_argument("--host", help="address to bind (default: 0.0.0.0, or 127.0.0.1 with --trial)")
     parser.add_argument("--port", type=int, help="serve HTTP on this single port only (0 picks any free port)")
-    parser.add_argument("--data-dir", help="folder for config.json, history/, saved.jsonl, and youtube_cache.json")
+    parser.add_argument("--data-dir",
+                        help="folder for config.json, history/, saved.jsonl, youtube_cache.json and refusals.json")
     parser.add_argument("--no-bonjour", action="store_true", help="do not announce onair.local via dns-sd")
     return parser.parse_args(argv)
 
@@ -1545,22 +1562,33 @@ def _prepare_trial_config(source: Path, dest: Path) -> None:
     wiim.update_config(dest, lambda _: safe)
 
 
+def _seed_trial_refusals(source: Path, dest: Path) -> None:
+    """Give a trial a copy of the running dashboard's refusals, so that it waits them out too (#525). What it
+    learns goes into the copy, which is thrown away with its folder."""
+    try:
+        dest.write_bytes(source.read_bytes())
+    except OSError:
+        pass                            # none there, or one that cannot be read: the trial knows of none
+
+
 def _configure_paths(folder: Path, backups: bool = True) -> None:
     """Keep the data files in `folder`. A trial keeps `backups` where it was, in the main folder:
     its own folder is thrown away, and a backup of a real streamer's presets must not go with it."""
-    global CONFIG, HISTORY, SAVED_PATH, YOUTUBE_CACHE, BACKUPS
+    global CONFIG, HISTORY, SAVED_PATH, YOUTUBE_CACHE, REFUSALS_PATH, BACKUPS
     if backups:
         BACKUPS = folder / "backups"
     CONFIG = folder / "config.json"
     HISTORY = folder / "history"
     SAVED_PATH = folder / "saved.jsonl"
     YOUTUBE_CACHE = folder / "youtube_cache.json"
+    REFUSALS_PATH = folder / "refusals.json"
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     nowplaying.check_tls()
     args = parse_args(argv)
     if args.check:
+        guest.go_by(REFUSALS_PATH)      # the running dashboard's waits, read and never written
         return check()
 
     trial_tmp = None
@@ -1575,6 +1603,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         trial_tmp = tempfile.TemporaryDirectory(prefix="onair-trial-")
         target_dir = Path(trial_tmp.name)
         _prepare_trial_config(orig_config, target_dir / "config.json")
+        _seed_trial_refusals(REFUSALS_PATH, target_dir / "refusals.json")     # before the path moves
         _configure_paths(target_dir, backups=False)
 
     host = args.host or ("127.0.0.1" if args.trial else "0.0.0.0")
@@ -1617,6 +1646,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         SAVED = saved.SavedSongs(SAVED_PATH)
         SAVED.load()
         YOUTUBE = youtube.YouTubeClient(CONFIG, YOUTUBE_CACHE)
+        guest.kept_at(REFUSALS_PATH)                            # before any station is asked
         threading.Thread(target=CACHE.keep_fresh, daemon=True).start()
         GUIDE.start()                                           # the programme guide: reads public pages, writes nothing
         LISTENER.start(None if args.trial else place.fetch_place)   # a trial asks nobody where this computer is

@@ -350,8 +350,6 @@ export function createSampleServer(options: SampleServerOptions): SampleServer {
           link,
           music_link: link,
           message: `${title}${artist ? ` by ${artist}` : ''} on ${station}: ${link}`,
-          video_title: title,
-          channel: artist,
         });
       }
       case '/api/saved/sync': {

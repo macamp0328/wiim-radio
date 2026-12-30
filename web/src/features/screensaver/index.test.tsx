@@ -90,7 +90,7 @@ describe('screensaver, what it shows', () => {
     ]);
   });
 
-  it("has a face for every station, with rings out of the playing one's city", () => {
+  it("has a face for every station, with a ring out of the playing one's city", () => {
     const { store } = show('padded');
     const stations = store.getSnapshot().stations;
     expect(stations).toHaveLength(18);
@@ -98,7 +98,8 @@ describe('screensaver, what it shows', () => {
     expect(one('.saver-rings')).toHaveAttribute('data-rings', '7');
     expect(face(/Tune The Current/)).toHaveAttribute('data-state', 'playing');
     expect(face(/Tune KEXP/)).toHaveAttribute('data-state', 'idle');
-    expect(saver().querySelectorAll('.saver-note')).toHaveLength(2);
+    expect(saver().querySelectorAll('.saver-rings ellipse')).toHaveLength(1);
+    expect(saver().querySelectorAll('.saver-note')).toHaveLength(1);
   });
 
   it("draws the route from the playing face to the listener's glowing dot", () => {

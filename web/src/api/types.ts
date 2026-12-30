@@ -86,6 +86,11 @@ export interface Station {
   /** The station's logo address, or empty. Check it with `safeHref` before using it. */
   logo: string;
   look: Look | null;
+  /**
+   * How loud the stream at `url` is, in LUFS: closer to zero is louder (`loudness.ts`). Absent for a
+   * station nobody has measured, and from an older server.
+   */
+  loudness?: number;
   /** The feed failed lately and this is its last good answer. */
   stale: boolean;
   // What the feed said. All absent when it said nothing.
@@ -393,8 +398,6 @@ export interface ShareResult {
   music_link?: string;
   /** A ready-made message to send, with the link in it. */
   message?: string;
-  video_title?: string;
-  channel?: string;
   needs_setup?: boolean;
   uncertain?: boolean;
   error?: string;

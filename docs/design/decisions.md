@@ -65,7 +65,8 @@ colour". This overrides the colours of the page's own parts in the pictures and 
   when a station is playing. Lets make the glow and color all a little unique based on what is
   playing."
 - Colour: "Hotter and more neon".
-- Each station has its own pulse: "Keep, but subtler".
+- Each station has its own pulse: "Keep, but subtler". Since 28 Dec 2026 it is twice as slow and its glow half as strong
+  (section 10, "Quieter").
 - Dark when nothing is playing.
 - From the sweep: the unlit letters are a little lighter (`#8b7681`), so the sign can be read when it
   is off.
@@ -506,6 +507,16 @@ A row for the screensaver is there instead, and it comes first.
   again (`Weather.tsx`). "In the background of most things": it lies on the sunburst, behind the map, the faces, the cover and
   every word, and is there only while a station plays. Snow in winter from 37.5 degrees north, leaves in autumn and in a southern
   winter, petals in spring, dust or fireflies in summer. This is his exception to "nothing moves at rest that is not live".
+- **Quieter** (Miles, 28 Dec 2026): "Overal, its too busy. We want to dial things back and have it more understated and artful. Its
+  there for the people who notice the small things. This is what we want to do with all background animations". It replaces the
+  three sheets above and "rings pour out" at the top of this section. His answers, of the choices given:
+  - Leaves (and snow, petals, dust, fireflies): "Two or three, always", "Tone on tone": small, no outline, a shade deeper than the
+    sunburst. The seasons are as they were.
+  - Quieter too: the rings, the notes, the route's dashes, the sunburst and the listener's dot. On "The whole page": the signal map, the
+    TV, the ON AIR light and the playing key's lamp. The singing face and the ticker stay as they were.
+  - Settled by the session, his to overrule: note, ring and dot are one of each and **take turns** on one clock of 12 seconds, so a
+    note leaves the face, a ring its city, and the listener's dot answers, as if the sound had come. All the times are in
+    `docs/design/tokens.md`, "Motion".
 - All of the sky is sums on the page (`sky.ts`): no weather service, and nobody is sent the listener's place. "Reduce motion": no weather, and the
   cover and the map just swap.
 - Not done, on purpose: real night crossing the map, with faces that doze. Another session was changing the map that day.
@@ -649,6 +660,14 @@ The same page, where there is no house.
   error there, and a closed share sheet says nothing.
 - **No Save key and no Saved songs** until there are accounts (#95), and nothing says they come later.
   The deck's four keys share the width as if there had always been four.
+- **Picked for when there are** (Miles, 28 Dec 2026, from [the drawings](drawings/95-saved-and-sign-in/README.md)), and **not to be
+  built yet**, neither saving on the device nor signing in:
+  - Sign in with Google for everyone, for saved songs only. A saved song opens a Bandcamp search and a YouTube Music search.
+  - The deck has five keys, with Save where it is at the house.
+  - On the saved list you press a song and its keys come out. A song can be taken off, on the public site only.
+  - Signing in has a screen of its own, with a row in More.
+  - Drawn that way in every option, and not put to him as questions, so ask before building: Save works with no sign-in and keeps
+    the song on that device, and the signed-in screen has a "Sign out everywhere" key beside "Sign out".
 - **A computer or a tablet is "this device"** (#212) in the page's words. Settled by the session that built it; a phone keeps every word as Miles settled it.
 - **With no server** the public site says "Could not reach On Air.", never "Dashboard".
 - **Status** is each station's song feed and guide, and the version. No streamers, presets, YouTube
@@ -727,6 +746,13 @@ The same page, where there is no house.
   to unknown knob ("Know the tune" to "What is this?"), a Music or Talk switch and three faces. A programme that sounds
   different from its station counts for the hour it is on. Only the labelled Play key changes the station.
 - The places are hand-picked opinion, his to correct.
+
+## 22. Even out loud stations (#247)
+
+- Offered three ways to hear stations turned down to one level (a private address, on for everyone, or off), Miles
+  answered (29 Dec 2026): "lets make it a toggle in the more menu".
+- Not his words, his to change: the words "Even out loud stations"; off until turned on; on the public site only,
+  where the page does the playing; not shown where the browser ignores a page's volume (iPhone).
 
 ## How it is being built
 

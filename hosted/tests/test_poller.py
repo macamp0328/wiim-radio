@@ -509,6 +509,33 @@ class Rounds(unittest.TestCase):
         self.assertEqual(self.titles(), ["Fugue"])
         self.assertEqual(self.entry()["info"]["title"], "Bachfest")
 
+    def test_a_piece_kept_while_the_stream_names_nothing_is_not_heard_again_for_the_status_page(self):
+        self.one = dataclasses.replace(station("One FM", 1), traits={"falls_back": "yes"})
+        self.says["One FM"] = song("Fugue")
+        self.round()
+        first = self.store.station("One FM")["health"]
+        self.says["One FM"] = {"note": nowplaying.NOTHING}
+        self.round()
+        held = self.store.station("One FM")
+        self.assertEqual(held["entry"]["info"]["title"], "Fugue")
+        self.assertEqual(held["health"]["heard"], first["heard"])
+        self.assertGreater(held["health"]["good"], first["good"])
+        self.assertEqual(self.titles(), ["Fugue"])
+
+    def test_what_is_known_of_old_lines_is_in_the_table_so_it_outlasts_a_deploy(self):
+        self.one = dataclasses.replace(station("One FM", 1), traits={"falls_back": "yes", "longest_piece": 15})
+        self.says["One FM"] = song("Old")
+        self.round()
+        since = self.entry()["since"]
+        self.round(131)
+        self.store = store.Store(self.store.table, clock=lambda: self.now)         # a new instance has only the table
+        for said, shown in (("New", "New"), ("Old", "New"), ("Old", "New")):
+            self.says["One FM"] = song(said)
+            self.round()
+            self.assertEqual(self.entry()["info"]["title"], shown)
+        self.assertEqual(min(self.entry()["sources"]["first"].values()), since)
+        self.assertEqual(self.titles(), ["Old", "New"])
+
     def test_a_guide_that_cannot_be_read_costs_the_show_and_nothing_else(self):
         self.says["One FM"] = song("Puppet")
         with mock.patch.object(self.store, "guides", side_effect=ValueError("bad item")):

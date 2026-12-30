@@ -93,6 +93,12 @@ class ModelTests(unittest.TestCase):
         for bad in (True, False, "70", None):
             self.assertIn("delay cannot be", traits.problems({"delay": Seen(bad, "2026-12-18")})[0], bad)
 
+    def test_a_loudness_is_a_number_of_lufs_below_zero(self):
+        for good in (-9.9, -21, UNKNOWN):
+            self.assertEqual(traits.problems({"loudness": Seen(good, "2026-12-29")}), [], good)
+        for bad in (True, 0, 12.5, -80, "-14", None):
+            self.assertIn("loudness cannot be", traits.problems({"loudness": Seen(bad, "2026-12-29")})[0], bad)
+
     def test_no_bundle_for_a_group_of_one(self):
         for bundle in traits.BUNDLES:
             self.assertGreater(len([st for st in STATIONS if bundle in st.bundles]), 1, bundle)
@@ -143,7 +149,7 @@ class LineupTraitTests(unittest.TestCase):
                 self.assertEqual((st.trait("delay"), st.trait("scraped")), (traits.NOT_APPLICABLE, traits.NO), st.name)
 
     def test_long_pieces_are_given_in_minutes(self):
-        self.assertEqual([st.name for st in EVERY if st.trait("longest_piece")], [named(name).name for name in ("WFMT", "WKCR")])
+        self.assertEqual([st.name for st in EVERY if st.trait("longest_piece")], [named(name).name for name in ("WFMU", "WFMT", "WKCR")])
         for wrong in (0, -5, "long", True):
             self.assertIn("longest_piece cannot be", traits.problems({"longest_piece": wrong})[0])
 

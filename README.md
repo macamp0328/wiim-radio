@@ -86,7 +86,7 @@ The front is a deck, like a portable radio:
   the map, the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.
 - **More**, at the top, is the back of the radio: **Round the back**, **Screensaver**, **Signal map**, the streamers,
   **Open the status page**, **Saved songs**, **Bigger keys and text**, **Button sounds** and
-  **Little figures**.
+  **Little figures**. The public site also has **Even out loud stations**.
 - **Round the back** (on the Mac's page only, for now): two knobs and a speaker. One knob goes from a cup of tea to a
   boilermaker, the other from a tune you know to "What is this?", and three stations step out; **Talk** brings out whoever
   is talking instead. Drag a knob or tap a side of it. Tapping a face shows what it has on; only **Play** changes the
@@ -105,13 +105,20 @@ The front is a deck, like a portable radio:
   checks the mic. Only a real press sounds, never a hold or a scroll, and the radio plays on as it
   was. The sound comes from this phone or computer, never from the speakers in the house (unless the
   device itself is sending its sound to one). **Button sounds**, in More, turns them off.
+- **Even out loud stations**, in More on the public site: stations run at different levels, so changing
+  station can jump in volume. Turned on, the louder ones play softer, each by one fixed amount worked out from
+  samples of the station (`docs/station-loudness.md`), so you may want your own volume up a little. Nothing
+  is made louder, a show can still run above or below its station's usual level, and a cast to a TV is left as
+  it is. It is off until you turn it on, and the device remembers. An iPhone does not let a page set the
+  volume, so it has no switch.
 - **Bigger keys and text**, in More, is for anyone who finds the page hard to read. It makes each station
   key as wide as the deck, with everything on it larger, and nearly everything else about an eighth larger
   (not the map or the screensaver). The stations turn like a dial: the harder you flick, the more of them
   go by, and one always stops at the needle. On an Android phone you feel a click as each one gets there.
   Slide a thumb along the scale at the left (upright only) to run through all of them. A song title too long for its key
   rolls by, line by line. Turning the dial never changes what is playing; a tap does. A
-  finger put down to stop a turning dial only stops it, however long it stays. This phone or
+  finger put down to stop a turning dial only stops it, however long it stays, and so does one put
+  down on any keys that are still scrolling. This phone or
   computer remembers the choice. With "reduce motion" on, it is a plain list.
 
 The deck is the same on every screen. A laptop, or a phone or tablet turned on its side, adds a
@@ -131,7 +138,7 @@ the song, a clock and the country over the whole screen, each station's face on 
 from (a few of the East on pins at sea); tap a face to tune, and
 any other touch goes back. It keeps the screen awake while something plays, and for ten minutes after it stops;
 then the screen may go dark as usual. When the song has a cover, the cover takes the map's place for
-its first minute or so (on a TV too). A new song brings its cover in from where the sun, or the moon when it is out at night, really stands in your sky, and the season drifts by: snow, petals, leaves or fireflies. Under a song it says a host **is choosing the music** only where the record of
+its first minute or so (on a TV too). A new song brings its cover in from where the sun, or the moon when it is out at night, really stands in your sky, and the season drifts by, two or three at a time: snow, petals, leaves or fireflies. Under a song it says a host **is choosing the music** only where the record of
 who picks says a person is (see the Status screen below); otherwise the host is named with the show
 ("with ..."), and a name that is not a person's, such as "Festive Music", is left out. Each face is a thing from the station or its town (a bat for Austin, a coffee
 cup for Seattle, a cracked bell for Philadelphia and so on), and it sings (most dance too) while that
@@ -329,9 +336,15 @@ station's last 10 songs has both too, and **More**, then **Saved songs**, opens 
   and keeps a local record in `saved.jsonl`. Anything saved before YouTube is connected (or
   while Google is unreachable) backfills to the playlist automatically once sign-in is set up.
   Each song in the saved list says whether it is in the playlist yet.
+  YouTube lets what it told an app be kept for 30 days, so a saved song's link older than that is
+  checked with YouTube when the list is opened. A video that has gone is looked for again, and the
+  song waits to be added to the playlist with the new one. While YouTube cannot be asked, that song
+  shows without its link.
 - **Share** sends a message naming the song, artist, station and direct YouTube video link.
   On the public site a phone opens its own Share sheet; elsewhere it copies the message to the
   clipboard (or, if the browser will not, opens a pre-selected copy box). If no confident match is found it says so instead of sending a wrong song.
+  A link found more than 30 days ago is checked with YouTube first, which uses none of the day's
+  searches.
 - **One-time YouTube setup:** open **http://onair.local/youtube/setup** (the saved list and the
   status page link to it while YouTube is not connected, or run `python3 -m onair.youtube setup`)
   to connect your Google account once for both search and playlist writes. Credentials and tokens
@@ -368,8 +381,10 @@ How close it can be depends on what the station says:
   read from the song log, so an old title left standing in a stream does not come back as a new song.
 - WFMT's works are long, so one stays for as long as the stream still names it, 90 minutes at most.
 - WKCR's hosts often name a whole work by its first movement, so one stays in the same way, 15 minutes at most,
-  or for the length of the very track it names where that can be looked up. That may be one movement's: then the
-  card goes before the whole work is over.
+  or for the length of the very track it names where that can be looked up. A title that names one part of a
+  numbered work ("BWV 232/Gloria") does not go by that part's length.
+- WFMU's DJs play long pieces, so one stays there too while the stream names it, for its length where that can be
+  looked up, or else 60 minutes at most.
 
 ### The last 10 songs
 
@@ -477,7 +492,8 @@ the address bar.
 | `backups/` | Preset tables saved before each change, one small file (about 14 KB) per streamer per write. Nothing clears them out, on purpose: a file is made only when presets are written, so the folder grows by a few files a year, and old ones can be deleted by hand. |
 | `history/` | The song log, one file per day, a month deep (not in git). Safe to delete; the lists start again. In it, `kept/` has the songs of stations that have left the lineup, for good: deleting that loses them. |
 | `saved.jsonl` | Local record of songs saved from the page, with YouTube playlist sync status (not in git). |
-| `youtube_cache.json` | Cached YouTube search results for Share and Save (not in git). Safe to delete. |
+| `youtube_cache.json` | The video id found for each song, for Share and Save (not in git). Safe to delete. |
+| `refusals.json` | The sites that have refused the dashboard (Spinitron's "too many requests", say), and when each of its pages was last asked while it is asked less often, so that the restart of an update goes on waiting (not in git). `dashboard.py --check` and a trial dashboard (one not given `--data-dir`) wait too, and neither writes to it; the check marks what it did not ask `--`, waiting, which is not a failure. Deleting it and restarting forgets them, and the site is asked at once: leave it alone. |
 | `deploy.json` | What updating remembers: the version to go back to, a version being held back from, a version whose tests failed (not in git). Deleting it only forgets those. `deploy.lock` beside it is an empty file that makes updates take turns. |
 | `tests/` | Offline tests covering parsers, preset XML, lineup and traits, song log, saved songs, YouTube lookup and OAuth, switch hold, device playback, icon, schedules, cache and address, status page, updating and rollback, offline streamers, package boundaries, and changelog validation. |
 | `CHANGELOG.md` | What changed in each version, newest first. Updated automatically on merge from `changelog.d/`, and mirrored to the repository's Releases page on GitHub. |
@@ -568,7 +584,7 @@ until its presets have been read by hand (`show`, `backup`) and
 | Stream metadata (ICY) | WFMU, WFMT, WKCR, WNCU, WNXP, The Drop; beside their own feed The Current, WYEP and WMSE; the back-up for WUNC when its feed names no song | Read from the audio stream itself, once a minute at most for the first six and twice for the next three. Where there is a feed too, the one that changed last is believed, except (on WYEP and The Current) a song from the feed that would leave the stream's new title under two minutes. |
 | Spinitron playlist page | KXLU, WMSE, KALX | Read from the web page, once a minute at most and never two pages within 10 seconds, as the site asks. After the site has refused (too many requests), each page is read every 3 minutes until 6 hours pass with no refusal. |
 | Scraped web page | The Current | Fragile: breaks if the site is redesigned. The key shows "Feed unavailable". |
-| Apple iTunes search | song lengths for KEXP, WXPN, WXYC, KXLU, WMSE, KALX, 104.5 Dave FM | These feeds give a start time but no length. No match means no progress bar. A title typed all in small letters takes Apple's capitals from the same answer, when every word is the same; for such a title Apple is asked on the other stations too. A stream line with two hyphens or more ("Anti-Hero-Taylor Swift", The Drop and The Current) is cut into title and artist where Apple knows the song, and stays whole where it does not. |
+| Apple iTunes search | song lengths for KEXP, WXPN, WXYC, KXLU, WMSE, KALX, 104.5 Dave FM, WFMU, WKCR | The first seven give a start time but no length, and no match means no progress bar. WFMU and WKCR give neither, so they never show one: there the length only says how long a long piece stays on the card. A title typed all in small letters takes Apple's capitals from the same answer, when every word is the same; for such a title Apple is asked on the other stations too. A stream line with two hyphens or more ("Anti-Hero-Taylor Swift", The Drop and The Current) is cut into title and artist where Apple knows the song, and stays whole where it does not. |
 | MusicBrainz and the Cover Art Archive | cover art for any song whose station sends none, and first for Dave FM and The Drop | See "Cover art" below. No sure match means no art. |
 
 Song timing for the progress bar: KUTX, The Current, WYEP and WWOZ publish both the start
