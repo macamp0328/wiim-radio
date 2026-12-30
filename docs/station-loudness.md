@@ -20,8 +20,9 @@ in the more menu"). With it on, a station louder than **-18 LUFS** is turned dow
 its middle level. Nothing is turned up, so WKCR and WFMU play as they are, a little under the rest (3.4 and 2.3
 dB). A station with no figure plays as it is, too.
 
-- **More, "Even out loud stations"**, on a page that plays on the device it is open on, so the public site. **Off
-  until someone turns it on**, and the device remembers. Turned while a station plays, it is heard at once.
+- **More, "Even out loud stations"**, on a page that plays on the device it is open on, so the public site. **On
+  for everyone until they turn it off** (Miles, 30 Dec 2026: "On by default. Everyone starts with it on and can
+  still turn it off in More"), and the device remembers. Turned while a station plays, it is heard at once.
 - By the audio element's volume. The sound is not re-encoded or resampled, no stream address changes, and nothing
   changes on the WiiMs.
 - **The Mac's page has no switch:** its keys play on the WiiMs.
@@ -52,6 +53,13 @@ dB). A station with no figure plays as it is, too.
 | The Drop 104.7 | -17.2 | 0.8 dB | 0.91 |
 | WFMU 91.1 | -20.3 | none | 1.00 |
 | WKCR 89.9 | -21.4 | none | 1.00 |
+
+## Measured with the switch
+
+In Chrome on the public site (30 Dec 2026, about five minutes of every station at once; 15 metered in the page,
+WFMU, WNCU and KALX by `tools/loudness.py` with the step worked out), the typical jump between two stations fell
+from 3.5 to 2.1 dB, and keys 14 to 18 (WMSE, The Drop) from 6.9 to 0.4 dB. WKCR and KALX ran far under their usual
+level then, and nothing turns them up. The step is instant; on quiet classical music a faint tick is possible.
 
 ## The table
 

@@ -1,6 +1,6 @@
 // Evening the stations out (#247). Stations run at different levels, so a change of station can
-// jump in volume. With the listener's switch on (More, "Even out loud stations"), a station louder
-// than the target is turned down to it by one fixed step, on the audio element. Nothing is ever
+// jump in volume. With the listener's switch on (More, "Even out loud stations"; on to begin with),
+// a station louder than the target is turned down to it by one fixed step, on the audio element. Nothing is ever
 // turned up, so a quieter station, and one nobody has measured, plays as it is. The figures are the
 // server's (`onair/stations.py`, `docs/station-loudness.md`). The store sets the volume; this file
 // says what it is and keeps the switch. No React here: the store reads it.
@@ -9,7 +9,7 @@
 export const TARGET_LUFS = -18;
 
 /** Whether the stations are evened out on a device where nobody has touched the switch. */
-export const EVENED_BY_DEFAULT = false;
+export const EVENED_BY_DEFAULT = true;
 
 /** Where the device keeps the choice. */
 export const EVENED_KEY = 'even-out';
