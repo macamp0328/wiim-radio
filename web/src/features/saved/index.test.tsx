@@ -305,6 +305,28 @@ describe('saved: without YouTube Music', () => {
       '/youtube/setup',
     );
   });
+
+  it('says why a song in the playlist has no link', async () => {
+    open(
+      changed((items, set) => {
+        youtube(set, { connected: false, auth_expired: true });
+        const added = items.find((item) => item.playlist_status === 'added');
+        Object.assign(added!, { video_id: '', url: '', music_url: '' });
+      }),
+    );
+    await settle();
+    expect(panel()).toHaveTextContent('Links not checked for 30 days are hidden until then.');
+  });
+
+  it('says nothing of hidden links while every song in the playlist has one', async () => {
+    open(
+      changed((_, set) => {
+        youtube(set, { connected: false, auth_expired: true });
+      }),
+    );
+    await settle();
+    expect(panel()).not.toHaveTextContent('hidden');
+  });
 });
 
 describe('saved: the address #/saved', () => {

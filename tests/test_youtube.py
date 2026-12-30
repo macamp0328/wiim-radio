@@ -378,11 +378,12 @@ class YouTubeClientTests(unittest.TestCase):
         self.assertEqual(client.still_there(ids), set(ids))
         self.assertEqual(len(opener.calls), 3)
 
-    def _saved_before(self, title, video_id, **more):
-        """A saved song as saved.jsonl held it before #529: no `matched_at` unless given."""
-        entry, _ = self.store.record("KEXP", title, "SAULT", video_id=video_id, url=youtube.video_url(video_id),
-                                     music_url=youtube.music_video_url(video_id), playlist_status="added",
-                                     playlist_item_id=f"pli-{video_id}", **more)
+    def _saved_before(self, title, video_id, days=40, status="added", **more):
+        """A song saved `days` ago, as saved.jsonl held it before #529: no `matched_at` unless given."""
+        with mock.patch("onair.saved.time.time", return_value=time.time() - days * 86400):
+            entry, _ = self.store.record("KEXP", title, "SAULT", video_id=video_id, url=youtube.video_url(video_id),
+                                         music_url=youtube.music_video_url(video_id), playlist_status=status,
+                                         playlist_item_id=f"pli-{video_id}" if status == "added" else "", **more)
         return entry
 
     def test_saved_links_older_than_30_days_are_asked_about_together(self):
@@ -437,6 +438,36 @@ class YouTubeClientTests(unittest.TestCase):
                          ("new1", "added", "pli-new1"))
         self.assertEqual(self.store.pending(), [])
 
+    def test_a_song_saved_lately_keeps_its_link_when_youtube_cannot_be_asked(self):
+        self._write_config({"youtube": {"refresh_token": "r", "auth_expired": True}})
+        self._saved_before("One", "v1", days=5)
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=self._videos())
+        (entry,) = client.saved_entries(self.store)
+        self.assertEqual((entry["video_id"], entry["music_url"]), ("v1", youtube.music_video_url("v1")))
+
+    def test_a_kept_lookup_says_how_old_a_saved_link_is_when_the_song_does_not(self):
+        self._write_config({})
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=self._videos())
+        for days, video_id, age_days, shown in (
+            (5, "kept", 31, ""),             # found long before it was saved
+            (40, "kept", 1, "kept"),         # asked about since
+            (5, "other", 31, "kept"),        # a lookup of another video says nothing of this one
+        ):
+            self.store = type(self.store)(self.cache_path.with_name(f"saved-{days}-{age_days}.jsonl"))
+            self._kept_on_file(video_id, age=age_days * 86400)
+            client.cache = youtube.FileVideoCache(self.cache_path)
+            self._saved_before("Puppet", "kept", days=days)
+            (entry,) = client.saved_entries(self.store)
+            self.assertEqual(entry["video_id"], shown, (days, video_id, age_days))
+
+    def test_sync_asks_nothing_about_an_id_saved_lately(self):
+        self._connected_config()
+        self._saved_before("Puppet", "v1", days=5, status="pending")
+        opener = FakeOpener(lambda req: json_resp({"id": "PL1", "items": []}))
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener)
+        self.assertEqual(client.sync_pending(self.store)["synced"], 1)
+        self.assertNotIn("videos", self._asked(opener))
+
     def test_an_old_saved_link_is_left_out_when_youtube_cannot_be_asked(self):
         self._write_config({})
         self._saved_before("One", "v1")
@@ -447,7 +478,7 @@ class YouTubeClientTests(unittest.TestCase):
 
     def test_sync_asks_about_an_old_id_before_adding_it(self):
         self._connected_config()
-        self.store.record("KEXP", "Puppet", "SAULT", video_id="gone", playlist_status="error", error="transient")
+        self._saved_before("Puppet", "gone", status="error", error="transient")
         calls = self._videos(search=[yt_item("new1", "Puppet", "SAULT - Topic")])
         added = []
 

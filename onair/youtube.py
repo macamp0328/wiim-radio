@@ -1037,6 +1037,18 @@ class YouTubeClient:
         if isinstance(cached, dict) and (cached.get("result") or {}).get("video_id") == video_id:
             self._forget(key)
 
+    def _saved_checked_at(self, entry: dict) -> float:
+        """When YouTube last answered for a saved song's video. A song saved before #529 has no
+        `matched_at`: the kept lookup says when, if it is of that same video (it may be older than
+        the save), and otherwise the save does."""
+        if entry.get("matched_at"):
+            return float(entry["matched_at"])
+        cached = self.cache.get(normalize_song_key(entry.get("title", ""), entry.get("artist", "")))
+        if isinstance(cached, dict) and cached.get("cached_at"):
+            if (cached.get("result") or {}).get("video_id") == entry.get("video_id"):
+                return float(cached["cached_at"])
+        return float(entry.get("saved_at") or 0)
+
     def saved_entries(self, store: SavedSongs) -> List[dict]:
         """The saved songs, newest first, with no link older than KEPT_SECONDS. The old ids are asked
         about together. A video that is gone is searched for again, and its song is no longer said to
@@ -1044,7 +1056,7 @@ class YouTubeClient:
         left out of this answer (its id stays on file, to be asked another time). Never raises
         YouTubeError."""
         entries = store.entries()
-        due = [e for e in entries if e.get("video_id") and _older_than_kept(e.get("matched_at"))]
+        due = [e for e in entries if e.get("video_id") and _older_than_kept(self._saved_checked_at(e))]
         if not due:
             return entries
         unchecked: Dict[str, str] = {}      # entry id to the video that could not be asked about
@@ -1094,7 +1106,7 @@ class YouTubeClient:
                 video_id = entry.get("video_id") or ""
                 url = entry.get("url") or ""
                 music_url = entry.get("music_url") or ""
-                matched_at = int(entry.get("matched_at") or 0)
+                matched_at = int(self._saved_checked_at(entry))
                 try:
                     if video_id and _older_than_kept(matched_at):
                         if video_id in self.still_there([video_id]):

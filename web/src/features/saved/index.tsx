@@ -7,7 +7,7 @@ import { COPIED_MS } from '../bottom-keys/ShareButton';
 import './saved.css';
 import { sentence } from '../../theme/sentence';
 import { SongRow } from './SongRow';
-import { syncWords, waitingWords } from './words';
+import { badgeFor, songLink, syncWords, waitingWords } from './words';
 
 type Sync = { busy: true } | { busy: false; result: SyncResult | null } | null;
 
@@ -16,10 +16,13 @@ function YouTubePanel({
   youtube,
   waiting,
   saved,
+  hidden,
 }: {
   youtube: YouTubeStatus;
   waiting: number;
   saved: number;
+  /** A song in the playlist came with no link: it is too old and YouTube could not be asked. */
+  hidden: boolean;
 }) {
   const { actions, inHouse } = useOnAir();
   const [sync, setSync] = useState<Sync>(null);
@@ -69,8 +72,14 @@ function YouTubePanel({
           {expired
             ? 'Songs are saved here. Sign in again to add them to the playlist.'
             : 'Songs are saved here. Set it up to add them to a playlist.'}
+          {hidden ? ' Links not checked for 30 days are hidden until then.' : null}
         </p>
       )}
+      {connected && hidden ? (
+        <p className="saved-line">
+          Some links are hidden until YouTube can be asked about them again.
+        </p>
+      ) : null}
       <div className="saved-keys">
         {playlist && (connected || expired) ? (
           <KeyLink
@@ -160,12 +169,18 @@ export default function Saved() {
   const status = data.youtube ?? youtube;
   const connected = Boolean(status?.connected && !status.auth_expired);
   const now = new Date(serverNow() * 1000);
+  const hidden = items.some((item) => badgeFor(item).kind === 'ok' && !songLink(item));
 
   return (
     <div className="saved">
       <ScreenAside>{items.length} saved</ScreenAside>
       {status ? (
-        <YouTubePanel youtube={status} waiting={data.pending} saved={items.length} />
+        <YouTubePanel
+          youtube={status}
+          waiting={data.pending}
+          saved={items.length}
+          hidden={hidden}
+        />
       ) : null}
       {saved.error ? (
         <div className="saved-old" role="alert">
