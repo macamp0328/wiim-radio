@@ -793,3 +793,16 @@
 {"station": "The Drop 104.7", "kind": "song", "at": 1798635353, "show": "", "seconds": 162, "right": 148, "counted": true, "stream": -10, "card": 12, "timed": -14}
 {"station": "The Drop 104.7", "kind": "ahead", "at": 1798633124, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798633117, "seconds": 2387, "right": 2387}
+{"station": "The Current", "kind": "song", "at": 1798643606, "show": "The Current Morning Show with Jill Riley and Nilufer Arsala", "seconds": 100, "right": 100}
+{"station": "The Current", "kind": "song", "at": 1798643865, "show": "The Current Morning Show with Jill Riley", "seconds": 208, "right": 184, "counted": true, "stream": -10, "source": 1, "gap": 58, "card": 22}
+{"station": "The Current", "kind": "song", "at": 1798644101, "show": "The Current Morning Show with Nilufer Arsala and Zach McCormick", "seconds": 220, "right": 194, "counted": true, "stream": -10, "source": 44, "gap": 58, "card": 24, "timed": -11}
+{"station": "The Current", "kind": "song", "at": 1798644321, "show": "The Current Morning Show with Nilufer Arsala and Zach McCormick", "seconds": 276, "right": 260, "counted": true, "stream": -10, "source": 43, "gap": 58, "card": 14, "timed": -9}
+{"station": "The Current", "kind": "song", "at": 1798644687, "show": "The Current Morning Show with Nilufer Arsala and Zach McCormick", "seconds": 179, "right": 140, "counted": true, "stream": -10, "source": 19, "gap": 59, "card": 37}
+{"station": "The Current", "kind": "song", "at": 1798644867, "show": "The Current Morning Show with Nilufer Arsala and Zach McCormick", "seconds": 172, "right": 132, "counted": true, "stream": -10, "source": 37, "gap": 59, "card": 37, "timed": 15}
+{"station": "The Current", "kind": "song", "at": 1798645040, "show": "The Current Morning Show with Nilufer Arsala and Zach McCormick", "seconds": 232, "right": 212, "counted": true, "stream": -10, "source": 5, "gap": 59, "card": 15, "timed": -8}
+{"station": "The Current", "kind": "song", "at": 1798645272, "show": "The Current Morning Show with Nilufer Arsala and Zach McCormick", "seconds": 237, "right": 237, "counted": true, "stream": -10, "source": -7, "gap": 57, "card": -4, "timed": 1}
+{"station": "The Current", "kind": "song", "at": 1798645617, "show": "The Current Morning Show with Nilufer Arsala and Zach McCormick", "seconds": 232, "right": 222, "counted": true, "stream": -10, "source": -10, "gap": 57, "card": 8}
+{"station": "The Current", "kind": "song", "at": 1798645850, "show": "The Current Morning Show with Nilufer Arsala and Zach McCormick", "seconds": 113, "right": 96, "counted": true, "stream": -10, "source": 35, "gap": 57, "card": 15, "timed": -7}
+{"station": "The Current", "kind": "song", "at": 1798645963, "show": "The Current Morning Show with Nilufer Arsala and Zach McCormick", "seconds": 42, "right": 40}
+{"station": "The Current", "kind": "ahead", "at": 1798643614, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798643605, "seconds": 2389, "right": 2389}
