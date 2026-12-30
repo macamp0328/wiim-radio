@@ -351,6 +351,28 @@
   font-size: var(--size-talk);
 }
 
+/* A key at the end of the heading's line. It reaches out of the line, so that the line is no taller for it. */
+.screen-corner {
+  flex: none;
+  align-self: center;
+  margin-block: -8px;
+}
+
+.screen-aside:empty + .screen-corner {
+  margin-left: auto;
+}
+
+/* No room for the small text beside both. */
+@media (max-width: 379px) {
+  .screen-aside:has(+ .screen-corner) {
+    display: none;
+  }
+
+  .screen-corner {
+    margin-left: auto;
+  }
+}
+
 /* the place of a ScreenAside that no screen has filled */
 .screen-aside:empty {
   display: none;
@@ -432,6 +454,19 @@
 .icon {
   display: block;
   flex: none;
+}
+
+/* Google's Cast button on its way to a TV: the waves come one after another, from the corner out. */
+.cast-icon[data-waiting] > :nth-child(-n + 3) {
+  animation: castWave 1.2s linear infinite both;
+}
+
+.cast-icon[data-waiting] > :nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.cast-icon[data-waiting] > :nth-child(3) {
+  animation-delay: 0.4s;
 }
 
 /* ---- Toast ------------------------------------------------------------------------------ */

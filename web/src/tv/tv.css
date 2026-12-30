@@ -1,0 +1,36 @@
+/*
+ * What a TV shows before the screensaver or the plain card is drawn: the radio's own picture and name. An old TV shows it
+ * too, so only what Chrome 90 has (features/screensaver/needs.ts): its letters are the TV's own, as ours are not here yet.
+ */
+.tv-loading {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 6vh;
+  font-family: system-ui, sans-serif;
+}
+
+.tv-loading > img {
+  width: 24vh;
+  height: 24vh;
+  margin-bottom: 4vh;
+  animation: tvWarming 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes tvWarming {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}

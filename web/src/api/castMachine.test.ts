@@ -170,6 +170,12 @@ const TABLE: Record<CastEvent['type'], [string, CastEvent | ((s: CastState) => C
         }),
       ],
     ],
+    volume: [
+      ['the TV says how loud it is', { type: 'volume', attempt: 1, level: 0.3 }, stays()],
+      ['it is not for a phone to change', { type: 'volume', attempt: 1, level: null }, stays()],
+    ],
+    // The TV has not said how loud it is, so there is nothing to turn: see "how loud the TV is".
+    turn: [['the fader', { type: 'turn', level: 0.5 }, stays()]],
     here: [
       ['the phone falls silent', here('quiet'), stays({ moving: ['on', null, 'release'] })],
       [
@@ -394,6 +400,33 @@ describe('every event in every state', () => {
       }
     });
   }
+});
+
+describe('how loud the TV is (#395)', () => {
+  const level = (level: number | null): CastEvent => ({ type: 'volume', attempt: 1, level });
+  const turn = (level: number): CastEvent => ({ type: 'turn', level });
+
+  it('is what the TV says, and what the listener asks of it at once', () => {
+    const known = run(on, level(0.3));
+    expect(known.state.volume).toBe(0.3);
+    expect(known.did).toEqual([]); // hearing it never sets it
+    const step = castStep(known.state, turn(0.55));
+    expect(step.state.volume).toBe(0.55);
+    expect(step.effects).toEqual([{ do: 'turn', level: 0.55 }]);
+    expect(castStep(known.state, turn(7)).effects).toEqual([{ do: 'turn', level: 1 }]);
+  });
+
+  it('is not changed before the TV has the sound, without a line, or where it is fixed', () => {
+    const early = run(connecting, level(0.3)).state;
+    expect(run(early, turn(0.9)).did).toEqual([]);
+    const lost = run(on, level(0.3), { type: 'lost', attempt: 1 }).state;
+    expect(run(lost, turn(0.9)).did).toEqual([]);
+    expect(run(on, level(null), turn(0.9)).did).toEqual([]);
+  });
+
+  it('is forgotten with the cast', () => {
+    expect(run(on, level(0.3), TAP).state).toMatchObject({ phase: 'off', volume: null });
+  });
 });
 
 // ---- inside "on" ----
@@ -636,7 +669,7 @@ describe('random runs keep the four rules', () => {
     const some = (): CastEvent => {
       const attempt = roll() < 0.85 ? s.attempt : s.attempt - 1;
       const status = pick(STATUS);
-      switch (Math.floor(roll() * 18)) {
+      switch (Math.floor(roll() * 20)) {
         case 0:
         case 1:
           return { type: 'tap', at };
@@ -667,6 +700,10 @@ describe('random runs keep the four rules', () => {
           phone = { ...phone, status: pick(['sounding', 'tuning', 'quiet'] as const) };
           return { type: 'here', here: phone };
         }
+        case 14:
+          return { type: 'volume', attempt, level: roll() < 0.8 ? roll() : null };
+        case 15:
+          return { type: 'turn', level: roll() };
         default:
           return {
             type: 'said',

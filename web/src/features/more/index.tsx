@@ -130,6 +130,8 @@ export default function More() {
   );
 }
 
+export { CastButton } from './CastButton';
+
 // The More key in the header, right of the light (slot "more-key"). The shell mounts it by this fixed name. It has no dot and no badge, whatever the
 // state, even when a streamer needs a look: only its spoken name knows which site it is on.
 // Beside the open More of a wide window it stays down, and pressing it again closes More (#361):

@@ -4,6 +4,7 @@ import { createTvSpeaker } from './speaker';
 import {
   AMPLE_QUIET_MS,
   CUT_BYTES,
+  DEEP_QUIET_MS,
   GIVE_UP_MS,
   KEEP_S,
   NEXT_MS,
@@ -341,13 +342,39 @@ describe("the TV's speaker, where it may read the stream", () => {
   });
 
   it('waits longer when there is plenty in hand', async () => {
-    station.ahead = 30;
+    station.ahead = 16;
     await playing();
     call(0).quiet = true;
     await pass(AMPLE_QUIET_MS - 300);
     expect(station.calls).toHaveLength(1);
     await pass(1000);
     expect(station.calls).toHaveLength(2);
+    expect(unbroken()).toBe(true);
+  });
+
+  it('opens no spare line for a station that sends its sound in lumps (WYEP)', async () => {
+    station.ahead = 30;
+    await playing();
+    for (let lump = 0; lump < 10; lump++) {
+      call(0).quiet = true;
+      await pass(3300);
+      call(0).quiet = false;
+      await pass(2700);
+    }
+    expect(station.calls).toHaveLength(1);
+    expect(unbroken()).toBe(true);
+  });
+
+  it('still joins a new line in good time when one with plenty in hand has really stopped', async () => {
+    station.ahead = 30;
+    await playing();
+    call(0).quiet = true;
+    await pass(DEEP_QUIET_MS - 300);
+    expect(station.calls).toHaveLength(1);
+    await pass(1000);
+    expect(station.calls).toHaveLength(2);
+    await pass(20_000);
+    expect(open()).toBe(1);
     expect(unbroken()).toBe(true);
   });
 

@@ -78,6 +78,70 @@
 
 /* Its line changes while you look at it. One line stays 66 px tall, as it always was; two lines
    grow the row like any other (.link-row), so the rows below move by the difference (#511). */
+/* The Cast button: the More key's twin beside it, and a small square at the head of a screen. */
+.key.cast-button {
+  height: 42px;
+  margin-bottom: 6px;
+  padding-inline: 7px;
+}
+
+.key.cast-button-small {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin-bottom: 0;
+  padding: 0;
+}
+
 .key.cast-row {
   min-height: 66px;
+}
+
+/* The TV's volume: a fader in a groove. Cast is only in Chrome and its kin, so it is drawn for them. */
+.cast-volume {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding-inline: 14px;
+}
+
+.cast-volume-name {
+  flex: none;
+  font: var(--type-readout);
+}
+
+.cast-volume > input {
+  flex: 1;
+  height: var(--tap-min);
+  min-width: 0;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.cast-volume > input::-webkit-slider-runnable-track {
+  box-sizing: border-box;
+  height: 12px;
+  border: var(--border-mid) solid var(--ink);
+  border-radius: 6px;
+  background: linear-gradient(to right, var(--ink) var(--at), var(--groove) var(--at));
+}
+
+.cast-volume > input::-webkit-slider-thumb {
+  box-sizing: border-box;
+  width: 22px;
+  height: 32px;
+  margin-top: -12px;
+  border: var(--border-mid) solid var(--ink);
+  border-radius: 7px;
+  background: var(--key-cream);
+  box-shadow: 0 3px 0 var(--drop);
+  -webkit-appearance: none;
+}
+
+/* Its name stays dark enough to read. */
+.cast-volume[data-away] > input {
+  opacity: 0.5;
 }

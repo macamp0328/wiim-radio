@@ -105,13 +105,18 @@ An address nobody declared shows the deck. `#/youtube`, the set-up screen that w
 
 ## Casting to a TV
 
+What Google's terms ask of all this, and how the app is published: [`docs/casting.md`](../docs/casting.md). Read it before changing the button, its
+icon, the volume or what a TV shows.
+
 "Cast to a TV" is a key in More (#334, `src/features/more/CastRow.tsx`), on the public site only and in browsers that have
 Cast. Until the app is published with Google, only the TVs registered in its Cast console can open it: anybody else's list has
 no TV of theirs in it. The app's id is `cast` in `site.json`; it is public.
 
 The key stays down from the tap until the TV is let go, and the line under it says how it is. The strip says "On (the TV's
 name)" while the TV has the sound, a toast tells of a change to whoever is on another screen, and the lock's panel has
-"Let go". The states are `castMachine.ts`'s; `castWords.ts` has every sentence.
+"Let go". Google's Cast button (`CastButton.tsx`) is in the header beside More, and at the head of each screen that `casts` (`shell/screens.ts`) and
+covers the deck: it begins a cast, and during one leads to the row. Under the row is the TV's volume (`CastVolume.tsx`, #395): what the TV
+says, whoever turned it, and nothing where a phone cannot change it. The states are `castMachine.ts`'s; `castWords.ts` has every sentence.
 
 ## The TV's page
 
