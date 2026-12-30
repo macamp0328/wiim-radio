@@ -1,8 +1,9 @@
 # Road trip: drive a small car across the country (#437)
 
 > **Where it stands:** **A, dive and rise, with the finger leading the car, is picked** (Miles, 30 Dec 2026, after driving the rough
-> version). The other ways are kept as the record. Nothing is built: building it for real is a separate decision. Issue
-> [#437](https://github.com/macamp0328/wiim-radio/issues/437), and where the map data comes from is in
+> version). The other ways stay as drawings that were not picked. Building it for real is a separate go, which he has not given.
+> Still open: whether it was smooth on his phone, and whether it comes back up too soon. His words are in
+> [`decisions.md`](../../decisions.md), section 23. Issue [#437](https://github.com/macamp0328/wiim-radio/issues/437), and where the map data comes from is in
 > [`docs/road-trip-research.md`](../../../road-trip-research.md).
 
 **To drive it:** open [`page.html`](page.html). The dark bar at the top belongs to the drawing: it switches between the ways of
@@ -84,7 +85,7 @@ the country.
 with nothing added to the screen, and it does not feel like a map app. If you like the pull of real roads in D, the two go
 together: dive in, and be held to the road while you are down.
 
-**You picked the same** on 30 Dec 2026: "I like "drive" and finger leads the car". No key is called Drive, so it is read as Dive, the
+**You picked the same** on 30 Dec 2026: "for driving, just did the demo. I like "drive" and finger leads the car". No key is called Drive, so it is read as Dive, the
 first one. Still to hear from you: whether it was smooth, and whether it comes back up too soon. Every such number is at the top
 of [`source/app.js`](source/app.js), under `FEEL`.
 
