@@ -120,6 +120,7 @@ const PEN: string[] = [
   'features/guide/guide.css | .guide-who, .guide-with',
   'features/last10/last10.css | .last10-about .last10-about-line',
   'features/last10/last10.css | .last10-about-foot > *',
+  'features/stations/stations.css | .stations-foot > *',
   'features/last10/last10.css | .last10-choose',
   'features/last10/last10.css | .last10-sub',
   'features/last10/last10.css | .last10-title',

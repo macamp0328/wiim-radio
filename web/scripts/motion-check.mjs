@@ -1043,6 +1043,56 @@ const SCENES = {
       clean(await frames(tab), 'a face to the middle', ...faces);
     },
 
+  // #572: the paper comes out from under its row and goes back twice as fast, and turns round half way.
+  'a story comes out from under its station, turns round, and is folded from the middle': async (
+    size,
+  ) => {
+    const tab = await open(size);
+    await tab.evaluate(`location.hash = '#/stations'`);
+    await until(tab, 'the wall', `document.querySelectorAll('.stations-row').length > 9`);
+    await wait(700);
+    const before = await strewn(tab);
+    const row = '.stations-group:first-of-type .stations-row:first-child';
+    const [name, head, city] = [
+      `${row} button[aria-expanded]`,
+      `${row} .stations-head`,
+      `${row} .stations-city`,
+    ];
+    // At its place at the top, so that nothing has to be brought into view.
+    await tab.evaluate(`document.querySelector('${row}').scrollIntoView({ behavior: 'instant' })`);
+    await tab.evaluate(
+      `document.querySelector('${name}').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))`,
+    );
+    await until(tab, 'the story', `Boolean(document.querySelector('${row} .stations-paper'))`);
+    const tall = () => tab.evaluate(`document.querySelector('${row} .stations-fold').offsetHeight`);
+    await watch(tab, head, city);
+    await click(tab, name);
+    await wait(90);
+    const half = await tall();
+    await click(tab, name);
+    await wait(30);
+    await click(tab, name);
+    await wait(900);
+    const whole = await tall();
+    same(half > 0 && half < whole, `the paper was ${half} px of ${whole} at 90 ms`);
+    clean(await frames(tab), 'out, back and out', head, city);
+
+    // Read to the middle: the words in view stay where they are while the paper goes.
+    await tab.evaluate(
+      `document.querySelector('.screen-body').scrollBy({ top: 500, behavior: 'instant' })`,
+    );
+    await wait(60);
+    const line = `${row} .stations-paper section:nth-of-type(4)`;
+    await watch(tab, line);
+    await click(tab, name);
+    await wait(500);
+    const seen = (await frames(tab)).map((f) => f.parts[line]).filter((p) => p?.shows);
+    const far = Math.max(...seen.map((p) => Math.abs(p.y - seen[0].y)));
+    same(far < 1.5, `the words being read moved ${far.toFixed(1)} px as the paper went`);
+    same((await tall()) === 0, 'the paper is still out');
+    await tidy(tab, before);
+  },
+
   // Who is nearest changes with a turn: the ones who stay out must still go there, not pop up again.
   'round the back, a turn of a knob that ranks the faces anew jumps none that stays': async (
     size,
@@ -1075,7 +1125,7 @@ const SCENES = {
   'a screen folds back over a deck that is in use already': async (size) => {
     const tab = await open(size);
     const before = await strewn(tab);
-    for (const name of ['more', 'guide', 'map', 'status', 'screensaver', 'knobs']) {
+    for (const name of ['more', 'guide', 'map', 'status', 'screensaver', 'knobs', 'stations']) {
       await tab.evaluate(`location.hash = '#/${name}'`);
       await until(tab, name, `Boolean(document.querySelector('.screen'))`);
       await wait(700);

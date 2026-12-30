@@ -3,6 +3,7 @@
 //
 //   #/                 the deck
 //   #/more  #/status  #/saved  #/map  #/guide  #/screensaver  #/knobs
+//   #/stations
 //   #/last10           Last 10 of the playing station;  #/last10/<slot>  of one station
 //   #/bench            the bench (every piece in each state), #/bench/<id>, #/bench/all
 
@@ -14,6 +15,7 @@ export const SCREEN_NAMES = [
   'guide',
   'screensaver',
   'knobs',
+  'stations',
   'last10',
 ] as const;
 export type ScreenName = (typeof SCREEN_NAMES)[number];

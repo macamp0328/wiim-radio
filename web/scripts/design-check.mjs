@@ -100,7 +100,17 @@ const FIXED_PARTS = {
 
 // What a person does, and what must not move when they do it. `press` is a selector; `song` is
 // what the pretend dashboard does. Layout is compared, so a key that sinks when pressed is no move.
-const FILLING = ['#/', '#/last10', '#/status', '#/saved', '#/more', '#/guide', '#/map', '#/knobs'];
+const FILLING = [
+  '#/',
+  '#/last10',
+  '#/status',
+  '#/saved',
+  '#/more',
+  '#/guide',
+  '#/map',
+  '#/knobs',
+  '#/stations',
+];
 const FLOWS = [
   // A slow first load, one slow thing at a time.
   ...FILLING.flatMap((page) => [

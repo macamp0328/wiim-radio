@@ -1,3 +1,4 @@
+import { TITLE as THE_STATIONS } from '../features/stations/words';
 import type { ScreenName } from './routes';
 
 /** How the shell frames a screen: its heading, and where the back crumb at the bottom goes. */
@@ -27,6 +28,7 @@ export const SCREENS: Record<StackedScreen, ScreenSpec> = {
   status: { title: 'Status', back: toMore },
   knobs: { title: 'Round the back', back: toMore },
   saved: { title: 'Saved songs', back: toMore },
+  stations: { title: THE_STATIONS, casts: true },
 };
 
 /** The screen a route shows stacked over the deck, if any (Last 10 is a sheet, not a screen). */

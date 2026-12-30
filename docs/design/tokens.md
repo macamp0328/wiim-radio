@@ -424,6 +424,7 @@ Back in the middle of an opening folds from there, and opening it again in the m
 | Last 10 opens: the slip comes free, flies rolled up, unrolls | `film.ts` | 0.17 s, 0.3 s, 0.4 s |
 | Last 10 closes: the same backwards | `film.ts` | 1.8 times as fast, about 0.6 s |
 | Last 10's paper turns over, to the station's story and back | script (`turn.ts`) | 0.16 s to its edge, then 0.16 s from there. Turned back in the middle, it goes back from where it is |
+| A story comes out from under its station, on the stations screen (#572) | a transition of its height | 0.3 s out, 0.15 s back, and it turns round from where it is. Folded in the middle of a story, the words in view stay where they are while its foot comes up |
 | Rows arrive on a sheet | `rowIn` | 0.3 s, `ease-out`, one after another |
 | Bars and panels grow in | `grow` | 0.45 s, `ease-out` |
 | Keys scroll into the tray | `keyIn`, driven by the scroll position where the browser can; done within 32 px, less than ever peeks in at rest. Only a scroll moves them (#236); on a phone on its side there is no such motion | No clock |

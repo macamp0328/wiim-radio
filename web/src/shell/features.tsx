@@ -15,6 +15,7 @@ import More, { CastButton, MoreKey } from '../features/more';
 import Player from '../features/player';
 import Saved from '../features/saved';
 import Screensaver, { ScreensaverWatch } from '../features/screensaver';
+import Stations from '../features/stations';
 import Status from '../features/status';
 import Strip from '../features/strip';
 import Tuning from '../features/tuning';
@@ -37,6 +38,7 @@ export const features = {
   status: Status,
   saved: Saved,
   knobs: Knobs,
+  stations: Stations,
   figures: Figures,
 };
 

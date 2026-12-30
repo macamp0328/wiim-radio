@@ -49,6 +49,8 @@ function ScreenBody({ name, quiet }: { name: StackedScreen; quiet?: boolean }) {
       return <features.screensaver />;
     case 'knobs':
       return <features.knobs />;
+    case 'stations':
+      return <features.stations />;
   }
 }
 
