@@ -50,7 +50,7 @@ All read on 25 Dec 2026.
 | Dr. Sushi | <https://wmse.org/program/dr-sushis-free-jazz-bbq/> |
 | Radio Drill Time | <https://wmse.org/program/radio-drill-time/> |
 | Orgullo Latino | <https://wmse.org/program/orgullo-latino/> |
-| The giving page | <https://wmse.org/give> redirects to it (the redirect was seen, the form itself not opened) |
+| The giving page | <https://wmse.org/give> redirects to it (the tool saw the redirect, not the form). Miles opened it by hand on 30 Dec 2026: it looked right |
 | Dr. Sushi: Tuesday 9 to noon, European and American jazz | <https://wmse.org/program/dr-sushis-free-jazz-bbq/> |
 | Paul Cebar: "Way Back Home", Wednesday 9 to noon, a musician, the music played | <https://wmse.org/program/way-back-home/> |
 | Sid McCain and Matt Wild: "Local/Live", Tuesday 6 to 7, a band live, since 2005 | <https://wmse.org/program/local-live/> |
