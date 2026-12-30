@@ -31,6 +31,7 @@ import threading
 import time
 from collections import OrderedDict
 from concurrent.futures import Future, ThreadPoolExecutor, wait
+from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -60,6 +61,12 @@ MAX_JSON_BODY = 65536        # max JSON request body accepted by POST endpoints 
 OAUTH_STATE_TTL = 900        # OAuth CSRF state nonce lifetime in seconds (15 minutes)
 RESCAN_DELAY = 30        # seconds after start before looking for new or moved streamers
 STATE_WAIT = 2.0         # longest a page refresh waits for the streamers; a switched-off one must not hold it up
+# A slow Wi-Fi is not a streamer switched off (#548): the pages go on showing its last good answer (`states`).
+SHOWN_MISSES = 3         # ... until it has missed this many looks in a row,
+SHOWN_SECONDS = 15       # or the first it missed was this long ago, however few came after
+SHOWN_OLDEST = 65        # an answer older than this when it first missed was from before a pause in the looks (a page
+                         # looks at least once a minute while it has anything to keep up with), and is not shown
+PLAYBACK = ("state", "slot", "title", "artist")     # what a Play or a Stop of ours changes in a streamer's row
 JOIN_PATIENCE = 2.0      # longest Play waits to hear from each other streamer before leaving it out
 PLAYING_WAIT = 8.0       # longest a switch stays held, after regrouping, for the leader to say it is playing
 PLAYING_POLL = 0.3       # how often it is asked meanwhile
@@ -155,6 +162,17 @@ class SwitchBusyError(Exception):
         self.switching = switching
 
 
+@dataclass
+class LastHeard:
+    """A streamer's last good answer, and the looks it has missed since. For showing, and nothing else."""
+    row: dict
+    asked: float                        # when the question this answers was put
+    at: float                           # when the answer came
+    misses: int = 0
+    since: float = 0.0                  # when the first of those was
+    missed: Optional[Future] = None     # the last one counted, so that it is counted once
+
+
 class Devices:
     """The streamers on the network. Addresses are remembered in config.json.
 
@@ -174,7 +192,9 @@ class Devices:
         self.items: Dict[str, wiim.WiiM] = {}
         self._pool = ThreadPoolExecutor(max_workers=8)
         self._state_lock = threading.Lock()
-        self._inflight: Dict[tuple, Future] = {}   # (device_ip, leader_ip) -> unfinished status check
+        self._inflight: Dict[tuple, Tuple[Future, float]] = {}   # (device_ip, leader_ip) -> status check, when put
+        self._last: Dict[tuple, LastHeard] = {}    # (device_ip, leader_ip) -> what it last said; `states` alone
+        self._changed = float("-inf")  # when we last told the streamers to play or to stop
         self._silent = set()   # addresses that gave no answer last time; asked again, but not waited for
         self._on: Optional[set] = None   # addresses that answered at the last auto-join look; None before the first
         self._fresh = set()    # switched on since then and not yet joined, grouped by someone, or put to use
@@ -271,6 +291,7 @@ class Devices:
             raise wiim.WiiMError("No streamer found on the network")
         others = [d for d in self.items.values() if d.ip != leader.ip]
         with self._grouping:
+            self._changed = time.monotonic()
             if leader.leader_ip():      # leader is stuck following someone: must be freed before it can play
                 problems = wiim.gather_group(leader, [])
             else:
@@ -278,6 +299,7 @@ class Devices:
             self._play_station(leader, slot)    # sound starts now; followers lock on as they join
             reachable = wiim.probe_known((d.ip for d in others), patience=JOIN_PATIENCE, attempts=1)
             problems += wiim.gather_group(leader, reachable)
+            self._changed = time.monotonic()
         return problems
 
     def switch_to(self, slot: int) -> dict:
@@ -295,6 +317,7 @@ class Devices:
             switch_gen = self._switch_gen
             stop_gen = self._stop_gen
             self._switching = {"slot": slot, "name": station_name, "started": round(time.time(), 1)}
+        self._changed = time.monotonic()
         try:
             others = [d for d in self.items.values() if d.ip != leader.ip]
             with self._grouping:
@@ -377,6 +400,7 @@ class Devices:
 
                 return {"ok": True, "noop": False, "warnings": problems}
         finally:
+            self._changed = time.monotonic()
             with self._switch_lock:
                 if self._switch_gen == switch_gen:
                     self._switching = None
@@ -444,7 +468,10 @@ class Devices:
         leader = self.leader
         if not leader:
             raise wiim.WiiMError("No streamer found on the network")
-        leader.stop()
+        try:
+            leader.stop()
+        finally:
+            self._changed = time.monotonic()
 
     def _state(self, device: wiim.WiiM, leader_ip: str) -> dict:
         out = {"ip": device.ip, "name": device.name, "ok": False, "leader": device.ip == leader_ip}
@@ -460,46 +487,74 @@ class Devices:
         return out
 
     def states(self) -> List[dict]:
+        """One look at every streamer, for the pages and for nothing else. A row may be what a streamer said at an
+        earlier look (`_last_word`), so nothing that plays, groups or writes may go by it: those ask the streamer."""
         leader = self.leader
         if not leader:
             return []
         devices = list(self.items.values())
         asked = {}
-        new_futures = []
+        new_asks = []
         active_keys = set()
         with self._state_lock:
             for d in devices:
                 key = (d.ip, leader.ip)
                 active_keys.add(key)
-                fut = self._inflight.get(key)
-                if fut is None or fut.done():
-                    fut = self._pool.submit(self._state, d, leader.ip)
-                    self._inflight[key] = fut
-                    new_futures.append((d.ip, fut))
-                asked[d.ip] = fut
-            for key in [k for k, f in self._inflight.items() if k not in active_keys and f.done()]:
+                ask = self._inflight.get(key)
+                if ask is None or ask[0].done():
+                    ask = (self._pool.submit(self._state, d, leader.ip), time.monotonic())
+                    self._inflight[key] = ask
+                    new_asks.append((key, ask))
+                asked[d.ip] = ask
+            for key in [k for k, (f, _) in self._inflight.items() if k not in active_keys and f.done()]:
                 self._inflight.pop(key, None)
-            to_wait = [a for ip, a in asked.items() if ip not in self._silent]
-        for ip, fut in new_futures:
-            fut.add_done_callback(lambda a, ip=ip: self._heard(ip, not a.exception() and a.result()["ok"]))
+            to_wait = [f for ip, (f, _) in asked.items() if ip not in self._silent]
+        for key, (fut, put) in new_asks:
+            fut.add_done_callback(lambda f, key=key, put=put: self._note(key, f, put))
         # Every streamer is asked every time, so one that has just been switched on shows up on
         # the next refresh. Only those that answered last time are worth holding the page for.
         wait(to_wait, timeout=STATE_WAIT)
         rows = []
         for d in devices:
-            answer = asked[d.ip]
-            if answer.done() and not answer.exception():
-                rows.append(answer.result())
-            else:
-                with self._state_lock:
-                    if not answer.done():
-                        self._silent.add(d.ip)
-                rows.append({"ip": d.ip, "name": d.name, "ok": False, "leader": d.ip == leader.ip})   # show as off
+            key = (d.ip, leader.ip)
+            fut, put = asked[d.ip]
+            self._note(key, fut, put)      # no answer yet is a missed look; a late one still counts (the callback)
+            said = fut.result() if fut.done() and not fut.exception() else None
+            if not (said and said["ok"]):
+                off = {"ip": d.ip, "name": d.name, "ok": False, "leader": d.ip == leader.ip}
+                said = self._last_word(key) or said or off
+            rows.append(said)
         return sorted(rows, key=lambda r: not r["leader"])
 
-    def _heard(self, ip: str, answered: bool) -> None:
+    def _note(self, key: Tuple[str, str], ask: Future, put: float) -> None:
+        """What one question to a streamer has come to by now: a good answer to keep, or one more look it missed.
+        Told of the same one twice (by the look that waited, and when it ends) it counts it once."""
         with self._state_lock:
-            (self._silent.discard if answered else self._silent.add)(ip)
+            answered = ask.done() and not ask.exception() and ask.result()["ok"]
+            (self._silent.discard if answered else self._silent.add)(key[0])
+            last = self._last.get(key)
+            if answered:
+                if last is None or put >= last.asked:
+                    self._last[key] = LastHeard(ask.result(), put, time.monotonic())
+            elif last and last.missed is not ask:
+                last.missed = ask
+                last.misses += 1
+                last.since = last.since or time.monotonic()
+
+    def _last_word(self, key: Tuple[str, str]) -> Optional[dict]:
+        """What to show for a streamer this look has no good answer from: its last one, or None when it is to be
+        shown as off. One never heard is off at once. Without what it was playing, if we have played or stopped
+        since it said so."""
+        now = time.monotonic()
+        with self._state_lock:
+            last = self._last.get(key)
+            if last is None or last.misses >= SHOWN_MISSES:
+                return None
+            since = last.since or now
+            if now - since >= SHOWN_SECONDS or since - last.at > SHOWN_OLDEST:
+                return None
+            forgotten = PLAYBACK if last.asked <= self._changed else ()
+            return {field: value for field, value in last.row.items() if field not in forgotten}
 
 
 def running_version() -> dict:
