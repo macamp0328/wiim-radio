@@ -430,15 +430,17 @@ def _tail(text: str, lines: int = 12) -> str:
     return "\n".join(text.strip().splitlines()[-lines:])
 
 
-def unpack_build(packed: bytes, dist: Path) -> None:
+def unpack_build(packed: bytes, dist: Path, hidden: Tuple[str, ...] = ()) -> None:
     """Write the files of the build's tar stream into `dist`. The build wrote that stream, so it is not
     trusted: plain files and folders only (a link could name a file that only this process may read, such as
-    /proc/self/environ, and publish it), and nothing hidden or outside. Raises ValueError for anything else."""
+    /proc/self/environ, and publish it), and nothing hidden or outside, but for a folder at the top named in `hidden`.
+    Raises ValueError for anything else."""
     try:
         with tarfile.open(fileobj=io.BytesIO(packed), mode="r:") as tar:
             for member in tar:
                 rel = PurePosixPath(member.name)
-                if rel.is_absolute() or any(part.startswith(".") for part in rel.parts):
+                inside = rel.parts[1:] if rel.parts and rel.parts[0] in hidden else rel.parts
+                if rel.is_absolute() or any(part.startswith(".") for part in inside):
                     raise ValueError(f"the build made {member.name!r}, a hidden file or one outside its folder")
                 target = dist / rel
                 if member.isdir():
@@ -485,7 +487,7 @@ def build_hosted(out: Path, root: Path = HERE) -> Optional[str]:
         return wrong
     try:
         shutil.rmtree(out, ignore_errors=True)
-        unpack_build(packed, out)
+        unpack_build(packed, out, hidden=(".well-known",))      # where the standards want security.txt (web/hosted/)
     except (OSError, ValueError) as err:
         return f"the build could not be put in {out}: {err}"
     return None if (out / webbuild.ENTRY).is_file() else f"the build made no {webbuild.ENTRY}"

@@ -1,0 +1,6 @@
+# Found a hole in On Air? Please say so here, where only the owner sees it.
+Contact: https://github.com/macamp0328/wiim-radio/security/advisories/new
+Expires: BUILD_PLUS_11_MONTHS
+Preferred-Languages: en
+Canonical: SITE_ADDRESS/.well-known/security.txt
+Policy: https://github.com/macamp0328/wiim-radio/blob/main/SECURITY.md

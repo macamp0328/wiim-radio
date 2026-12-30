@@ -35,7 +35,7 @@ Open `http://localhost:5173/#/bench/all` to see every piece in each of its state
 | `npm run icons` | Draws the home-screen, tab, link-card and menu bar pictures again from `web/icons/` with Chrome (or `CHROME=/path/to/chrome`). Only after changing a drawing; not part of `check` or the release. |
 | `npm test` | Vitest alone. |
 | `npm run try:hosted` | `build:hosted` into `node_modules/.tmp/`, so that a change that breaks only the public site's build fails before the merge and not at the deploy (#500). Under a second. |
-| `npm run build:hosted` | The public site's build, in `hosted/build/page/`: with the lock's dark start (`VITE_ONAIR_HOSTED=1`) Cloudflare's files from `web/hosted/` (headers, routes, the page for a wrong address) and the site's full address (`site.json`) in the link card. The Mac's build has none of those. A second pass (`--mode tv`) adds the TV's page, `tv.html` (see "The TV's page"). |
+| `npm run build:hosted` | The public site's build, in `hosted/build/page/`: with the lock's dark start (`VITE_ONAIR_HOSTED=1`) Cloudflare's files from `web/hosted/` (headers, routes, the page for a wrong address, robots.txt and its like, the privacy page) and the site's full address (`site.json`) in the link card. The Mac's build has none of those. A second pass (`--mode tv`) adds the TV's page, `tv.html` (see "The TV's page"). |
 | `npm run build` | Static files in `web/dist/`, with relative links, so the same build works at `/` or under any folder. |
 
 `python3 dev.py check` (repo root) runs `npm ci` for you when `web/node_modules` is missing or does not match `package-lock.json`, then
@@ -50,7 +50,7 @@ src/theme/       tokens, fonts, shared parts (keys, panels, lights)             
 src/api/         types, client, store, sample data (see "The data layer")            -> #67
 src/features/    one folder per piece (below)
 functions/       the public site's proxy, a Cloudflare Pages Function (hosted/README.md, "The proxy")
-hosted/          files only the public site's build has: _headers, _routes.json, 404.html
+hosted/          files only the public site's build has: _headers, _routes.json, 404.html, robots.txt and its like, the privacy page
 src/tv/          the page a TV opens when somebody casts to it (see "The TV's page")     -> #334
 src/bench/       a page that shows one piece at a time, in each of its states
 ```

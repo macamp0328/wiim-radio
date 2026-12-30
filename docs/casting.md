@@ -13,15 +13,14 @@ Do them in this order. Publishing comes last because it is the one step the publ
 
 ### 1. Put the newest page up (5 minutes)
 
-Merge [#555](https://github.com/macamp0328/wiim-radio/pull/555) (it brings the privacy page, which Google's terms want) and the pull
-request that brought this file, then:
+Merge the pull request that brought this file, then:
 
 ```bash
 python3 -m hosted.autodeploy wait
 ```
 
 It says when the merge is live. On the phone, close On Air's tab and open it again.
-<https://impressivelyadequate.com/privacy> must open: **do not publish without it**.
+<https://impressivelyadequate.com/privacy> must open: Google's terms want a privacy policy, so do not publish without it.
 
 ### 2. Try it from the phone (25 minutes)
 

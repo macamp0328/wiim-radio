@@ -3,10 +3,12 @@ committed build is out of date, and the real build_web with a fake `npm` standin
 repositories (tests/release_repos.py).
 Run from the project folder:  python3 -m unittest discover tests
 """
+import io
 import json
 import os
 import stat
 import sys
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
@@ -145,6 +147,20 @@ class BuildWebTests(unittest.TestCase):
                 self.assertIn("no index.html", release.build_hosted(out, work))
             self.assertEqual(log.read_text().splitlines(), ["ci --no-audit --no-fund --ignore-scripts", "run build:hosted"])
             self.assertEqual(git(work, "status", "--porcelain", "--ignored"), "", "nothing is built in the checkout")
+
+    def test_only_the_public_sites_page_may_have_a_well_known_folder(self):
+        def packed(name):
+            made = io.BytesIO()
+            with tarfile.open(fileobj=made, mode="w") as tar:
+                tar.addfile(tarfile.TarInfo(name), io.BytesIO())
+            return made.getvalue()
+        with tempfile.TemporaryDirectory() as tmp:
+            release.unpack_build(packed("./.well-known/security.txt"), Path(tmp), hidden=(".well-known",))
+            self.assertTrue((Path(tmp) / ".well-known" / "security.txt").is_file())
+            for name, hidden in (("./.well-known/security.txt", ()), (".well-known/.env", (".well-known",)), (".env", (".well-known",)),
+                                 (".well-known/../../a", (".well-known",)), ("assets/.well-known/a", (".well-known",))):
+                with self.subTest(name), self.assertRaises(ValueError):
+                    release.unpack_build(packed(name), Path(tmp), hidden=hidden)
 
     def test_no_package_json(self):
         with tempfile.TemporaryDirectory() as tmp:

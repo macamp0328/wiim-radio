@@ -145,3 +145,13 @@
 .cast-volume[data-away] > input {
   opacity: 0.5;
 }
+
+/* The one small line under the rows (public site). Quiet, and still over 40 px to a finger. */
+.more-privacy {
+  flex: none;
+  align-self: center;
+  padding: 13px var(--space-2);
+  color: inherit;
+  font: var(--type-talk);
+  line-height: var(--lh-wrap);
+}
