@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSampleAudio } from './audio';
 import { type Client, createClient, type Result } from './client';
 import { BASE_NOW, SAMPLE_PLACE, SAMPLE_SET_NAMES, type SampleSetName } from './fixtures/sets';
-import { needsLook } from './helpers';
+import { needsLook, showName } from './helpers';
 import { createSampleServer, sampleListeners } from './sample';
 import { createSampleStore, type SampleStoreOptions } from './sampleStore';
 import {
@@ -143,6 +143,18 @@ describe('what is playing, where', () => {
     expect(wnc?.note).toBe('Feed unavailable');
     expect(wnc?.title).toBeUndefined();
     expect(wnc?.songSaved).toBe(false);
+  });
+
+  it('down: a feed whose guide knows the show says the programme, not the note (#539)', () => {
+    const down = sample('down');
+    const sent = down.server.seed().now.stations.find((s) => s.slot === 16);
+    const kalx = view(down).stations.find((s) => s.slot === 16);
+    expect(sent?.note).toBe('Feed unavailable');
+    expect(kalx?.note).toBeUndefined();
+    expect(kalx?.kind).toBe('programme');
+    expect(kalx?.title).toBe(showName(sent?.on_now ?? { title: '' }));
+    expect(kalx?.title).toBeTruthy();
+    expect(kalx?.songSaved).toBe(false);
   });
 
   it('mini-off: the house still plays, one streamer is offline', () => {

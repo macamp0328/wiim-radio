@@ -594,9 +594,19 @@ describe('Save and Share with no song', () => {
   it('are unavailable when the feed has only a note', () => {
     const set = savedSet();
     const on = set.now.stations.find((s) => s.slot === 7);
-    Object.assign(on ?? {}, { title: undefined, note: 'Feed unavailable' });
+    Object.assign(on ?? {}, { title: undefined, note: 'Feed unavailable', on_now: undefined });
     mount({ set });
     expect(button('Save: the station has not named a song')).toHaveAttribute('aria-disabled');
+  });
+
+  it('are unavailable where the programme stands in for a feed that is down (#539)', () => {
+    const set = savedSet();
+    const on = set.now.stations.find((s) => s.slot === 7);
+    const on_now = { title: 'The Roadhouse', start: 0 };
+    Object.assign(on ?? {}, { title: undefined, note: 'Feed unavailable', on_now });
+    mount({ set });
+    expect(button('Save: this is a programme, not a song')).toHaveAttribute('aria-disabled');
+    expect(button('Share: this is a programme, not a song')).toHaveAttribute('aria-disabled');
   });
 });
 

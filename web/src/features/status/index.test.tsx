@@ -155,12 +155,22 @@ describe('station feeds', () => {
 
   it('says a feed is down, how long, and what went wrong', async () => {
     await show('down');
-    expect(within(panel('Station feeds')).getByText('16 of 17 answering')).toBeInTheDocument();
+    expect(within(panel('Station feeds')).getByText('15 of 17 answering')).toBeInTheDocument();
     const wncu = row('WNCU');
     expect(wncu).toHaveTextContent('Not answering');
     expect(wncu).toHaveTextContent('15 min');
     await tap(wncu);
     expect(screen.getByText(/^Failing since .*Connection refused$/)).toBeInTheDocument();
+  });
+
+  it('says plainly that a source refuses, though its key says the programme (#539)', async () => {
+    await show('down');
+    const kalx = row('KALX');
+    expect(kalx).toHaveTextContent('Not answering');
+    await tap(kalx);
+    expect(
+      screen.getByText(/^Failing since .*spinitron\.com refused us \(429\)/),
+    ).toBeInTheDocument();
   });
 
   it('says a stale feed still shows its last answer', async () => {
