@@ -160,7 +160,8 @@ describe('how it goes', () => {
     const at = { pointerId: 1, button: 0, bubbles: true };
     const title = screen.getByRole('heading', { name: words.HEAD });
     fireEvent.pointerDown(title, { ...at, clientY: 500 });
-    for (const by of downBy) fireEvent.pointerMove(sheet(), { ...at, clientY: 500 + by });
+    for (const by of downBy)
+      fireEvent.pointerMove(sheet(), { ...at, buttons: 1, clientY: 500 + by });
     return () => fireEvent.pointerUp(sheet(), { ...at, clientY: 500 + (downBy.at(-1) ?? 0) });
   };
   beforeEach(async () => {
@@ -197,12 +198,35 @@ describe('how it goes', () => {
     pull(10, 25)(); // not far, and too little for a throw
     expect(sheet()).toHaveAttribute('data-back');
     expect(sheet()).toHaveAttribute('data-at', 'here');
-    fireEvent.click(button()); // the click that ends the pull
+    fireEvent.click(button(), { detail: 1 }); // the click that ends the pull
     await run(GONE_MS + 10);
     expect(letter()).toBeInTheDocument();
     fireEvent.click(button());
     await run(GONE_MS + 10);
     expect(letter()).toBeNull();
+  });
+
+  it('and not by a mouse that was let go beside it: it does not follow one with no button down', async () => {
+    const [on, off] = [
+      { pointerId: 1, button: 0, buttons: 1 },
+      { pointerId: 1, button: -1, buttons: 0 },
+    ];
+    const title = screen.getByRole('heading', { name: words.HEAD });
+    fireEvent.pointerDown(title, { ...on, clientY: 500 });
+    // Its release was never seen here. Back over the paper, far below:
+    for (const clientY of [600, 700]) fireEvent.pointerMove(sheet(), { ...off, clientY });
+    expect(sheet().style.transform).toBe('');
+    fireEvent.pointerUp(sheet(), { ...off, clientY: 700 });
+    expect(sheet()).toHaveAttribute('data-at', 'here');
+    // And the next pull works.
+    pull(10, 60, 130)();
+    expect(sheet()).toHaveAttribute('data-at', 'out');
+  });
+
+  it('by a key on its button too, right after a pull that was let go', async () => {
+    pull(10, 25)();
+    fireEvent.click(button(), { detail: 0 });
+    expect(sheet()).toHaveAttribute('data-at', 'out');
   });
 
   it('never comes again by itself, and comes again from More', async () => {

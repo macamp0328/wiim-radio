@@ -207,6 +207,8 @@ export function Letter({
   const onPointerMove = (event: Press<HTMLElement>) => {
     const [mine, page] = [pull.current, sheet.current];
     if (!mine || !page || mine.id !== event.pointerId) return;
+    // A mouse let go beside the paper, before the paper had hold of it: nobody pulls any more.
+    if (!(event.buttons & 1)) return onPointerUp(event);
     const y = event.clientY;
     if (!mine.moving) {
       if (Math.abs(y - mine.from) < SLOP) return;
@@ -253,7 +255,8 @@ export function Letter({
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
           onClickCapture={(event) => {
-            if (!pulled.current) return;
+            // A key pressed on the button has no pull before it (`detail` counts a pointer's clicks).
+            if (!pulled.current || event.detail === 0) return;
             pulled.current = false;
             event.preventDefault();
             event.stopPropagation();
