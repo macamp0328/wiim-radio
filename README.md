@@ -762,5 +762,6 @@ On Air is free software under the [GNU Affero General Public License, version 3.
 (AGPL-3.0).
 
 Station names, logos, streams and song data belong to their owners. This project is not
-affiliated with, or endorsed by, any of them. The third-party code and fonts in the built page
+affiliated with, or endorsed by, any of them. The small copies of a few stations' logos in
+`web/public/logos/` are theirs, held only to name them, and the licence above does not cover them. The third-party code and fonts in the built page
 keep their own licenses, listed in the `THIRD-PARTY-NOTICES.txt` the build puts beside it.

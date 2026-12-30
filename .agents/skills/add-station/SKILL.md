@@ -77,6 +77,11 @@ A new reader is a pure `parse_x` and a thin `fetch_x` in `onair/nowplaying.py`, 
   ```
 
   A good answer is `png` or `jpeg` and two equal numbers. Nothing at all means the address is wrong. Where the site has nothing better, take its best and say so in the pull request.
+- **`web_logo`**: needed where `logo` is on a company's server and not the station's own (TuneIn, Apple, SecureNet), so that no listener's browser meets that company before anything plays (#556; `tests/test_logos.py` fails without it for those three). Make a small copy of the same picture, square, 192 to 512 px, a few kB, and state it as `web_logo="logos/<call-sign>.webp"`. `logo` stays as it is: the presets hold it.
+
+  ```bash
+  magick <scratch>/logo -resize '300x300>' -strip <scratch>/logo.png && cwebp -q 85 <scratch>/logo.png -o web/public/logos/<call-sign>.webp
+  ```
 - **Traits**: only where it differs. `timing` (`none` for a feed with no start times, `length_only` where a stream's `StreamUrl` has a `duration`, and then `delay` is `Seen(NOT_APPLICABLE, ...)`), `longest_piece` (long works with no lengths), `titles_from` (`stream` where the stream names songs before the feed does), `look_lag` (where the stream is read: seconds after a title changed on an open connection that a new one is told it), `starts_behind` (the "starts behind live" that `tools/grade_now_playing.py` reports), `guide`, `feed_zone` (wherever a guide is read), `scraped`, `platform`. What was observed is a `Seen(value, "YYYY-MM-DD", how=...)`. Leave out what nobody measured: it shows as `?`, never as 0.
 - **`_look(...)`**: hue, lightness, pulse, seconds, latitude, longitude, zone, frequency, `own_signal`.
   - **hue**: one of the free ones from step 1. 15 degrees from every other, 20 from the keys beside and below it. Any hue is free of the page: only the stations have colour (#228), so there is nothing of the page's to check it against.

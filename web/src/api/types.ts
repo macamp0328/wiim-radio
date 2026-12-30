@@ -83,7 +83,7 @@ export interface Station {
   page_quality?: string;
   /** The direct stream address (what "This phone" plays). */
   url: string;
-  /** The station's logo address, or empty. Check it with `safeHref` before using it. */
+  /** The station's logo address (a whole one, or `logos/...` of the page's own), or empty. Check it with `safeHref`. */
   logo: string;
   look: Look | null;
   /**
