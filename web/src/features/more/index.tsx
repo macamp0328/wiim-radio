@@ -126,6 +126,12 @@ export default function More() {
           href="#/saved"
         />
       )}
+      {/* A page of its own (web/hosted/privacy.html), in a tab of its own: leaving this one would stop the radio. */}
+      {publicSite ? (
+        <a className="more-privacy" href="/privacy" target="_blank" rel="noopener">
+          Privacy: no ads, nothing sold
+        </a>
+      ) : null}
     </>
   );
 }

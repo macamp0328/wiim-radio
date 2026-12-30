@@ -7,7 +7,7 @@
     python3 -m hosted.check_site --no-aws               do not ask the `aws` command for the Function URL and the door
     python3 -m hosted.check_site --door open            the door is meant to be open (or `password`): do not ask AWS that
 
-It tells whether the page comes with its headers, the door is the way it is meant to be, a
+It tells whether the page comes with its headers, the files that programs look for are ours (robots.txt and its like), the door is the way it is meant to be, a
 header made up by a visitor is thrown away, AWS refuses a caller that skips Cloudflare, the poller ran in
 the last two minutes, every station has data and a schedule, and every stream the page plays stays on https
 all the way through its redirects, asked as Chrome on Android and as Safari on iPhone (a page on https may not play
@@ -20,6 +20,7 @@ The password is typed and never shown, is used for one login, and the session is
 Function URL is asked of AWS and never printed. Exit code 1 when anything is wrong.
 """
 import argparse
+import calendar
 import getpass
 import http.client
 import json
@@ -40,6 +41,7 @@ from onair.stations import STATIONS
 SITE = json.loads((Path(__file__).resolve().parent.parent / "web" / "site.json").read_text(encoding="utf-8"))["address"]
 FRESH = 120             # seconds: the poller runs every 60
 REDIRECTS = 6
+NO_SELLER = "placeholder.example.com, placeholder, DIRECT, placeholder"       # IAB ads.txt 1.1, 3.2.1: nobody
 AGENT = {"User-Agent": "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36"}
 SAFARI = {"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"}
 BROWSERS = (("Chrome on Android", AGENT), ("Safari on iPhone", SAFARI))
@@ -156,6 +158,26 @@ def check_page(report: Report, site: str, get: Fetch = fetch) -> None:
         plain = get(f"http://{urlsplit(site).netloc}/")
         report.line(plain.status in (301, 307, 308) and plain.headers.get("Location", "").startswith("https://"),
                     "http leads to https", f"status {plain.status}; turn on Always Use HTTPS in Cloudflare")
+
+
+def check_files(report: Report, site: str, get: Fetch = fetch, clock: Callable[[], float] = time.time) -> None:
+    """The files that programs look for, and the privacy page (web/hosted/). Asked by hand only, never after a deploy:
+    a radio that plays is not taken back for one of these."""
+    def text(path: str) -> str:
+        reply = get(f"{site}/{path}")
+        return reply.body.decode("utf-8", "replace") if reply.status == 200 else ""
+    # Cloudflare answers a site that has no robots.txt with words of its own, which refuse nobody.
+    report.line("User-agent: GPTBot" in text("robots.txt"), "robots.txt is ours", "is Cloudflare's own there instead?")
+    for path in ("ads.txt", "app-ads.txt"):
+        sellers = [line for line in text(path).splitlines() if line.strip() and not line.startswith("#")]
+        report.line(sellers == [NO_SELLER], f"{path} says that nobody sells adverts here", "; ".join(sellers) or "it is not there")
+    ends = re.search(r"^Expires: (\d{4}-\d\d-\d\d)T", text(".well-known/security.txt"), re.M)
+    left = (calendar.timegm(time.strptime(ends.group(1), "%Y-%m-%d")) - clock()) / 86400 if ends else 0
+    report.line(left > 30, "security.txt is good for a while yet",
+                f"{left:.0f} days left; put the site up again and it gets a new date" if ends else "it is not there, or has no date")
+    for path, wanted in (("gpc.json", '"gpc": true'), ("tdmrep.json", '"tdm-reservation": 1')):
+        report.line(wanted in text(f".well-known/{path}"), f".well-known/{path} is there")
+    report.line("Nothing sold" in text("privacy"), "the privacy page answers")
 
 
 def check_tv(report: Report, site: str, get: Fetch = fetch) -> None:
@@ -302,6 +324,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             password = getpass.getpass("The site's password (nothing shows; Enter to leave that part out): ")
         try:
             check_page(report, site)
+            check_files(report, site)
             if check_door(report, site, door, fetch):
                 if door == auth.OPEN:
                     streams = check_data(report, site, fetch(f"{site}/api/now").json(), get=fetch) or streams

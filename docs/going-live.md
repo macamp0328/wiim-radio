@@ -131,7 +131,7 @@ the typing is yours. They run from a clean copy of `main`.
    person who would use up the day's 100,000; it does not make that impossible. *Undo:* delete the rule. On since 23 Dec 2026, blocking for 10 seconds, the only
    length the free plan has. A fast test from one computer meets it too: the answer is then 429.
 
-   **Three more, all free and set on 23 Dec 2026** (#281):
+   **More, all free, the first ones set on 23 Dec 2026** (#281):
    - **Only the USA for now: kept, and off** since the site opened to every country (Miles, 30 Dec 2026, #307). Security rules, custom
      rule "Only the USA for now": while it is on, everything at `impressivelyadequate.com` is blocked when
      `ip.src.country ne "US" and ip.src.asnum ne 8075`. AS8075 is Microsoft's network, where GitHub's machines run:
@@ -144,6 +144,11 @@ the typing is yours. They run from a clean copy of `main`.
      refuse any that claims to. Change them first if the domain is ever to send email. *Undo:* delete the three.
    - **DNSSEC** (DNS, Settings), so that nobody can forge the domain's address. *Undo:* disable it there, and do that
      well before moving the domain to another company.
+
+   - **AI training programs that ignore `robots.txt`: not set yet.** The site's `robots.txt` asks them to stay away
+     (30 Dec 2026), and a setting can make them. In the domain's settings for AI crawlers: Training, Block. Leave Search
+     and Agent on Allow: those are search engines, and assistants that a person sent (#345). Leave Cloudflare's own
+     "managed robots.txt" off, because ours says it already. *Undo:* Training, Allow.
 
    **The other door (once, about two minutes, free, #310).** At a `.pages.dev` address the page still opens, but its stations and songs
    answer only GitHub's check after a deploy, which sends a secret. You make that secret, and nobody sees it, you included.
