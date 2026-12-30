@@ -694,3 +694,9 @@
 {"station": "WNCU 90.7", "kind": "song", "at": 1798581142, "show": "Afternoon Jazz", "seconds": 37, "right": 28}
 {"station": "WNCU 90.7", "kind": "ahead", "at": 1798578788, "seconds": 3.9}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798578779, "seconds": 2389, "right": 2389}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798592423, "show": "Evening Jazz", "seconds": 351, "right": 320, "counted": true, "stream": -4, "card": 8, "timed": -9}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798592775, "show": "Evening Jazz", "seconds": 324, "right": 306, "counted": true, "stream": -4, "card": 16, "timed": -1}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798593100, "show": "Evening Jazz", "seconds": 11, "right": 0}
+{"station": "WNCU 90.7", "kind": "standing", "at": 1798590711, "standing": 1711}
+{"station": "WNCU 90.7", "kind": "ahead", "at": 1798590719, "seconds": 3.8}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798590714, "seconds": 2386, "right": 2327}
