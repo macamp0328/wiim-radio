@@ -456,7 +456,7 @@ describe('getting a dropped stream back on this phone', () => {
         expect(view(s).phone).toEqual({ slot: 5, status: 'loading', lost: true, catching: true });
       }
     }
-    expect(view(s).phone).toEqual({ slot: 5, status: 'error', lost: true });
+    expect(view(s).phone).toEqual({ slot: 5, status: 'error', lost: true, spent: true });
     expect(audio.log.at(-1)).toBe('pause'); // which also ends the silence
     await vi.advanceTimersByTimeAsync(60 * 60_000);
     expect(plays()).toBe(RETRY_MS.length + 1); // an end to it

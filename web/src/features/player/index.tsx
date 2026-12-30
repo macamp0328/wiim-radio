@@ -59,7 +59,8 @@ export default function Player() {
           trying,
           lost: Boolean(phone.lost),
           abroad,
-          silent: abroad && Boolean(phone.unheard),
+          silent: Boolean(phone.unheard),
+          spent: Boolean(phone.spent),
         }
       : null;
   const { shown, leaving } = usePresence(gone, SINK_MS);
@@ -80,6 +81,7 @@ function SignalGone({
   lost,
   abroad,
   silent,
+  spent,
   leaving,
   retry,
 }: {
@@ -89,8 +91,13 @@ function SignalGone({
   lost: boolean;
   /** Known to be outside the USA, where no antenna picks these stations up. */
   abroad: boolean;
-  /** Abroad, and it never made a sound: the station may not play there, and the page cannot tell (#307). */
+  /**
+   * It never made a sound: the station may not play where the listener is, or where their VPN comes
+   * out. The browser does not say why, so the words do not claim to know (#307).
+   */
   silent: boolean;
+  /** It had played, and every try to get it back failed with the device online: a VPN, perhaps. */
+  spent: boolean;
   /** It is over, and the paper is on its way back down. */
   leaving: boolean;
   retry: () => void;
@@ -113,8 +120,12 @@ function SignalGone({
     >
       {silent ? (
         <p className="player-joke">
-          We cannot tell why. It may be kept to listeners in the US, or just having a bad day. Try
-          another station.
+          Some stations choose where they can be heard, so it is likely your location or your VPN.
+          Or it is just having a bad day. Try another station.
+        </p>
+      ) : spent ? (
+        <p className="player-joke">
+          Just turned on a VPN? That may be why. Some stations choose where they can be heard.
         </p>
       ) : /* Only a station on the air itself can be caught; an older server does not say. */
       lost && !abroad && station.look?.signal === true ? (

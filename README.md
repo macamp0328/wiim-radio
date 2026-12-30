@@ -308,10 +308,11 @@ behind). Music started from elsewhere while the house was quiet shows when you n
 On the public site, **Pause** on the lock screen, a call or unplugged headphones keeps the station: the strip says it
 is paused and has a **Play** key where the station's picture was (the station's key
 starts it again too). A dropped stream is tried again by itself, and only if that fails does the
-page say the signal is lost, with **Try again**.
+page say the signal is lost, with **Try again**, and ask whether you just turned on a VPN.
 
-Outside the USA, a station that never starts says **Not reaching you**: it may be kept to
-listeners in the US, or just having a bad day. A browser cannot tell why, so try another station.
+The site is open in every country, but some stations choose where they can be heard. One that never
+starts says **Not reaching you**: it is likely your location or your VPN, or it is just having a bad
+day. A browser cannot tell which, so try another station.
 
 A page left open picks up a newer version by itself the next time you come back to it, without a
 word. Never while your phone is playing, or within an hour of a pause, or while you are in the

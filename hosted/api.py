@@ -19,7 +19,7 @@ function whose gate has no password hash or no cookie key is shut too. The proxy
     x-onair-latitude        numbers, rounded here to one decimal place
     x-onair-longitude
     x-onair-country         the two letters of the visitor's country. /api/now says "abroad": true for one outside
-                            the USA, so that the page has words for a station that is silent there (#307)
+                            the USA, so that nobody there is told to get an antenna (#307)
     x-onair-region          the two letters of the visitor's state, sent in the USA only. /api/now says "state",
                             and the page picks that state's NPR station by it (#38)
     x-onair-address         the visitor's address, for counting wrong passwords, and how many listen from

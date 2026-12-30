@@ -3,7 +3,7 @@
 // everything, and its session cookie is its own.
 //
 // It adds what only it knows: a secret that api.py wants to see, the visitor's country, city and rounded place
-// (Cloudflare's guess from the address, for the map and for words abroad) and the visitor's address (for counting wrong
+// (Cloudflare's guess from the address, for the map and the page's words) and the visitor's address (for counting wrong
 // passwords, and how many listen from one address).
 // The request it sends is made afresh, so nothing a visitor writes in a header of that kind gets through.
 //

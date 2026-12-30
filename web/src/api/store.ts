@@ -257,7 +257,7 @@ export interface OnAir {
   last: string | null;
   /** Where the listener is, to the city. `null` when not known: draw no house pin and no route. */
   listener: Place | null;
-  /** Known to be outside the USA: a station that stays silent gets words of its own. */
+  /** Known to be outside the USA, where no antenna picks these stations up. */
   abroad: boolean;
   /** When the server last asked the stations, by its clock; null before the first answer. */
   updated: number | null;
@@ -1014,14 +1014,15 @@ export function createStore(options: StoreOptions): Store {
     const { slot } = state.phone;
     if (slot === null) return;
     settle();
-    // With no network at all, a silent station says nothing about where it may be heard.
-    const unheard = lost && !heard && globalThis.navigator?.onLine !== false;
+    // With no network at all, a silent station says nothing about where it may be heard. Asked now,
+    // not when it is drawn: the network may be back by then.
+    const refused = lost && globalThis.navigator?.onLine !== false;
     set({
       phone: {
         slot,
         status: 'error',
         ...(lost ? { lost } : {}),
-        ...(unheard ? { unheard } : {}),
+        ...(refused ? (heard ? { spent: true } : { unheard: true }) : {}),
       },
     });
     audio.pause();

@@ -545,9 +545,9 @@ all read. This came from web searches by a session; not every page was opened, s
 [leaves geo-blocking to the station](https://cir.st/terms-of-service/) and keeps the right to shut out countries
 itself, sanctions among the reasons. Nothing found says that either is on by default.
 
-**On the page**, a station that never makes a sound for someone outside the USA says "Not reaching you": it may be
-kept to listeners in the US, or just having a bad day. A browser usually cannot tell why. To learn which stations
-are really silent somewhere, ask a listener there.
+**On the page**, a station that never makes a sound says "Not reaching you", to anyone anywhere (since 30 Dec 2026):
+it is likely the listener's location or VPN, or it is just having a bad day. A browser cannot tell which. To learn
+which stations are really silent somewhere, ask a listener there.
 
 ## How the streams were tested
 

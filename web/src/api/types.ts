@@ -449,6 +449,8 @@ export interface PhoneState {
   lost?: boolean;
   /** And this station has not sounded here since it was picked: it may not reach this listener. */
   unheard?: boolean;
+  /** With `error`: it had sounded, and every try to get it back failed with the device online. */
+  spent?: boolean;
   /**
    * While `loading`: the sound that was playing stopped by itself, and is being got back. Nobody
    * tuned, so the deck keeps the station and its song. Not after Play, which somebody pressed.
