@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v247 (30 Dec 2026): WFMT's story says where to give
+
+- Added: the story of WFMT now ends with a link to the station's own giving page. Miles opened it by hand, along with those of WFMU, WWOZ, WYEP, WMSE, WXPN and The Drop, where On Air's tools could not tell for sure that the page was the right one (#173).
+
 ## v246 (30 Dec 2026): Casting: no volume control where it does nothing
 
 - Fixed: on a TV that plays through a stereo, "TV volume" did nothing. After one try it now makes way for a line that says to use the TV's own remote (#395).
