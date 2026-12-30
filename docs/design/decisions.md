@@ -756,7 +756,16 @@ The same page, where there is no house.
 - Not his words, his to change: the words "Even out loud stations"; on the public site only,
   where the page does the playing; not shown where the browser ignores a page's volume (iPhone).
 
-## 23. The welcome letter (#562, #571)
+## 23. Road trip (#437)
+
+- Of the ways to drive ([`drawings/437-road-trip/`](drawings/437-road-trip/README.md)) Miles picked **A, dive and rise,
+  with the finger leading the car** (30 Dec 2026), after driving the rough version: "for driving, just did the demo. I
+  like "drive" and finger leads the car". No key there says Drive, so it is read as Dive.
+- The other ways (stay close, the lens, held to the road, one highway as a dial) stay as drawings that were not picked.
+- **Building it for real is a separate go, which he has not given.**
+- Still open: whether it was smooth on his phone, and whether Dive comes back up too soon after he lets go.
+
+## 24. The welcome letter (#562, #571)
 
 - Three welcomes were drawn (`drawings/562-welcome`). **Miles chose C, the letter, and only that** (30 Dec 2026): "Lets just
   build C for now. Its much less work", and "I rather us nail one, versus spread us thin". So there is no second one, nothing is
@@ -822,3 +831,4 @@ listener's place on the map, the long-press hint); those answers are in sections
   terms do: the button at the top level, on every page with something to cast, in Google's own drawing (`docs/casting.md`). So its icon is the one that is
   not ours. It begins a cast, and during one leads to the row in More, which stays the one place that lets go. The map and the guide have it at their head, small, where they cover the deck.
 - **The TV's volume is a fader under that row** (proposed, 30 Dec 2026, #395), there only while a TV plays. Google asks for one.
+  Where the TV does not turn (its sound goes to a stereo), a line about its own remote stands there instead.

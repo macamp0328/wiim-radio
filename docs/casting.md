@@ -31,7 +31,7 @@ is written down and can follow.
 | --- | --- | --- | --- |
 | 1 | Play KEXP on the phone. Tap **Cast**, top right, and choose the TV | Chrome's list has the TV. The TV shows the boombox, then the screensaver. The sound moves, and the phone falls silent | must |
 | 2 | Tap three other stations, quickly | The TV ends on the last one | must |
-| 3 | Tap **Cast** again, and move **TV volume** | It starts where the TV is, the TV follows, and nothing jumps back | must |
+| 3 | Tap **Cast** again, and move **TV volume** | It starts where the TV is, the TV follows, and nothing jumps back. On a TV that plays through a stereo (the SHIELD), the fader makes way for a line about the TV's own remote within some 5 seconds | must |
 | 4 | Change the volume with the TV's own remote. Then mute it there, and nudge the fader up | The fader on the phone follows. The TV comes out of mute at the fader's level, with no loud moment | |
 | 5 | Press the phone's volume keys | Write down whether the TV follows. Google does not say, for a web page | |
 | 6 | Tap **Stop**, then a station | Silence with the picture still up; then sound | must |
@@ -42,10 +42,11 @@ is written down and can follow.
 | 11 | Open **More**, tap **Cast to a TV** | The TV goes back to what it was. The phone holds the station, silent | must |
 | 12 | Cast KALX or WFMU for 3 minutes | It plays. A small skip now and then is known | |
 | 13 | The same as 1 on the second generation Chromecast | A plain card: station, song, cover. It can be read from the sofa, and the sound plays | must |
-| 14 | Pick WUAL 91.5 or KUOW 94.9 as the local station and cast it for 3 minutes, on each TV | It sounds within a few seconds and does not drop out (#523) | |
+| 14 | *A session does this one from the Mac, with the TV on: a phone is offered only its own state's station.* WUAL 91.5 or KUOW 94.9 for 3 minutes, on each TV | It sounds within a few seconds and does not drop out (#523) | |
 | 15 | On the best TV, leave WYEP on for 15 minutes while you do step 3 | No gap you can hear | |
 
-If something sounds wrong, this reads the TV's own diary while it is still casting (with no address it lists the TVs):
+If something sounds wrong, or the phone loses the TV, this reads the TV's own diary while it is still casting: its streams, how
+many phones it has, and what it was asked for (with no address it lists the TVs):
 
 ```bash
 python3 -m tools.cast_trail
@@ -133,7 +134,7 @@ Read on 30 Dec 2026: the [terms](https://developers.google.com/cast/docs/terms),
 | Protection against burn-in (terms 3.4.4) | The screensaver's drift, the plain card's steps, and the page closes itself |
 | Works on every Cast device with a screen (terms 3.4.5) | The plain card on old TVs (#482) |
 | Never casts by itself (terms 3.4.8) | Only a tap begins one. A reload finds the one that was on |
-| Nothing kept on the TV, nobody's details in its log (terms 3.4.7, 3.4.10) | The TV's store has no storage; its diary holds streams, no people |
+| Nothing kept on the TV, nobody's details in its log (terms 3.4.7, 3.4.10) | The TV's store has no storage; its diary holds what the streams did, how many phones there were and which stations were asked for, never who |
 | A privacy policy that is true (API terms 3d) | `/privacy` (#555), linked from More |
 | "Google Cast is a trademark of Google LLC" where the name is used to promote | The site does not use the name. An announcement that does needs the line |
 

@@ -41,7 +41,7 @@ best found there.
 
 - **Show names and hours**, from the calendar for December 2026. Festivals and birthdays replace them.
 - **The jazz share**, a 2022 figure.
-- **Open wkcr.org by hand:** still not done, and the piece has no giving link (#173). It has been on the public site since 26 Dec 2026.
+- **The giving link:** none yet (#173). Miles opened wkcr.org by hand on 30 Dec 2026 and it looked right, but the address of its giving page is still to be found, and the piece was not checked against the site. It has been on the public site since 26 Dec 2026.
 
 ## Sources
 

@@ -1,7 +1,7 @@
 // A cast to a pretend TV (#334), held at one state, for the bench and the tests. As `sampleStore.tsx`,
 // it stays out of what the page loads.
 import { type ReactNode, useState } from 'react';
-import type { CastPhase, SenderEvent } from './castMachine';
+import type { CastPhase, SenderEvent, TvVolume } from './castMachine';
 import type { TvStatus } from './castMessages';
 import { createSampleSender } from './castSender';
 import { type SampleSet, type SampleSetName, sampleSet } from './fixtures/sets';
@@ -14,8 +14,8 @@ export interface CastSampleOptions {
   status?: TvStatus;
   station?: string;
   tv?: string;
-  /** How loud the TV is, 0 to 1, or null for one a phone cannot turn. */
-  volume?: number | null;
+  /** How loud the TV is, 0 to 1, `fixed` for one a phone cannot turn, or null while it is not known. */
+  volume?: TvVolume;
   /** For `off`: how the last one ended. Default: there was none. */
   ended?: 'stopped' | 'tap-again' | 'no-script' | 'no-answer';
   set?: SampleSetName | SampleSet;
