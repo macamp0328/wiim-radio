@@ -189,6 +189,7 @@ class Rounds(unittest.TestCase):
             del asked[:]
             with mock.patch.object(guest, "GAPS", {}):
                 poller.poll(self.store, turns, clock=lambda: self.now, ask=ask)
+            poller._asking["in turn"].join(5)           # while it lives, the next round takes no turns
             self.assertEqual(asked[0], first)
 
     def test_who_is_never_asked_twice_in_a_round(self):
