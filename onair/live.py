@@ -53,6 +53,7 @@ UNDER_WAY = 30           # seconds from either end of a song by its feed's times
 SHOW_CHANGES = 15 * 60   # before the guide's show ends, a line that names another may be the next one, come early
 SHORTEST = 120           # seconds: where a feed's times leave the stream's song less than this, they name one song twice
 LINES_KEPT = 60          # songs of a stream that falls back to an old one: its last ten hours or so (WKCR)
+LONG_PAST = 60 * 60      # a line first named longer ago is no piece still on: WKCR's longest was 43 min, its old lines 94 and 131
 STILL_NAMED = 180        # a stream that named a piece this lately is taken to name it still: three looks
 
 
@@ -137,32 +138,58 @@ def without_host_notes(guide: Optional["schedule.Guide"], st: Station, answer: d
     return _without_song(answer) if note(answer) else answer
 
 
-def _came_back(previous: Optional[dict], heard: dict) -> Tuple[bool, dict]:
+def _line_of(song: dict) -> int:
+    """A song of a stream's as one number, for `_came_back`. By the text itself, which an old line repeats:
+    `nowplaying.words` leaves out what is in brackets, and there one movement may be told from another."""
+    return zlib.crc32(f"{song['title']}\n{song.get('artist')}".casefold().encode())
+
+
+def _came_back(previous: Optional[dict], heard: dict, at: float) -> Tuple[bool, dict]:
     """Is the song in a stream that falls back an old line: one it had named before, with two others or more since?
-    And what to remember: "lines", its last songs, each as one number, the newest last, and "looks", how often each was
-    named. WKCR's old line may carry the very show that is on: "Erfreut euch, ihr Herzen" came three times in two hours
-    of BACHFEST on 28 Dec 2026 and is nowhere in the station's own list for those five days. A real piece came back like
-    that once in 505.
+    And what to remember: "lines", its last songs, each as one number, the newest last, "looks", how often each was
+    named, and "first", when each was first named. WKCR's old line may carry the very show that is on: "Erfreut euch,
+    ihr Herzen" came three times in two hours of BACHFEST on 28 Dec 2026 and is nowhere in the station's own list for
+    those five days. A real piece came back like that once in 505.
 
     With one other since it may be the piece that an old line broke into, so it stands, unless it was named less often
     than that other. Only some connections are given the old line, so through one long piece the two take turns: that
-    day it broke into a sonata of 43 minutes eight times, for a look or two each."""
+    day it broke into a sonata of 43 minutes eight times, for a look or two each.
+
+    The counts are turned round where a title has been left standing: new connections were told WKCR's new piece for a
+    look or two only, and then again the line that had stood for 131 minutes (28 Dec 2026) and for 94 (29 Dec). So one
+    that was first named longer ago than any piece lasts (LONG_PAST) is an old line, however often it was named."""
     kept = (previous or {}).get("sources") or {}
-    lines, looks = list(kept.get("lines") or []), dict(kept.get("looks") or {})
+    lines, looks, first = list(kept.get("lines") or []), dict(kept.get("looks") or {}), dict(kept.get("first") or {})
     if not _is_song(heard):
-        return False, {"lines": lines, "looks": looks} if lines else {}
-    # By the text itself, which an old line repeats: `nowplaying.words` leaves out what is in brackets, and there
-    # one movement may be told from another.
-    line = zlib.crc32(f"{heard['title']}\n{heard['artist']}".casefold().encode())
+        return False, {"lines": lines, "looks": looks, "first": first} if lines else {}
+    line = _line_of(heard)
     looks[str(line)] = looks.get(str(line), 0) + 1
+    first.setdefault(str(line), at)
     others = [one for one in lines if one != line]
-    if line in lines[:-2]:
+    if line in lines[:-2] or line in lines[:-1] and at > first[str(line)] + LONG_PAST:
         old, lines = True, [*others[:-2], line, *others[-2:]]       # kept near the end, so that it is not forgotten
     elif line in lines[:-1] and looks[str(line)] < looks.get(str(others[-1]), 0):
         old = True
     else:
         old, lines = False, [*others, line][-LINES_KEPT:]
-    return old, {"lines": lines, "looks": {key: n for key, n in looks.items() if int(key) in lines}}
+    of_these = lambda kept: {key: value for key, value in kept.items() if int(key) in lines}
+    return old, {"lines": lines, "looks": of_these(looks), "first": of_these(first)}
+
+
+def remembered(st: Station, previous: Optional[dict], log: List[dict]) -> Optional[dict]:
+    """`previous` as `choose` wants it, for a server that has just started and knows of no line on this station yet: what
+    `_came_back` keeps, out of the song log (`log`, newest first, which has the last `history.PER_STATION`). It has to be
+    there before the first look is judged. Else a line that has stood for hours is a new one after every start, on the
+    card and in the log itself."""
+    if st.trait("falls_back") != traits.YES or (previous or {}).get("sources"):
+        return previous
+    first: Dict[str, float] = {}
+    for line in (one for one in log if _is_song(one)):
+        first[str(_line_of(line))] = line["seen"]               # the log may have it twice: the oldest counts
+    if not first:
+        return previous
+    lines = [int(key) for key in first][::-1][-LINES_KEPT:]
+    return {**(previous or {}), "sources": {"lines": lines, "looks": {}, "first": first}}
 
 
 def _not_told(previous: Optional[dict], heard: dict, on: Optional[dict]) -> bool:
@@ -187,7 +214,7 @@ def _not_an_old_line(st: Station, previous: Optional[dict], heard: dict, on: Opt
     if _not_told(previous, heard, on):
         return previous["heard"], previous.get("sources")
     said, agreed = _of_this_show(previous, heard, on, at)
-    old, named = _came_back(previous, said)
+    old, named = _came_back(previous, said, at)
     if old:
         was = (previous or {}).get("heard") or {}
         said = was if _is_song(was) else {"note": nowplaying.NOTHING}
@@ -369,7 +396,9 @@ def settle(previous: Optional[dict], at: float, info: dict, heard: dict, error: 
         if heard.get("title") and heard.get("kind") != nowplaying.PROGRAMME:
             song = [heard["title"], heard.get("artist")]        # a list, as a store gives it back
             if song != last["song"]:
-                last.update(song=song, since=at)
+                # Where the stream falls back to old lines, a piece that comes back after one did not start again.
+                first = (sources or {}).get("first") or {}
+                last.update(song=song, since=first.get(str(_line_of(heard)), at))
         return {"info": info, "heard": heard, "at": at, "stale": False, **last}
     if isinstance(error, nowplaying.PASSED_UP):
         stands = previous or {"info": {"note": nowplaying.NOTHING}, "at": at, "stale": False, **last}
@@ -663,7 +692,8 @@ class NowPlayingCache:
         try:
             answer, at = ask(st), time.time()
             answer = self._without_notes(st, answer)
-            heard, sources = choose(st, self._entries.get(st.slot), answer, at, self._guide_show(st, at))
+            started = remembered(st, self._entries.get(st.slot), self._log_of(st))
+            heard, sources = choose(st, started, answer, at, self._guide_show(st, at))
             info = heard                            # `heard` is the feed's own answer, for its health
             info = self._with_show(st, info, at)
             if self.history:
