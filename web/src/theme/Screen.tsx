@@ -14,6 +14,8 @@ export interface ScreenFrameProps {
   backHref?: string;
   /** What the back crumb says. Default: "Back to the deck". */
   backLabel?: string;
+  /** A small key at the end of the heading's line. */
+  corner?: ReactNode;
   /** Full bleed, with nothing drawn round it: the feature draws the whole screen, its way back too. */
   bare?: boolean;
   children?: ReactNode;
@@ -42,6 +44,7 @@ export function ScreenFrame({
   aside,
   backHref = '#/',
   backLabel = 'Back to the deck',
+  corner,
   bare,
   children,
   ref,
@@ -64,6 +67,7 @@ export function ScreenFrame({
           ) : (
             <span className="screen-aside" ref={setSlot} />
           )}
+          {corner ? <span className="screen-corner">{corner}</span> : null}
         </header>
       )}
       <div className="screen-body">

@@ -12,9 +12,16 @@ import { Head, Tail } from './splice';
 export const START_S = 4;
 /** Nothing new for this long: another line is opened. Few healthy ones are quiet for as long. */
 export const QUIET_MS = 1000;
-/** With more than this in hand, in seconds, there is time to wait longer: WYEP sends its sound in lumps. */
+/** With more than this in hand, in seconds, there is time to wait longer. */
 export const AMPLE_S = 10;
 export const AMPLE_QUIET_MS = 3000;
+/**
+ * With this much, longer still. WYEP sends its sound in lumps a little over 3 seconds apart, and at 3 seconds it was
+ * asked for a spare line at each of them: some 30 in 4 minutes, none of them needed (#334). A station that got us this
+ * far ahead sends a new line as much, so it still reaches back to where the old one ended.
+ */
+export const DEEP_S = 20;
+export const DEEP_QUIET_MS = 8000;
 /** With less than this in hand, in seconds, there is no time to be sure. */
 export const LOW_S = 3;
 export const LOW_QUIET_MS = 600;
@@ -30,6 +37,13 @@ export const GIVE_UP_MS = 12_000;
 export const KEEP_S = 30;
 /** How often all of this is looked at. */
 export const LOOK_MS = 100;
+
+/** How long a line may bring nothing, with this many seconds in hand. */
+function patienceFor(left: number): number {
+  if (left < LOW_S) return LOW_QUIET_MS;
+  if (left > DEEP_S) return DEEP_QUIET_MS;
+  return left > AMPLE_S ? AMPLE_QUIET_MS : QUIET_MS;
+}
 
 /** `play` ends with false when this station's stream cannot be read by a page: another speaker has to do it. */
 export interface StreamAudio extends Omit<TvAudio, 'play'> {
@@ -319,7 +333,7 @@ export function createStreamAudio(): StreamAudio {
         if (hop()) return;
       }
       const spares = lines.length - (main ? 1 : 0);
-      const patience = left < LOW_S ? LOW_QUIET_MS : left > AMPLE_S ? AMPLE_QUIET_MS : QUIET_MS;
+      const patience = patienceFor(left);
       // Also after one that was refused at once: not ten times a second.
       const since = main && !spares ? Math.max(came, opened) : opened;
       if (now - since < (spares ? NEXT_MS : patience)) return;

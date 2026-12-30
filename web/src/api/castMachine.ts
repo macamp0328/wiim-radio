@@ -125,6 +125,11 @@ export interface CastState {
   waits: number;
   note: CastNote | null;
   tappedAt: number;
+  /**
+   * How loud the TV is, 0 to 1, by its own word: this page never chooses one. Null while it is not known, and
+   * where it cannot be changed from here (a TV whose own remote alone does that).
+   */
+  volume: number | null;
 }
 
 export function castOff(client: string, more: Partial<CastState> = {}): CastState {
@@ -150,6 +155,7 @@ export function castOff(client: string, more: Partial<CastState> = {}): CastStat
     waits: 0,
     note: null,
     tappedAt: Number.NEGATIVE_INFINITY,
+    volume: null,
     ...more,
   };
 }
@@ -170,6 +176,8 @@ export type SenderEvent =
   | { type: 'connected'; attempt: number; tv: string | null; session: string }
   | { type: 'failed'; attempt: number }
   | { type: 'said'; attempt: number; state: TvState }
+  /** How loud the TV is now, whoever turned it. Null: that is not for a phone to change. */
+  | { type: 'volume'; attempt: number; level: number | null }
   /** The line is gone, and the TV may well play on. */
   | { type: 'lost'; attempt: number }
   /** The session is over. */
@@ -182,6 +190,8 @@ export type CastEvent =
   /** A station's key. */
   | { type: 'play'; name: string }
   | { type: 'stop' }
+  /** The TV's volume, by the listener's own hand. */
+  | { type: 'turn'; level: number }
   | { type: 'here'; here: Here }
   /** The page was loaded again in the middle of a cast. */
   | { type: 'resume'; mark: CastMark }
@@ -205,6 +215,7 @@ export type CastEffect =
   | { do: 'rejoin'; attempt: number; session: string | null }
   /** Let go of the TV. `close` ends what it plays as well. */
   | { do: 'leave'; attempt: number; close: boolean }
+  | { do: 'turn'; level: number }
   /** Say it once, before leaving. */
   | { do: 'send'; message: PhoneMessage }
   /** The phone is the radio: play it here, or stop here. */
@@ -521,6 +532,8 @@ function reported(s: CastState, event: SenderEvent): CastStep {
     }
     case 'said':
       return said(s, event.state);
+    case 'volume':
+      return only(event.level === s.volume ? s : { ...s, volume: event.level });
     case 'lost':
       if (s.phase === 'on') return search(s);
       // The TV may have the station already. Without a line to it, giving up could not silence it.
@@ -552,6 +565,11 @@ export function castStep(s: CastState, event: CastEvent): CastStep {
       return want(s, event.name);
     case 'stop':
       return want(s, null);
+    case 'turn': {
+      if (!isRemote(s) || !s.linked || s.volume === null) return only(s);
+      const level = Math.min(1, Math.max(0, event.level));
+      return only({ ...s, volume: level }, { do: 'turn', level });
+    }
     case 'here': {
       const now = { ...s, here: event.here };
       const sounds = event.here.status === 'sounding';

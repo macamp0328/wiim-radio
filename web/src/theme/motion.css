@@ -63,6 +63,18 @@
 }
 
 /* A live lamp that blinks (a streamer that is coming up, a stream that is connecting). */
+/* Google's Cast button while it connects: each wave lights and fades in its turn. */
+@keyframes castWave {
+  0%,
+  60%,
+  100% {
+    opacity: 0.25;
+  }
+  25% {
+    opacity: 1;
+  }
+}
+
 @keyframes blink {
   50% {
     opacity: 0.3;

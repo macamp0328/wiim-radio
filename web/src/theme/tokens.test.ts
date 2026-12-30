@@ -173,7 +173,7 @@ describe('the shared parts and the deck take their values from tokens.css', () =
         if (m[2] || m[1]?.startsWith('--st-')) continue;
         if (['--dx', '--turn', '--light-period', '--dpr', '--keys-count'].includes(m[1] as string))
           continue;
-        if (/^--(from|to|over|lean|hop-delay)$/.test(m[1] as string)) continue;
+        if (/^--(from|to|over|lean|hop-delay|at)$/.test(m[1] as string)) continue;
         expect(made.has(m[1] as string), `${path}: ${m[1]}`).toBe(true);
       }
     }
