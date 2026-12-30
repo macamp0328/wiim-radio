@@ -2,17 +2,21 @@
 Run from the project folder:  python3 -m unittest discover tests
 """
 import os
+import re
 import struct
 import sys
 import unittest
 import urllib.error
+import urllib.parse
+from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from house import dashboard, logos     # noqa: E402
-from onair import guest                # noqa: E402
-from onair.stations import Station     # noqa: E402
+from house import dashboard, logos, wiim              # noqa: E402
+from onair import guest, live                           # noqa: E402
+from onair.stations import SHELF, STATIONS, Station  # noqa: E402
+from tests.lineup import named                      # noqa: E402
 
 
 def png(width, height):
@@ -71,6 +75,74 @@ class NoteTests(unittest.TestCase):
             self.assertEqual(dashboard.check(), 0)
         printed = "\n".join(str(call.args[0]) for call in said.call_args_list if call.args)
         self.assertIn("note  1 One              logo: there is none", printed)
+
+
+PUBLIC = Path(__file__).resolve().parent.parent / "web" / "public"
+OUTSIDE = ("tunein.com", "mzstatic.com", "securenetsystems.net")     # none may see a visitor for a logo (#556)
+
+
+def webp_size(data):
+    """The width and height a WebP file says it has, or None. Its three kinds keep them in three places."""
+    if data[:4] != b"RIFF" or data[8:12] != b"WEBP" or len(data) < 30:
+        return None
+    kind = data[12:16]
+    if kind == b"VP8 ":
+        return tuple(side & 0x3FFF for side in struct.unpack("<HH", data[26:30]))
+    if kind == b"VP8L":
+        bits = struct.unpack("<I", data[21:25])[0]
+        return (bits & 0x3FFF) + 1, (bits >> 14 & 0x3FFF) + 1
+    if kind == b"VP8X":
+        return tuple(int.from_bytes(data[at:at + 3], "little") + 1 for at in (24, 27))
+    return None
+
+
+class OwnCopyTests(unittest.TestCase):
+    """The page draws our own copy where a logo is on an outside company's server; the presets keep theirs."""
+
+    def test_no_row_sends_a_listener_to_an_outside_company_for_a_logo(self):
+        for st in STATIONS:
+            host = urllib.parse.urlsplit(live.station_row(st, None, {}, 0)["logo"]).hostname or ""
+            self.assertFalse(host.endswith(OUTSIDE), f"{st.name}: give it a web_logo (onair/stations.py); {host}")
+
+    def test_each_copy_is_a_small_square_picture_the_page_holds(self):
+        for st in STATIONS + SHELF:
+            if not st.web_logo:
+                continue
+            # The one shape of a relative address the page takes (`safeHref` in web/src/api/helpers.ts).
+            self.assertTrue(re.fullmatch(r"logos/[a-z0-9-]+\.webp", st.web_logo), f"{st.name}: {st.web_logo}")
+            data = (PUBLIC / st.web_logo).read_bytes()
+            found = webp_size(data)
+            self.assertIsNotNone(found, st.web_logo)
+            self.assertEqual(found[0], found[1], f"{st.web_logo} is not square")
+            self.assertTrue(192 <= found[0] <= 512, f"{st.web_logo} is {found[0]} px")
+            self.assertLess(len(data), 16_000, f"{st.web_logo} is heavy for a first load")
+
+    def test_no_copy_is_left_over(self):
+        held = {f"logos/{p.name}" for p in (PUBLIC / "logos").iterdir() if not p.name.startswith(".")}
+        self.assertEqual(held, {st.web_logo for st in STATIONS + SHELF if st.web_logo})
+
+    def test_the_presets_keep_the_artwork_they_hold(self):
+        # A streamer holds these: another address would mark its presets as out of date, which only Miles may bring about.
+        apple = "https://is1-ssl.mzstatic.com/image/thumb/"
+        held = {
+            "KUTX": "https://cdn-profiles.tunein.com/s32961/images/logod.png",
+            "WFMU": "https://cdn-profiles.tunein.com/s28808/images/logod.jpg",
+            "WKCR": "https://cdn-profiles.tunein.com/s30119/images/logod.jpg",
+            "104.5 Dave FM": "https://cdnrf.securenetsystems.net/file_radio/stations_large/KIMOHD2/v5/favicon.png",
+            "WMSE": apple + "Purple221/v4/6a/a8/3e/6aa83e66-0c42-e78e-0f04-1871c67a3555/"
+                    "AppIcon-0-0-1x_U007epad-0-1-85-220.png/512x512bb.jpg",
+            "KALX": apple + "Purple211/v4/27/27/5c/27275cdf-2886-cd42-659b-31b494e268a2/"
+                    "AppIcon-0-0-1x_U007emarketing-0-5-85-220.png/512x512bb.jpg",
+            "The Drop": apple + "Purple211/v4/69/02/1c/69021cc4-822c-afd1-82f5-4af26fc1fe44/"
+                        "AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/512x512bb.jpg",
+        }
+        for name, artwork in held.items():
+            st = named(name)
+            self.assertEqual(st.logo, artwork, name)
+            if st.is_preset:
+                written = wiim._key_xml(st)
+                self.assertIn(f"<PicUrl>{artwork}</PicUrl>", written, name)
+                self.assertNotIn(st.web_logo, written, name)
 
 
 if __name__ == "__main__":

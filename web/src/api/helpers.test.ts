@@ -95,6 +95,11 @@ describe('safeHref', () => {
     expect(safeHref('javascript:alert(1)')).toBeNull();
     expect(safeHref('data:text/html;base64,AAAA')).toBeNull();
     expect(safeHref('//example.org/x')).toBeNull();
+    // A logo the page holds (public/logos/): that one shape of a relative address, and no other.
+    expect(safeHref('logos/kutx.webp')).toBe('logos/kutx.webp');
+    expect(safeHref('logos/../api/now')).toBeNull();
+    expect(safeHref('/logos/kutx.webp')).toBeNull();
+    expect(safeHref('api/play/1')).toBeNull();
     expect(safeHref('')).toBeNull();
     expect(safeHref(undefined)).toBeNull();
     expect(safeHref(7)).toBeNull();
