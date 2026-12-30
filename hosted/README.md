@@ -73,8 +73,8 @@ its card for five minutes (`live.settle`), and `history.is_new_play` says what i
 - **Stations that take turns** (those on Spinitron, which wants 10 seconds between two requests) are asked
   one after another beside the rest, and written as they come: about 23 seconds a round for three of them, in
   which nobody else's card waits and the others' cover art is looked for. The one looked at longest ago goes first, so one that missed its turn on a slow round
-  (the log names it) is first in the next. WMSE, whose stream is read too, is given 45 seconds' start in that line
-  (`HEAD_START`), so that on an ordinary round it goes first and its second look comes far enough after. The functions take turns there with each other too, through a lease
+  (the log names it) is first in the next. WMSE, whose stream is read too, is given 30 seconds' start in that line
+  (`HEAD_START`), so that on an ordinary round it goes first and its second look comes far enough after, and one that missed its turn still goes ahead of it. The functions take turns there with each other too, through a lease
   (`turn at spinitron.com`), and a site that refuses us is remembered in the table (`REFUSED`) and left
   alone (`onair/guest.py`).
 - **After a refusal Spinitron is asked less often** (`guest.SLOWER`, #489): each station's page every 3 minutes,

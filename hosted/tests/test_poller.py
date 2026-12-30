@@ -155,6 +155,25 @@ class Rounds(unittest.TestCase):
         self.assertEqual(self.titles("Both FM"), ["Puppet", "Next"])
         self.assertEqual(done["logged"], 3)
 
+    def test_a_head_start_does_not_put_a_station_ahead_of_one_that_missed_its_turn(self):
+        turns = [Station(3, "Turn FM", "City", "tag", "q", "https://example.org/3", "spinitron"),
+                 Station(4, "Both FM", "City", "tag", "q", "https://example.org/4", "spinitron", traits={"titles_from": "stream"})]
+        asked = []
+
+        def ask(st):
+            asked.append(st.name)
+            return song("Puppet")
+
+        # seconds since each was last asked: after an ordinary round, then after Turn FM's turn did not come
+        for both, turn, first in ((33, 49, "Both FM"), (59, 97, "Turn FM")):
+            for name, ago in (("Both FM", both), ("Turn FM", turn)):
+                health = live.settle_health(None, NOW - ago, heard={}, error=None)
+                self.store.put_station(name, {}, {**health, "asked": NOW - ago})
+            del asked[:]
+            with mock.patch.object(guest, "GAPS", {}):
+                poller.poll(self.store, turns, clock=lambda: self.now, ask=ask)
+            self.assertEqual(asked[0], first)
+
     def test_who_is_never_asked_twice_in_a_round(self):
         from onair.stations import STATIONS
         once = {st.name.split()[0] for st in STATIONS if not nowplaying.may_look_twice(st)}

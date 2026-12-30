@@ -65,8 +65,8 @@ TURNS_SECONDS = 32      # how far into a round the stations that take turns may 
 TURN_REQUEST = 5        # seconds a turn's request is allowed, after its wait, when judging if it fits
 SECOND_LOOK = 26        # seconds after the first look; more than nowplaying.STREAM_EVERY
 SECOND_PATIENCE = 4     # and how long it waits, so that a round ends by about 32 s (README.md, "Function time")
-HEAD_START = 45         # seconds of waiting that a station whose stream is read too is given in the line of turns: less
-                        # than a round, so that one that missed its turn still goes before it
+HEAD_START = 30         # seconds of waiting that a station whose stream is read too is given in the line of turns: more
+                        # than its own second look takes from it, less than a missed turn gives another station
 CARDS_KEPT = (5, 31)    # seconds into a round by which its two looks are normally in the table, for the API
 GUIDE_PATIENCE = 90     # and the refresher for the schedules; it has 120
 KEEP_SECONDS = 75       # of keeping the songs of stations that have left, after the schedules
