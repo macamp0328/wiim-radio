@@ -739,9 +739,10 @@ about today (a guest host, or a special). The schedule fills in where the feed n
 - The dashboard has no login. Keep it on the home network. The status page shows no keys or
   tokens, but it does show the streamers' addresses.
 - It asks every station what it is playing once a minute, round the clock, for the song log
-  (every 20 seconds while the page is open, except those read from their stream or from Spinitron, which
-  stay at once a minute or, on Spinitron after it has refused, once in 3 minutes, and the streams read beside a feed, which are asked twice), and reads each station's programme schedule every
-  30 minutes or every 6 hours.
+  (every 20 seconds while the page is open, except those read from their stream, from Spinitron, from WXYC's
+  playlist or from KALX's own "now playing", which stay at once a minute or, on Spinitron after it has refused,
+  once in 3 minutes, and the streams read beside a feed, which are asked twice), and reads each station's
+  programme schedule every 30 minutes or every 6 hours.
 - For a song whose station sends no cover art it asks MusicBrainz (artist, title and album) and
   the Cover Art Archive, and the page loads the picture from the archive (which is at archive.org).
 - Once a day it asks ipwho.is which city the house's internet address is in, for the signal map
