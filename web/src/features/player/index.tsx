@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type Actions, deviceWord, useOnAir } from '../../api';
+import { parseHash } from '../../shell/routes';
 import { Key, Paper, usePresence } from '../../theme';
+import { makeRoom } from '../keys/room';
 import { ANTENNA_JOKES } from './antenna';
 import { type Gone, goneFrom, goneToast, HEADS } from './gone';
 import { bindActions, browserMediaSession, writeMetadata } from './mediaSession';
@@ -59,9 +61,18 @@ export default function Player({ covered = false }: PlayerProps) {
 
   const gone = goneFrom(onAir);
   useSayGone(gone, covered, actions.toast);
-  const { shown, leaving } = usePresence(gone, SINK_MS);
+  // Put away with Escape. The next failure, and the next try somebody asks for, has its paper again.
+  const [away, setAway] = useState(false);
+  if (away && (!gone || gone.asked)) setAway(false);
+  const { shown, leaving } = usePresence(away ? null : gone, SINK_MS);
   return shown ? (
-    <SignalGone {...shown} abroad={abroad} leaving={leaving} retry={() => void resumePhone()} />
+    <SignalGone
+      {...shown}
+      abroad={abroad}
+      leaving={leaving}
+      retry={() => void resumePhone()}
+      putAway={() => setAway(true)}
+    />
   ) : null;
 }
 
@@ -84,6 +95,27 @@ function useSayGone(gone: Gone | null, covered: boolean, toast: Actions['toast']
 /** `player-sink` in player.css. */
 export const SINK_MS = 150;
 
+/** What takes Escape before the paper does: a box that asks something, and the cover taped up large. */
+const OVER_IT = '[role="dialog"], dialog[open], .strip-tap[aria-expanded="true"]';
+
+/**
+ * The station's key where it is in sight, or Stop, which always is. Never one under a screen that
+ * covers them, and on the dial always Stop: a key that is given the keyboard there turns the dial, and
+ * nothing that starts or stops may do that (#189).
+ */
+function deckKey(slot: number): HTMLElement | null {
+  const key = document.querySelector<HTMLElement>(`.shell-tray .stkey[data-station="${slot}"]`);
+  const tray = key?.closest('.keys-tray');
+  const [a, b] = [key?.getBoundingClientRect(), tray?.getBoundingClientRect()];
+  const seen =
+    a && b && a.top >= b.top && a.bottom <= b.bottom && a.left >= b.left && a.right <= b.right;
+  const to =
+    seen && !tray?.matches('[data-dial]')
+      ? key
+      : document.querySelector<HTMLElement>('.shell-bottom .bk-stop');
+  return to && !to.closest('[inert]') ? to : null;
+}
+
 /** Which joke is up: the next one each time the signal goes, for as long as the page lives. */
 let turn = 0;
 
@@ -94,16 +126,53 @@ function SignalGone({
   abroad,
   leaving,
   retry,
+  putAway,
 }: Gone & {
   /** Known to be outside the USA, where no antenna picks these stations up. */
   abroad: boolean;
   /** It is over, and the paper is on its way back down. */
   leaving: boolean;
   retry: () => void;
+  putAway: () => void;
 }) {
+  const box = useRef<HTMLElement>(null);
+  const { slot } = station;
+  useLayoutEffect(() => {
+    const paper = box.current;
+    if (!paper) return;
+    if (leaving) {
+      // About to be out of reach. The keyboard goes on from the deck.
+      if (paper.contains(document.activeElement)) deckKey(slot)?.focus({ preventScroll: true });
+      return;
+    }
+    const tray = document.querySelector<HTMLElement>('.shell-tray .keys-grid');
+    return tray ? makeRoom(tray, paper) : undefined;
+  }, [leaving, slot]);
+  const away = useRef(putAway);
+  useEffect(() => {
+    away.current = putAway;
+  });
+  useEffect(() => {
+    if (leaving) return;
+    // On the way down, so that one press does not also close a screen that is open beside the deck.
+    const onKey = (event: KeyboardEvent) => {
+      const paper = box.current;
+      if (event.key !== 'Escape' || !paper || paper.closest('[inert]')) return;
+      // What lies over the deck, or a screen beside it, goes first. On the paper itself, it is meant.
+      const others =
+        parseHash(window.location.hash).name !== 'deck' || document.querySelector(OVER_IT);
+      if (others && !paper.contains(event.target as Element)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      away.current();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [leaving]);
   const [joke] = useState(() => ANTENNA_JOKES[turn++ % ANTENNA_JOKES.length]);
   return (
     <Paper
+      ref={box}
       className="player-gone"
       title={how === 'trying' ? `${HEADS.trying}. Trying again` : HEADS[how]}
       aria-live="polite"

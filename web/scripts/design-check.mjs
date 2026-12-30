@@ -54,6 +54,11 @@ const SIZES = [
   // 412x915 enlarged to 130% with a browser's zoom: the page has fewer px to fill. (Android's own
   // text size changes nothing on a page in Chrome 133: measured at 1.3, same boxes to the pixel.)
   { name: '412x915 at 130%', w: 317, h: 704, dpr: 4.55 },
+  // A phone with its browser's zoom at 150% to 200% (WCAG 1.4.4): two keys to a row, then one. Only
+  // the pages in ZOOMED are looked at there, and a finger is as much smaller as the page is larger.
+  { name: '390x844 at 150%', w: 260, h: 563, dpr: 3, zoomed: 1.5 },
+  { name: '390x844 at 175%', w: 223, h: 482, dpr: 3.5, zoomed: 1.75 },
+  { name: '390x844 at 200%', w: 195, h: 422, dpr: 4, zoomed: 2 },
   { name: '915x412', w: 915, h: 412, dpr: 2.625 },
   // Miles's phone on its side: two columns, and hardly any height.
   { name: '897x295', w: 897, h: 295, dpr: 2.25 },
@@ -63,7 +68,7 @@ const SIZES = [
   { name: '1180x820', w: 1180, h: 820, dpr: 2, desktop: true },
   { name: '1440x900', w: 1440, h: 900, dpr: 1, desktop: true },
   { name: '1920x1080', w: 1920, h: 1080, dpr: 1, desktop: true },
-].map((s) => ({ ...s, inset: s.desktop ? 0 : 24 }));
+].map((s) => ({ ...s, inset: s.desktop ? 0 : Math.round(24 / (s.zoomed ?? 1)) }));
 // On a phone: its own size, whatever that is (filled in when it answers).
 const PHONE = { name: 'phone', w: 0, h: 0, dpr: 1, inset: 0, phone: true };
 const sizes = phone
@@ -75,6 +80,10 @@ const sizes = phone
 const SMALL = '360x640';
 const SET_SIZES = ['phone', '427x817', SMALL];
 const SIDEWAYS = ['568x320', '667x375'];
+const ZOOMED = {
+  pages: ['#/', '#/more', '#/guide', '#/last10'],
+  sets: ['house', 'hosted', 'stopped'],
+};
 // What moves when something happens or comes late.
 const FLOW_SIZES = [...SET_SIZES, '1180x820'];
 
@@ -165,6 +174,11 @@ const wanted = (page, extra = '') => {
 
 const jobs = [];
 for (const size of sizes) {
+  if (size.zoomed) {
+    for (const page of ZOOMED.pages)
+      for (const set of ZOOMED.sets) jobs.push({ kind: 'look', page, set, size });
+    continue;
+  }
   for (const page of BENCHES) jobs.push({ kind: 'look', page, set: 'house', size });
   for (const page of ROUTES) {
     jobs.push({ kind: 'look', page, set: 'house', size });
@@ -254,7 +268,9 @@ async function open(tab, job, name) {
 async function look(tab, job, n) {
   await open(tab, job, `${job.keys === 'big' ? 'bigkeys' : 'look'}${n}--${job.set}`);
   const place = `${job.page}${job.set === 'house' ? '' : ` ${job.set}`}${job.note ? ` ${job.note}` : ''}`;
-  const found = await tab.evaluate(`window.__design.look({ inset: ${job.size.inset} })`);
+  const found = await tab.evaluate(
+    `window.__design.look({ inset: ${job.size.inset}, tap: ${40 / (job.size.zoomed ?? 1)} })`,
+  );
   for (const f of found) {
     add(
       f.check,
@@ -419,7 +435,9 @@ async function prove(tab, job, n) {
   await tab.evaluate(
     `document.head.append(Object.assign(document.createElement('style'), { textContent: ${JSON.stringify(css)} }))`,
   );
-  const found = await tab.evaluate(`window.__design.look({ inset: ${job.size.inset} })`);
+  const found = await tab.evaluate(
+    `window.__design.look({ inset: ${job.size.inset}, tap: ${40 / (job.size.zoomed ?? 1)} })`,
+  );
   if (!found.some((f) => f.check === check && f.sel.includes(sel)))
     throw new Error(`the check is broken: it does not find "${check}" on ${sel} with ${css}`);
 }

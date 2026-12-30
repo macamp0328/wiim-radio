@@ -64,6 +64,15 @@
   font-size: var(--size-name);
 }
 
+/* A page zoomed far in. */
+@media (width < 230px) {
+  .key.more-status-key {
+    gap: 5px;
+    padding-inline: 5px;
+    font-size: var(--size-key-small);
+  }
+}
+
 .more-note {
   font-size: var(--size-talk);
 }
