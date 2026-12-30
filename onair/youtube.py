@@ -45,6 +45,7 @@ API_BASE = "https://www.googleapis.com/youtube/v3"
 MISS_CACHE_TTL = 6 * 3600
 KEPT_SECONDS = 30 * 24 * 3600     # YouTube's developer policies, III.E.4
 IDS_A_CALL = 50                   # as many as one videos.list takes
+FOUND_GONE = 1                    # a saved song's `matched_at` once its video is gone: always due
 MAX_CACHE_ENTRIES = 2000
 MAX_PLAYLIST_PAGES = 10
 HTTP_TIMEOUT = 10
@@ -1037,14 +1038,26 @@ class YouTubeClient:
         if isinstance(cached, dict) and (cached.get("result") or {}).get("video_id") == video_id:
             self._forget(key)
 
+    def _saved_checked_at(self, entry: dict) -> float:
+        """When YouTube last answered for a saved song's video. A song saved before #529 has no
+        `matched_at`: the kept lookup says when, if it is of that same video (it may be older than
+        the save), and otherwise the save does."""
+        if entry.get("matched_at"):
+            return float(entry["matched_at"])
+        cached = self.cache.get(normalize_song_key(entry.get("title", ""), entry.get("artist", "")))
+        if isinstance(cached, dict) and cached.get("cached_at"):
+            if (cached.get("result") or {}).get("video_id") == entry.get("video_id"):
+                return float(cached["cached_at"])
+        return float(entry.get("saved_at") or 0)
+
     def saved_entries(self, store: SavedSongs) -> List[dict]:
         """The saved songs, newest first, with no link older than KEPT_SECONDS. The old ids are asked
         about together. A video that is gone is searched for again, and its song is no longer said to
         be in the playlist: it waits to be added with the new one. A link that cannot be asked about is
-        left out of this answer (its id stays on file, to be asked another time). Never raises
-        YouTubeError."""
+        left out of this answer (its id stays on file, to be asked another time), and its song is
+        marked `link_hidden` there. Never raises YouTubeError."""
         entries = store.entries()
-        due = [e for e in entries if e.get("video_id") and _older_than_kept(e.get("matched_at"))]
+        due = [e for e in entries if e.get("video_id") and _older_than_kept(self._saved_checked_at(e))]
         if not due:
             return entries
         unchecked: Dict[str, str] = {}      # entry id to the video that could not be asked about
@@ -1062,7 +1075,7 @@ class YouTubeClient:
                 continue
             # The video in the playlist went with it. Said before searching, so that it is said even
             # when no search can be made.
-            waiting = {"playlist_item_id": ""}
+            waiting = {"playlist_item_id": "", "matched_at": FOUND_GONE}
             if entry.get("playlist_status") == "added":
                 waiting["playlist_status"] = "pending"
             if store.update(entry_id, if_video_id=asked, **waiting) is None:
@@ -1082,7 +1095,7 @@ class YouTubeClient:
         listed = store.entries()
         for entry in listed:
             if entry["id"] in unchecked and entry.get("video_id") == unchecked[entry["id"]]:
-                entry.update(video_id="", url="", music_url="")
+                entry.update(video_id="", url="", music_url="", link_hidden=True)
         return listed
 
     def sync_pending(self, store: SavedSongs) -> dict:
@@ -1094,7 +1107,7 @@ class YouTubeClient:
                 video_id = entry.get("video_id") or ""
                 url = entry.get("url") or ""
                 music_url = entry.get("music_url") or ""
-                matched_at = int(entry.get("matched_at") or 0)
+                matched_at = int(self._saved_checked_at(entry))
                 try:
                     if video_id and _older_than_kept(matched_at):
                         if video_id in self.still_there([video_id]):
@@ -1102,6 +1115,7 @@ class YouTubeClient:
                         else:
                             key = normalize_song_key(entry.get("title", ""), entry.get("artist", ""))
                             self._forget_video(key, video_id)
+                            store.update(entry["id"], if_video_id=video_id, matched_at=FOUND_GONE)
                             video_id = url = music_url = ""
                     if not video_id:
                         match = self.find_video(entry.get("artist", ""), entry.get("title", ""))

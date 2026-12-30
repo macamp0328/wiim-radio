@@ -101,7 +101,7 @@ class SavedSongs:
         matched_at: int = 0,
     ) -> Tuple[dict, bool]:
         """Save a song or update an existing saved entry. Returns (entry_copy, is_new). `matched_at` is
-        when YouTube last answered for `video_id`: without it the id is asked about before it is used."""
+        when YouTube last answered for `video_id`; `youtube.py` says what stands in for it when it is 0."""
         eid = _song_id(title, artist)
         with self._lock:
             existing = self._entries.get(eid)

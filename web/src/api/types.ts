@@ -275,6 +275,8 @@ export interface SavedSong {
   playlist_status: PlaylistStatus;
   playlist_item_id: string;
   error: string;
+  /** The link is left out of this answer: it is too old and YouTube could not be asked. */
+  link_hidden?: boolean;
 }
 
 /** `GET /api/saved`, newest first. */

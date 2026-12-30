@@ -305,6 +305,38 @@ describe('saved: without YouTube Music', () => {
       '/youtube/setup',
     );
   });
+
+  it('says why a song has no link, whatever its badge', async () => {
+    open(
+      changed((items, set) => {
+        youtube(set, { connected: false, auth_expired: true });
+        const waiting = items.find((item) => item.playlist_status !== 'added');
+        Object.assign(waiting!, { video_id: '', url: '', music_url: '', link_hidden: true });
+      }),
+    );
+    await settle();
+    expect(panel()).toHaveTextContent('Links not checked for 30 days are hidden until then.');
+  });
+
+  it('says nothing of hidden links when none was left out', async () => {
+    open(
+      changed((_, set) => {
+        youtube(set, { connected: false, auth_expired: true });
+      }),
+    );
+    await settle();
+    expect(panel()).not.toHaveTextContent('hidden');
+  });
+
+  it('says so while connected too', async () => {
+    open(
+      changed((items) => {
+        Object.assign(items[0]!, { video_id: '', url: '', music_url: '', link_hidden: true });
+      }),
+    );
+    await settle();
+    expect(panel()).toHaveTextContent('Some links are hidden until YouTube can be asked');
+  });
 });
 
 describe('saved: the address #/saved', () => {
