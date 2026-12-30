@@ -38,6 +38,8 @@ python3 -m hosted.local --port 8787                   # the API here, needs the 
 
 Run on the Mac, `hosted.poller` and `hosted.local` ask the stations from the dashboard's address, so both start with
 what the dashboard there has been refused (`refusals.json`, read and never written) and wait it out (#539).
+It is read once: `hosted.local` goes on polling, sees no refusal that the dashboard gets later, and counts its pages
+by itself, so restart it then, and do not leave it running for nothing.
 
 `hosted.poller` reads every schedule and asks every station once, keeps what it gets in a memory that
 is thrown away, and prints one line per station as `/api/now` would give it, with the size of the
