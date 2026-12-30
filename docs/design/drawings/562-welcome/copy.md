@@ -183,8 +183,8 @@ after that. **Hinted** means they would have to work it out. **Gap** means it is
 **Introduction** (100 words):
 
 > A computer did not pick these. A person did. The rule was a real signal on a real tower, DJs who choose the
-> music, and a stream that sounds good. Where a station sends more than one, you get the best that plays in a
-> browser. Some stations bend the rule and are here anyway.
+> music, and a stream that sounds good. Where a station sends more than one, you get the best that plays in
+> every browser. Some stations bend the rule and are here anyway.
 >
 > Most are paid for by the people who listen. One runs mainly on a student fee, and one only on adverts.
 >
@@ -203,7 +203,8 @@ stay: WUNC is mostly talk, and for seven stations nobody has said who picks the 
 | **By mood** | Answers "which one is for me" | The groups are opinion |
 
 **Recommended: by mood,** in four groups, in the deck's order inside each. Someone who likes one station finds its
-neighbours, which is the point of the site. A station's name opens its story, with its own site and giving page.
+neighbours, which is the point of the site. A station's name opens its story, with its own site
+and, where we have one, its giving page (none yet for WFMT, WKCR, WXYC and Dave FM).
 
 ### The list
 
@@ -244,7 +245,7 @@ catalogue entry. The stories stay as they are.
   - *Instead* (it reads like a warning): Hits from the 1970s on, from a small city in Montana. It runs on adverts. Kept for comparison.
 - **The Drop 104.7**, Denver. Hip-hop and R&B from Denver public media, with no commercials.
 
-**Last line, in the USA only:** The white key at the end is public radio for the state you seem to be in.
+**Last line, only where that key is on the deck** (so not outside the USA, and not in North Carolina, where WUNC has a key already): The white key at the end is public radio for the state you seem to be in.
 
 "Kept for comparison" is Miles's own reason for Dave FM (23 Dec 2026), but it is a mild joke at a station's expense,
 so he should say yes to it.
