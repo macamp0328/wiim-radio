@@ -11,6 +11,10 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v244 (30 Dec 2026): Station logos no longer come from other companies
+
+- Changed: the logos of KUTX, WFMU, WKCR, WMSE, KALX, The Drop and Dave FM are the same pictures, now kept by On Air itself. Opening the site no longer makes a listener's browser ask TuneIn, Apple or SecureNet for a logo before anything is played (#556). The speakers' presets keep the artwork they had.
+
 ## v243 (30 Dec 2026): AI training programs are turned away
 
 - Changed: Cloudflare now refuses programs that collect pages to train AI, Meta's too, instead of asking them to stay away. An AI
