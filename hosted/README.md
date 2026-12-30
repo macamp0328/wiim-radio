@@ -233,7 +233,7 @@ So 300 at once are 10 a second, beside the poller's 3. If all 300 also came new 
 fifty of the launch goal are under 2 a second. A page that is refused writes nothing. Reads are shared: each warm instance reads two stretches
 at most once in 10 seconds, about 6 units each with 300 pages, so 1.2 a second an instance and 12 with all 10 busy, and the poller
 reads them once a minute with the quarter's sums (13 units at that size). A page that an instance does not know costs up to 8 half units more, and
-that is rare. A day of `hosted.totals` is a few units. Kept for a year, the totals are at most about 600,000 items of some 100 bytes: under 0.1 GB of 25.
+that is rare. One that only says it stopped costs 1 at most, and an instance looks for 10 of those (`STOPS_LOOKED_FOR`) in the same 10 seconds. A day of `hosted.totals` is a few units. Kept for a year, the totals are at most about 600,000 items of some 100 bytes: under 0.1 GB of 25.
 
 The requests are the ones a playing page already makes, so the ceiling stays the free requests under "What it costs", not
 the table: at 120 an hour for each listener, Cloudflare's day is about 830 listener-hours and Lambda's
@@ -474,6 +474,11 @@ among its last 30 songs), at most 60 times a day (`SEARCHES_A_DAY`, counted in t
 midnight Pacific, when YouTube's quota is), and every answer is kept for everyone. A search key used
 elsewhere in the same Google Cloud project shares that quota.
 
+**A search that fails** still counts, because YouTube's quota counts
+[every request, also one that is not valid](https://developers.google.com/youtube/v3/determine_quota_cost). Its song is then left
+alone for 5 minutes (`youtube.FAILED_CACHE_TTL`) and the rest of the day's searches are there for other songs.
+Only a search that never got as far as YouTube (no connection) is given back.
+
 **A match is kept 30 days** (YouTube's developer policies). Of YouTube's answer only the video's id is
 kept, and one older than that is asked about by the id before it is sent on: 1 unit, no search. A
 video that is gone is searched for again, within the 60, and only for a song the station named has
@@ -489,7 +494,7 @@ on Lambda, so it starts and ends a few hours before it does in the house. That i
 ## The table
 
 The key layout is at the top of `store.py`. `expires` is the table's TTL attribute: a line of the
-song log goes after 31 days (for good once its station has left, below), a song YouTube did not have (or no sure match for) after 6 hours, a song with no cover art
+song log goes after 31 days (for good once its station has left, below), a song YouTube did not have (or no sure match for) after 6 hours, one whose search failed after 5 minutes, a song with no cover art
 after 30 days. DynamoDB deletes "within a
 few days" of that, so `store.py` filters expired items out of every read.
 
@@ -563,12 +568,15 @@ puts the poller's worst at 54 a minute, 0.9 a second.
 | :--- | :--- |
 | `/api/now`, `/api/status`: the 18 snapshots, kept for 5 seconds | 2, at most 0.4 a second |
 | The guide, for any of those and `/api/guide`, kept for 60 seconds | 5 (13.5 at 106 KB), at most 0.23 a second |
-| `/api/history/<slot>`: a station's last 10 songs | 0.5 (1 for a station with programmes only) |
-| `/api/share`: up to 30 songs and the kept answer | 2 |
+| A station's last 30 songs, for `/api/history/<slot>` and `/api/share`, kept as long as the snapshots | 1 (1.5 with every line at its largest, 1 for a station with programmes only), at most 0.3 a second for each station asked about |
+| `/api/share`: the kept answer | 0.5 (1 for a song the station has not played), for 10 songs in those 5 seconds (`LINKS_AT_ONCE`): at most 2 a second |
 
-So the number of pages open does not matter to `/api/now`, only the number of instances: AWS gives
-a new account 10 at once (an older one is held to 5, see "What it costs"), which would read about 7 units a second at the very most, guide and all, against
-20 provisioned. `/api/history` is asked when someone opens Last 10.
+So the number of pages open does not matter, and neither does how often each asks: only the number of instances does, and how
+many different stations' songs are asked for. AWS gives a new account 10 instances at once (an older one is held to 5, see "What it costs").
+For the snapshots and the guide those 10 would read about 7 units a second at the very most, against 20 provisioned.
+The songs come on top: `/api/history` is asked when someone opens Last 10, and `/api/share` when someone shares a song. The logs of all
+18 stations at once are about 4 a second an instance, and with Share's kept answers it is about 6. Past its 10 songs an instance
+answers a Share with 429, and the page then shares the song without a link. The listener counts have their own sums ("Listener counts").
 
 **Writes by the API** are Share's (a count and the kept answer, at most 60 of each a day) and the
 gate's (2 to 4 a login; an instance that has been told an address is out of tries stops asking), and

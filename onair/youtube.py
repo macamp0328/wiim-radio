@@ -43,6 +43,7 @@ TOKEN_URL = "https://oauth2.googleapis.com/token"
 API_BASE = "https://www.googleapis.com/youtube/v3"
 
 MISS_CACHE_TTL = 6 * 3600
+FAILED_CACHE_TTL = 5 * 60         # a song whose search failed, where searches are rationed
 KEPT_SECONDS = 30 * 24 * 3600     # YouTube's developer policies, III.E.4
 IDS_A_CALL = 50                   # as many as one videos.list takes
 FOUND_GONE = 1                    # a saved song's `matched_at` once its video is gone: always due
@@ -85,9 +86,12 @@ _HARMLESS_EXTRAS = {
 
 
 class YouTubeError(Exception):
-    def __init__(self, message: str, code: str = "api_error"):
+    """`sent` is False when the request certainly never reached Google, and `kept` True when nothing was asked
+    because the same thing failed a moment ago."""
+
+    def __init__(self, message: str, code: str = "api_error", sent: bool = True, kept: bool = False):
         super().__init__(message)
-        self.code = code
+        self.code, self.sent, self.kept = code, sent, kept
 
 
 def format_share_message(station: str, title: str, artist: str, link: str) -> str:
@@ -327,8 +331,8 @@ class Credentials(Protocol):
 class VideoCache(Protocol):
     """Song-to-video lookups already made. Entries are {"found": True, "cached_at": int,
     "result": {...}} or {"found": False, "cached_at": int}, where `cached_at` is when YouTube last
-    answered for it. The client decides how old an entry may be; a cache may drop any entry at any
-    time."""
+    answered for it. One with "failed", a YouTubeError's code, is of a search that came to nothing then.
+    The client decides how old an entry may be; a cache may drop any entry at any time."""
 
     def get(self, key: str) -> Optional[dict]:
         """The entry kept under `key`, or None."""
@@ -407,7 +411,9 @@ class YouTubeClient:
     `YouTubeClient(credentials=..., cache=...)` touches no file at all.
 
     `may_search`, when given, is asked before each search that really goes to YouTube (never for a
-    song already in the cache), for a server that has to ration its quota."""
+    song already in the cache), for a server that has to ration its quota. `not_searched` is then told
+    of one that never reached YouTube after all, and a song whose search failed is left alone for
+    FAILED_CACHE_TTL. Without `may_search` a failed search may be tried again at once."""
 
     def __init__(
         self,
@@ -418,6 +424,7 @@ class YouTubeClient:
         credentials: Optional[Credentials] = None,
         cache: Optional[VideoCache] = None,
         may_search: Optional[Callable[[], bool]] = None,
+        not_searched: Optional[Callable[[], None]] = None,
     ):
         if config_path is None and (credentials is None or (cache is None and cache_path is None)):
             raise TypeError("YouTubeClient needs a config_path, or both credentials and a cache")
@@ -426,7 +433,7 @@ class YouTubeClient:
             cache = FileVideoCache(cache_path if cache_path is not None else Path(config_path).parent / "youtube_cache.json")
         self.cache: VideoCache = cache
         self._opener = opener
-        self._may_search = may_search
+        self._may_search, self._not_searched = may_search, not_searched
         self._refresh_lock = threading.Lock()
         self._playlist_lock = threading.Lock()
 
@@ -457,6 +464,8 @@ class YouTubeClient:
             except Exception:
                 body = b""
             return e.code, body
+        except urllib.error.URLError as e:      # urllib's word for not getting as far as sending it
+            raise YouTubeError(f"Network error: {e}", code="network_error", sent=False) from e
         except (OSError, http.client.HTTPException) as e:
             raise YouTubeError(f"Network error: {e}", code="network_error") from e
 
@@ -745,6 +754,10 @@ class YouTubeClient:
                     self._forget(key)
                 elif (now - cached_at) < MISS_CACHE_TTL:
                     return {**res, "checked_at": int(cached_at)}
+            elif cached.get("failed"):
+                if search and (now - cached_at) < FAILED_CACHE_TTL:
+                    raise YouTubeError("YouTube could not be searched for this a moment ago", code=cached["failed"],
+                                       kept=True)
             elif not cached.get("found") and (now - cached_at) < MISS_CACHE_TTL:
                 return None
 
@@ -767,7 +780,15 @@ class YouTubeClient:
             params["key"] = api_key
 
         url = f"{API_BASE}/search?{urllib.parse.urlencode(params)}"
-        data = self._api_json("GET", url, use_auth=connected)
+        try:
+            data = self._api_json("GET", url, use_auth=connected)
+        except YouTubeError as e:
+            if self._may_search:
+                # Google's quota pages: "including invalid requests", so one that was sent stays counted.
+                if not e.sent and self._not_searched:
+                    self._not_searched()
+                self.cache.put(key, {"found": False, "failed": e.code, "cached_at": int(time.time())})
+            raise
         items = data.get("items") or []
 
         best_item: Optional[dict] = None

@@ -80,6 +80,17 @@ class Base(unittest.TestCase):
         self.assertEqual(out["headers"]["cache-control"], "no-store")
         return out["statusCode"], json.loads(out["body"])
 
+    def reads(self):
+        """Every read of the table from now on, as the key it was of."""
+        asked, table = [], self.store.table
+
+        def noted(real):
+            return lambda pk, *args, **more: asked.append(pk) or real(pk, *args, **more)
+
+        for how in ("get", "query"):
+            self.enterContext(mock.patch.object(table, how, noted(getattr(table, how))))
+        return asked
+
     def share(self, title="Puppet", artist="SAULT", station="One FM", **more):
         return self.call("/api/share", "POST", {"station": station, "title": title, "artist": artist}, **more)
 
@@ -236,6 +247,35 @@ class Reads(Base):
         self.assertEqual([e["title"] for e in self.call("/api/history/2")[1]["entries"]], ["1A"])
         self.assertEqual(self.call("/api/history/9")[0], 404)
 
+    def test_a_log_is_read_once_in_a_few_seconds_whoever_asks(self):
+        self.on_air({"title": "Puppet", "artist": "SAULT"})
+        self.call("/api/now")
+        asked = self.reads()
+        for _ in range(20):
+            self.assertEqual(self.call("/api/history/1")[1]["entries"][0]["title"], "Puppet")
+            self.call("/api/history/2")                                     # no songs, and no programmes either
+        self.assertEqual(sorted(asked), ["HISTORY#One FM#song", f"HISTORY#Two News#{PROGRAMME}", "HISTORY#Two News#song"])
+        self.now += api.NOW_KEPT
+        self.on_air({"title": "Next", "artist": "SAULT"})
+        self.assertEqual([line["title"] for line in self.call("/api/history/1")[1]["entries"]], ["Next", "Puppet"])
+
+    def test_a_log_is_never_older_than_the_card_beside_it(self):
+        began = self.now
+        self.on_air({"title": "Old"}, began=began - 60)
+        self.now = began + poller.CARDS_KEPT[0] - 1
+        self.call("/api/history/1")
+        self.on_air({"title": "New"}, began=began)
+        self.now += 1.5                                                      # well within NOW_KEPT
+        self.assertEqual(self.call("/api/now")[1]["stations"][0]["title"], "New")
+        self.assertEqual(self.call("/api/history/1")[1]["entries"][0]["title"], "New")
+
+    def test_history_is_as_long_as_ever_after_a_share(self):
+        for n in range(15):
+            self.on_air({"title": f"Song {n}"}, at=NOW - 100 + n)
+        self.share("Song 2", "")
+        entries = self.call("/api/history/1")[1]["entries"]
+        self.assertEqual([line["title"] for line in entries], [f"Song {n}" for n in range(14, 4, -1)])
+
     def test_the_guide_is_what_the_refresher_kept(self):
         self.one = station(1, "One FM", guide="stand-in")
         show = {"title": "Morning", "start": NOW - 100, "end": NOW + 100}
@@ -391,6 +431,75 @@ class Share(Base):
         self.youtube.says = (400, {"error": {"message": f"API key not valid: {KEY}"}})
         status, answer = self.share()
         self.assertEqual((status, answer), (502, {"ok": False, "error": "Could not look that song up just now"}))
+
+    def test_the_log_is_read_once_in_a_few_seconds_however_many_share(self):
+        self.share()
+        asked = self.reads()
+        for n in range(5):
+            self.share()
+            self.share(f"Not played {n}")
+        self.assertFalse([pk for pk in asked if pk.startswith("HISTORY#")])
+
+    def test_only_so_many_songs_are_looked_up_at_once(self):
+        self.call("/api/now")
+        asked = self.reads()
+        answers = [self.share(f"Not played {n}")[0] for n in range(api.LINKS_AT_ONCE + 5)]
+        self.assertEqual(answers, [200] * api.LINKS_AT_ONCE + [429] * 5)
+        self.assertEqual(len([pk for pk in asked if pk.startswith("VIDEO#")]), api.LINKS_AT_ONCE)
+        self.assertEqual(self.share()[0], 429)
+        self.assertEqual(self.call("/api/now")[0], 200)                 # the cards come all the same
+        self.now += api.NOW_KEPT
+        self.assertTrue(self.share()[1]["ok"])
+
+    def searches(self):
+        return len([url for url in self.youtube.asked if "/search?" in url])
+
+    def used(self):
+        """How many of the day's searches are counted."""
+        return sum(int(item["data"]) for item in self.store.table.query("COUNT#search"))
+
+    def test_a_song_whose_search_failed_is_left_alone_for_a_few_minutes(self):
+        self.on_air({"title": "Another"}, at=NOW + 1)
+        works, self.youtube.says = self.youtube.says, (500, {"error": {"message": "Backend Error"}})
+        with mock.patch.object(youtube.time, "time", lambda: self.now):
+            for _ in range(api.LINKS_AT_ONCE):
+                self.assertEqual(self.share(), (502, {"ok": False, "error": "Could not look that song up just now"}))
+            self.assertEqual((self.searches(), self.used()), (1, 1))        # it was asked, so it stays counted
+            self.assertEqual(self.out.getvalue().count("could not be looked up"), 1)
+            self.youtube.says = works
+            self.now += api.NOW_KEPT
+            self.assertNotIn("today", self.share("Another", "")[1].get("error", ""))
+            self.api = self.make()                                          # another instance knows it too
+            self.assertEqual(self.share()[0], 502)
+            self.now += youtube.FAILED_CACHE_TTL
+            self.assertTrue(self.share()[1]["ok"])
+
+    def test_the_words_for_no_more_links_today_stay_the_same_while_it_is_left_alone(self):
+        self.enterContext(mock.patch.object(youtube.time, "time", lambda: self.now))
+        self.youtube.says = (403, {"error": {"code": 403, "errors": [{"reason": "quotaExceeded"}]}})
+        for _ in range(3):
+            self.assertEqual(self.share(), (200, {"ok": False, "error": "No more song links today. Try again tomorrow."}))
+        self.assertEqual(self.searches(), 1)
+
+    def test_a_search_that_never_reached_youtube_is_not_counted(self):
+        self.enterContext(mock.patch.object(youtube.time, "time", lambda: self.now))
+        for error, counted in ((urllib.error.URLError(OSError("no route")), 0),
+                               (TimeoutError("no answer"), 1)):             # it was sent: YouTube may have counted it
+            with self.subTest(error=error):
+                self.api.yt._opener = mock.Mock(side_effect=error)
+                self.on_air({"title": f"Song {counted}"})
+                self.now += api.NOW_KEPT
+                for _ in range(3):
+                    self.assertEqual(self.share(f"Song {counted}", "")[0], 502)
+                self.assertEqual(self.api.yt._opener.call_count, 1)
+                self.assertEqual(self.used(), counted)
+
+    def test_text_that_cannot_be_written_down_is_turned_away(self):
+        for body in ({"title": "\ud800"}, {"title": "Puppet \ud800"}, {"title": "Puppet", "artist": "\udfff"},
+                     {"title": "Puppet", "station": "\ud800"}):
+            self.assertEqual(self.call("/api/share", "POST", {"station": "One FM", **body})[0], 400, body)
+        self.assertEqual(self.out.getvalue(), "")
+        self.assertNotEqual(self.share("\U0001f600")[0], 400)                # a face is text like any other
 
     def test_what_is_sent_is_checked(self):
         for body in ({}, {"station": "One FM"}, {"station": "Nowhere", "title": "Puppet"},
