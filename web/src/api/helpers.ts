@@ -59,9 +59,15 @@ export function orProgramme<T extends Pick<Station, 'title' | 'kind' | 'note' | 
 
 // ---- addresses ----
 
-/** The address if it is a plain http or https one, else null. Check every logo and cover with it. */
+/** A logo the page holds itself, as the server names it (`Station.web_logo` in onair/stations.py). */
+const OWN_LOGO = /^logos\/[a-z0-9-]+\.webp$/;
+
+/**
+ * The address if it is a plain http or https one, or one of the page's own logos, else null. Check
+ * every logo and cover with it.
+ */
 export function safeHref(u: unknown): string | null {
-  return typeof u === 'string' && /^https?:\/\//i.test(u) ? u : null;
+  return typeof u === 'string' && (/^https?:\/\//i.test(u) || OWN_LOGO.test(u)) ? u : null;
 }
 
 // ---- time ----

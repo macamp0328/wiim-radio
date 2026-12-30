@@ -39,13 +39,14 @@ class DevicePlaySnapshotTests(unittest.TestCase):
             self.assertEqual(row["tag"], st.tag)
             self.assertEqual(row["quality"], st.quality)
             self.assertEqual(row["url"], st.page_url)
-            self.assertEqual(row["logo"], st.logo)
+            self.assertEqual(row["logo"], st.page_logo)
             self.assertEqual(row["stale"], False)
             self.assertEqual(row["artist"], f"Artist {st.slot}")
             self.assertEqual(row["title"], f"Track {st.slot}")
             self.assertTrue(row["url"].startswith("https://"), f"{st.name} url is not HTTPS: {row['url']}")
-            if row["logo"]:
-                self.assertTrue(row["logo"].startswith("https://"), f"{st.name} logo is not HTTPS: {row['logo']}")
+            if row["logo"]:       # an address, or a file of the page's own
+                self.assertTrue(row["logo"].startswith(("https://", "logos/")),
+                                f"{st.name} logo is neither HTTPS nor our own: {row['logo']}")
 
     def test_snapshot_keeps_url_and_logo_when_feed_fails(self):
         with mock.patch.object(dashboard.nowplaying, "now_playing", side_effect=OSError("down")):
@@ -53,7 +54,7 @@ class DevicePlaySnapshotTests(unittest.TestCase):
             snap = cache.snapshot()
         for st, row in zip(STATIONS[:2], snap["stations"]):
             self.assertEqual(row["url"], st.page_url)
-            self.assertEqual(row["logo"], st.logo)
+            self.assertEqual(row["logo"], st.page_logo)
             self.assertEqual(row["note"], "Feed unavailable")
 
 

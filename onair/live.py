@@ -637,7 +637,7 @@ def station_row(st: Station, entry: Optional[dict], on: dict, at: float, worn: I
     large = art.larger(info.get("art"))
     loudness = st.trait("loudness")
     return {"slot": st.slot, "preset": st.is_preset, "name": st.name, "city": st.city, "tag": st.tag,
-            "quality": st.quality, "page_quality": st.page_quality, "url": st.page_url, "logo": st.logo,
+            "quality": st.quality, "page_quality": st.page_quality, "url": st.page_url, "logo": st.page_logo,
             "look": st.look(), **({} if loudness == traits.UNKNOWN else {"loudness": loudness}),
             "stale": entry["stale"], **info, **({"art_large": large} if large else {}), **on, **line,
             "badges": badges.with_song_on(worn, info, entry["stale"], at)}

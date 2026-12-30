@@ -93,6 +93,7 @@ web/                    The On Air page (epic #61): Vite + React + TypeScript, i
   src/tv/               the TV's half (#334): the page at /tv of the public site (tv.html), opened by casting
   src/features/<name>/  one folder per piece: index.tsx (mounted by the shell), bench.tsx (its bench page), *.test.tsx (its tests)
   icons/, public/       drawn sources of the app, tab, link-card and menu bar icons, and the pictures `npm run icons` makes from them
+  public/logos/         our own small copies of the station logos that are on another company's server (#556, `Station.web_logo`)
   src/bench/            finds every bench page by itself and shows one piece at a time, in each of its states
 ```
 

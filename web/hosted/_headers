@@ -32,6 +32,10 @@
 /build.json
   Cache-Control: no-store
 
+# The station logos the site holds itself (public/logos/, #556). Their names do not change, so a day, not a year.
+/logos/*
+  Cache-Control: public, max-age=86400
+
 # The name of each of these changes when what is in it does.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
