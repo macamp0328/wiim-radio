@@ -71,7 +71,13 @@ describe('what is told to somebody who is on another screen', () => {
     for (const phase of ['off', 'opening', 'connecting', 'moving'] as const) {
       expect(toast(createCastSample({ phase }))).toBeNull();
     }
-    const view = { tv: 'Den TV', status: 'playing', name: 'KEXP 90.3', note: null } as const;
+    const view = {
+      tv: 'Den TV',
+      status: 'playing',
+      name: 'KEXP 90.3',
+      note: null,
+      volume: 0.4,
+    } as const;
     expect(
       castNews({ ...view, phase: 'on' }, { ...view, phase: 'reconnecting' }, 'phone'),
     ).toBeNull();

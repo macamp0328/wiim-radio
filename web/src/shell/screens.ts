@@ -7,6 +7,8 @@ export interface ScreenSpec {
   aside?: string;
   /** Where the back crumb goes, and what it says. Default: the deck. */
   back?: { href: string; label: string };
+  /** A station is chosen here, so Google's Cast button stands at its head when it covers the deck (#334). */
+  casts?: boolean;
   /** Full bleed: no heading, the feature draws the whole screen. */
   bare?: boolean;
 }
@@ -19,8 +21,8 @@ const toMore = { href: '#/more', label: 'Back to More' };
 // Last 10 is not here: it is a sheet over the deck, not a stacked screen.
 export const SCREENS: Record<StackedScreen, ScreenSpec> = {
   more: { title: 'More', aside: 'Round the back' },
-  map: { title: 'Signal map', aside: 'Tap a station to tune' },
-  guide: { title: 'Guide', aside: 'Today, in your own time' },
+  map: { title: 'Signal map', aside: 'Tap a station to tune', casts: true },
+  guide: { title: 'Guide', aside: 'Today, in your own time', casts: true },
   screensaver: { title: 'Screensaver', bare: true },
   status: { title: 'Status', back: toMore },
   knobs: { title: 'Round the back', back: toMore },

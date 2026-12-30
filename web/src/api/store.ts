@@ -158,6 +158,8 @@ export interface Actions {
    * on the public site and never while it is locked; letting go is always possible.
    */
   castTap(): void;
+  /** How loud the TV is, 0 to 1, by the listener's own hand (#395). Nothing while its volume is not known. */
+  castVolume(level: number): void;
   /** Ask `/api/now` again now. */
   refresh(): Promise<void>;
   loadSaved(): Promise<void>;
@@ -210,6 +212,8 @@ export interface CastView {
   name: string | null;
   /** Why the last cast ended or never began, until the next tap. */
   note: CastNote | null;
+  /** While the TV has the sound: how loud it is, 0 to 1. Null when a phone does not know or cannot change it. */
+  volume: number | null;
 }
 
 export interface OnAir {
@@ -352,7 +356,7 @@ function defaultStorage(): Pick<Storage, 'getItem' | 'setItem'> | null {
 function castView(cast: CastState): Omit<CastView, 'there'> {
   const { phase, tv, note } = cast;
   const { name, status } = isRemote(cast) ? pictureOf(cast) : { name: null, status: null };
-  return { phase, tv, status, name, note };
+  return { phase, tv, status, name, note, volume: isRemote(cast) ? cast.volume : null };
 }
 
 export function createStore(options: StoreOptions): Store {
@@ -1425,6 +1429,9 @@ export function createStore(options: StoreOptions): Store {
       if (!casting) return;
       if (state.cast.phase === 'off' && (state.locked || !derive(state).publicSite)) return;
       void casting.tell({ type: 'tap', at: Date.now() });
+    },
+    castVolume(level) {
+      void casting?.tell({ type: 'turn', level });
     },
     refresh,
     loadSaved,

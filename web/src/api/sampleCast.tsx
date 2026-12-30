@@ -14,6 +14,8 @@ export interface CastSampleOptions {
   status?: TvStatus;
   station?: string;
   tv?: string;
+  /** How loud the TV is, 0 to 1, or null for one a phone cannot turn. */
+  volume?: number | null;
   /** For `off`: how the last one ended. Default: there was none. */
   ended?: 'stopped' | 'tap-again' | 'no-script' | 'no-answer';
   set?: SampleSetName | SampleSet;
@@ -25,6 +27,7 @@ export function createCastSample({
   status = 'playing',
   station = 'KEXP 90.3',
   tv = 'Den TV',
+  volume = 0.4,
   ended,
   set = 'hosted',
 }: CastSampleOptions) {
@@ -71,6 +74,7 @@ export function createCastSample({
   }
   if (['connecting', 'moving', 'on', 'reconnecting'].includes(phase) || ended === 'stopped') {
     sender.emit({ type: 'connected', attempt, tv, session: 's1' });
+    sender.emit({ type: 'volume', attempt, level: volume });
   }
   if (phase === 'moving') say('silent', null, false);
   if (phase === 'on' || phase === 'reconnecting' || ended === 'stopped') {
