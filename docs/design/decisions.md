@@ -756,6 +756,21 @@ The same page, where there is no house.
 - Not his words, his to change: the words "Even out loud stations"; on the public site only,
   where the page does the playing; not shown where the browser ignores a page's volume (iPhone).
 
+## 23. The welcome letter (#562, #571)
+
+- Three welcomes were drawn (`drawings/562-welcome`). **Miles chose C, the letter, and only that** (30 Dec 2026): "Lets just
+  build C for now. Its much less work", and "I rather us nail one, versus spread us thin". So there is no second one, nothing is
+  compared and nothing is counted. He liked that "the little stick man does something funny".
+- **Settled with it:** a page on Last 10's paper rises out of the strip once, for somebody who has never been here; every
+  key that shows plays while it does. A little figure crosses out a polite sentence and writes the true one in red.
+  On the public site's deck only, never on the Mac's page or a TV. "What is this?" in More brings it back.
+- **Proposed while building, his to change:** a first row of keys stays clear on a small phone; on its side the letter lies over
+  the empty strip and makes room for it once a station plays; in a wide window it waits below while the column shows
+  another screen; with "Little figures" off it comes without its creature, the words already right. Both links lead to More until
+  the stations page (#572) and the changes page (#573) are there.
+- **Still waiting for him:** the words, all of them a draft (`features/welcome/words.ts`), and so what is crossed out; whether
+  the letter says "I" and is signed; whether it names a company. The page's description for search engines has the same plain sentence.
+
 ## How it is being built
 
 Miles's answers on 21 Dec 2026, when asked how to plan the build:

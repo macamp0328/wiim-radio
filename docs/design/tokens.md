@@ -395,8 +395,13 @@ What comes in with a motion leaves with one, about twice as fast (Miles, 26 Dec 
 | A screen opened from another | `grow` over the old one, which lies still under it until then | |
 | A toast | `toastIn`, 0.3 s. New words on one that is up: the plate stays and dips 3 px | `toastOut`, 0.15 s |
 | "Signal lost" | `player-rise`, 0.3 s, out of a slot over the bottom keys | `player-sink`, 0.15 s, back into it |
+| The welcome letter | 0.62 s, from 0.7 s after the deck, out of the strip or the foot of the column | 0.27 s, from wherever it is. Let go early by a finger, it springs back in 0.26 s |
 
 A new song joins Last 10 at its top: the lines slide down to make room, 0.3 s.
+
+The creature on that letter takes about 5 s, once: up on the edge, a jump to the words, one stroke through them in 0.7 s, the red
+words one by one, and back to the edge, where it sits for 9 s. Anything that hides the letter, or breaks its lines elsewhere, ends the act with
+the words written. Under "reduce motion" the letter is simply there, all of it written, and gone at once.
 
 A little figure ducks behind its ledge in 0.09 s and comes up in 0.22 s (0.32 s for one that only peeks). Its jumps are
 one curve, as of something thrown; caught in the air it drops to the nearest ledge within 0.18 s. Its feet are 5 px down a

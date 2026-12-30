@@ -91,6 +91,10 @@ const EXCEPTIONS: Record<string, string[]> = {
     'features/last10/last10.css | .slip-head | line-height: 22px',
     'features/last10/last10.css | .slip-line | line-height: 20px',
   ],
+  'The welcome letter is on ruled paper too': [
+    'features/welcome/welcome.css | .welcome-words h2, .welcome-words p | line-height: var(--rule)',
+    'features/welcome/welcome.css | .welcome-words h2 | line-height: var(--rule)',
+  ],
   'A name in the pen inside a line of display letters, which must not make it taller': [
     'features/guide/guide.css | .guide-who | line-height: 0.8',
   ],
@@ -134,6 +138,9 @@ const PEN: string[] = [
   'features/screensaver/screensaver.css | .saver-lines .saver-who',
   'features/screensaver/screensaver.css | .saver-words .saver-hand',
   'features/strip/strip.css | .strip-artist',
+  'features/welcome/welcome.css | .welcome-link',
+  'features/welcome/welcome.css | .welcome-words h2',
+  'features/welcome/welcome.css | .welcome-words h2, .welcome-words p',
   'theme/parts.css | .paper',
   'theme/parts.css | .paper-title',
   'theme/parts.css | .sheet',
@@ -215,7 +222,8 @@ describe('lettering', () => {
 
   // Miles, 24 Dec 2026 (#242): handwriting is only for people's names and the Last 10 (and Saved
   // songs, the same kind of written list). Never for a notice, a hint or a story. 25 Dec 2026 (#321): he
-  // picked a drawing with a station's line to choose by, and the links under its story, in the pen.
+  // picked a drawing with a station's line to choose by, and the links under its story, in the pen. 30 Dec 2026
+  // (#571): and the welcome, which is a letter.
   it('keeps the pen to names and the written lists', () => {
     const pen = files('.css')
       .filter((f) => !/bench\.css$|fonts\.css$|tokens\.css$/.test(f))

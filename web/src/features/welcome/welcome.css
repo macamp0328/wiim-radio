@@ -1,0 +1,243 @@
+/*
+ * The welcome letter (#571), as drawn in docs/design/drawings/562-welcome (C): the paper of Last 10, ruled,
+ * out of the top of the strip or the foot of the column. The layer takes no tap, only the paper does, so
+ * every key that shows plays while it comes. Under the little figures, the cover and "Try again".
+ */
+.welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* What it comes out of: it cuts the paper off there, and the creature is over its edge (lay.ts). */
+.welcome-mouth {
+  position: absolute;
+  overflow: hidden;
+  container: letter / inline-size;
+  --may-cut: moving; /* the paper goes on behind the strip */
+}
+
+/* The strip's shade on the paper that comes out of it. */
+.welcome-mouth[data-layout="upright"]::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 9px;
+  background: linear-gradient(transparent, var(--shade-2));
+  content: "";
+}
+
+.welcome-sheet {
+  position: absolute;
+  right: 0;
+  bottom: -14px; /* BEHIND in lay.ts: a letter that springs back shows no gap */
+  left: 0;
+  pointer-events: auto;
+  touch-action: none; /* a finger pulls it */
+  user-select: none;
+  transition: transform var(--dur-letter) cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+/* 40 px more: whoever stands on its edge goes with it. */
+.welcome-sheet:is([data-at="below"], [data-at="out"]) {
+  transform: translateY(calc(100% + 40px));
+}
+
+.welcome-sheet[data-back] {
+  transition: transform var(--dur-letter-back) cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.welcome-sheet[data-at="out"] {
+  visibility: hidden;
+  transition:
+    transform var(--dur-letter-out) cubic-bezier(0.4, 0, 0.9, 0.6),
+    visibility 0s var(--dur-letter-out);
+}
+
+.welcome-sheet[data-held] {
+  transition: none;
+}
+
+/* The bench: half way up. */
+.welcome-sheet[data-at="held"] {
+  transform: translateY(50%);
+}
+
+.welcome-paper {
+  --rule: 25px;
+  --may-cover: letter; /* a page over the deck, until it is put away */
+
+  display: flex;
+  flex-direction: column;
+  max-height: calc(var(--most, 60vh) / var(--up));
+  padding-top: 9px;
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius-paper) var(--radius-paper) 0 0;
+  background: var(--paper);
+  color: var(--ink);
+  zoom: var(--up);
+}
+
+/* On its side it lies over the strip, until the strip has a station to tell of. */
+.welcome-mouth[data-layout="side"] .welcome-paper {
+  transition: max-height var(--dur-open) var(--ease-out);
+}
+
+.welcome-words,
+.welcome-foot {
+  padding: 0 14px 0 18px;
+  background:
+    linear-gradient(transparent calc(100% - var(--border-hair)), var(--rule-blue) 0) 0 -3px / 100%
+    var(--rule) local;
+}
+
+.welcome-words {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.welcome-words::-webkit-scrollbar {
+  display: none;
+}
+
+.welcome-sheet[data-scrolls] {
+  touch-action: pan-y;
+}
+
+/* There is more to read: the last line in sight fades, instead of being cut through. */
+.welcome-sheet[data-scrolls] .welcome-words {
+  padding-bottom: 14px;
+  mask: linear-gradient(#000 calc(100% - 24px), transparent);
+}
+
+.welcome-words h2,
+.welcome-words p {
+  margin: 0;
+  font: var(--type-paper-song);
+  font-weight: 600;
+  line-height: var(--rule);
+}
+
+.welcome-paper .welcome-words h2 {
+  font: var(--type-paper-title);
+  line-height: var(--rule);
+}
+
+.welcome-words .welcome-signed {
+  padding-left: 46%;
+}
+
+/* The stroke of the pen through the polite words, and the red ones after them: the creature's work
+   (act.ts), or simply there. */
+.welcome-wrong {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.welcome-wrong svg {
+  position: absolute;
+  top: 0;
+  left: -3px;
+  width: calc(100% + 6px);
+  height: 100%;
+  overflow: visible;
+  visibility: hidden; /* or its round end shows */
+  clip-path: inset(-9px 100% -9px -9px);
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+  stroke-width: 2.4px;
+}
+
+.welcome-wrong[data-crossed] svg {
+  visibility: visible;
+  clip-path: inset(-9px);
+  transition: clip-path var(--dur-stroke) linear;
+}
+
+.welcome-right {
+  color: var(--hand-red);
+}
+
+.welcome-right > span {
+  display: inline-block;
+  clip-path: inset(-4px 100% -4px -2px);
+}
+
+.welcome-right > span[data-on] {
+  clip-path: inset(-4px -5px -4px -2px);
+  transition: clip-path 0.12s linear;
+}
+
+.welcome-words[data-written] .welcome-wrong svg {
+  visibility: visible;
+  clip-path: inset(-9px);
+}
+
+.welcome-words[data-written] .welcome-right > span {
+  clip-path: none;
+}
+
+.welcome-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  padding-block: 6px 28px; /* 14 of it are behind the strip */
+}
+
+.welcome-sheet[data-scrolls] .welcome-foot {
+  touch-action: none;
+}
+
+.welcome-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--ink);
+  font: var(--type-paper-song);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+
+.key.welcome-close {
+  height: var(--tap-min);
+  margin-left: auto;
+  padding-inline: 12px;
+  font: var(--type-key-small);
+  white-space: nowrap;
+}
+
+/* Both ways off and the button on one line of a narrow letter, so that there is more to read. */
+@container letter (max-width: 345px) {
+  .welcome-link {
+    font-size: var(--size-paper-note);
+  }
+
+  .welcome-foot {
+    column-gap: 12px;
+  }
+
+  .key.welcome-close {
+    padding-inline: 9px;
+  }
+}
+
+/* As large as the paper, and never larger with the bigger keys: the creature keeps its size. */
+.welcome-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fig-ink.welcome-pen {
+  stroke-width: 2.6px;
+}

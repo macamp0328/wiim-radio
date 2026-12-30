@@ -18,6 +18,7 @@ import Screensaver, { ScreensaverWatch } from '../features/screensaver';
 import Status from '../features/status';
 import Strip from '../features/strip';
 import Tuning from '../features/tuning';
+import Welcome from '../features/welcome';
 import Wide from '../features/wide';
 
 export const features = {
@@ -38,6 +39,7 @@ export const features = {
   saved: Saved,
   knobs: Knobs,
   figures: Figures,
+  welcome: Welcome,
 };
 
 /** Named exports a feature adds for a slot of the header. */
