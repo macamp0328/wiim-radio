@@ -1,8 +1,8 @@
 // Google's Cast script behind the small interface (#334), with a pretend window in Google's place.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SenderEvent } from './castMachine';
 import { CAST_CHANNEL, readPhoneMessage, readTvState } from './castMessages';
-import { CAST_SCRIPT, type CastWindow, createGoogleSender } from './castSender';
+import { CAST_SCRIPT, type CastWindow, createGoogleSender, HEED_MS } from './castSender';
 
 afterEach(() => {
   for (const script of document.querySelectorAll('script')) script.remove();
@@ -28,6 +28,7 @@ function setUp() {
   let changed: (event: { sessionState: string }) => void = () => {};
   let picked: (receiver: { friendlyName?: string } | null, action: string) => void = () => {};
   let session: ReturnType<typeof makeSession> | null = null;
+  let settle: (level: number) => void = () => {};
   /** The volumes the TV has still to answer for. */
   const answers: (() => void)[] = [];
   let answer: { yes: () => void; no: (why: string) => void } | undefined;
@@ -49,6 +50,10 @@ function setUp() {
       setVolume: (level: number) => {
         log.push(`volume ${level}`);
         return new Promise<void>((done) => {
+          settle = (at) => {
+            made.turned(at);
+            done();
+          };
           answers.push(() => {
             made.turned(level);
             done();
@@ -109,6 +114,8 @@ function setUp() {
     types: () => said.filter((e) => e.type !== 'volume').map((e) => `${e.type} ${e.attempt}`),
     volumes: () => said.flatMap((e) => (e.type === 'volume' ? [e.level] : [])),
     answers,
+    /** The TV answers with where it is now, whatever it was asked for. */
+    answered: (level: number) => settle(level),
     log,
     active,
     line,
@@ -339,11 +346,43 @@ describe('a session', () => {
     expect(g.log.some((l) => l.startsWith('volume'))).toBe(false);
   });
 
-  it('says nothing of a volume that a phone cannot change', async () => {
+  it('says so where a phone cannot change it', async () => {
     const g = await connected();
     g.session.control = 'fixed';
     g.session.turned(1);
-    expect(g.volumes().at(-1)).toBeNull();
+    expect(g.volumes().at(-1)).toBe('fixed');
+  });
+
+  it('is not for a phone where the TV says it can be turned and does not turn', async () => {
+    const g = await connected();
+    vi.useFakeTimers();
+    try {
+      /** The TV answers, and stays where it was. */
+      const ask = async (level: number, then: number) => {
+        g.sender.turn(level);
+        g.answers.length = 0;
+        g.answered(then);
+        await vi.advanceTimersByTimeAsync(HEED_MS);
+        return g.volumes().at(-1);
+      };
+      expect(await ask(0.45, 0.4)).toBe(0.4); // so little may be lost in its steps
+      expect(await ask(0.8, 0.8)).toBe(0.8); // this one turned
+      // Up and straight back down is where it was, and it did turn.
+      g.sender.turn(0.5);
+      g.answered(0.5);
+      await vi.advanceTimersByTimeAsync(HEED_MS / 2);
+      expect(await ask(0.8, 0.8)).toBe(0.8);
+      await vi.advanceTimersByTimeAsync(HEED_MS);
+      expect(g.volumes().at(-1)).toBe(0.8);
+      expect(await ask(0.3, 0.8)).toBe('fixed');
+      g.session.turned(0.8);
+      expect(g.volumes().at(-1)).toBe('fixed');
+      // It moves after all, so it can be turned.
+      g.session.turned(0.5);
+      expect(g.volumes().at(-1)).toBe(0.5);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('is turned one step at a time, and then to the last one asked for', async () => {

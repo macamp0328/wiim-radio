@@ -48,6 +48,8 @@ export const DOUBLE_TAP_MS = 500;
 
 // ---- the state ----
 
+export type TvVolume = number | 'fixed' | null;
+
 export type CastPhase = 'off' | 'opening' | 'connecting' | 'moving' | 'on' | 'reconnecting';
 
 /** Why it is off, or null when there is nothing to say. */
@@ -127,9 +129,9 @@ export interface CastState {
   tappedAt: number;
   /**
    * How loud the TV is, 0 to 1, by its own word: this page never chooses one. Null while it is not known, and
-   * where it cannot be changed from here (a TV whose own remote alone does that).
+   * `fixed` where it cannot be changed from here (its own remote or a stereo does that).
    */
-  volume: number | null;
+  volume: TvVolume;
 }
 
 export function castOff(client: string, more: Partial<CastState> = {}): CastState {
@@ -176,8 +178,8 @@ export type SenderEvent =
   | { type: 'connected'; attempt: number; tv: string | null; session: string }
   | { type: 'failed'; attempt: number }
   | { type: 'said'; attempt: number; state: TvState }
-  /** How loud the TV is now, whoever turned it. Null: that is not for a phone to change. */
-  | { type: 'volume'; attempt: number; level: number | null }
+  /** How loud the TV is now, whoever turned it. */
+  | { type: 'volume'; attempt: number; level: TvVolume }
   /** The line is gone, and the TV may well play on. */
   | { type: 'lost'; attempt: number }
   /** The session is over. */
@@ -566,7 +568,7 @@ export function castStep(s: CastState, event: CastEvent): CastStep {
     case 'stop':
       return want(s, null);
     case 'turn': {
-      if (!isRemote(s) || !s.linked || s.volume === null) return only(s);
+      if (!isRemote(s) || !s.linked || typeof s.volume !== 'number') return only(s);
       const level = Math.min(1, Math.max(0, event.level));
       return only({ ...s, volume: level }, { do: 'turn', level });
     }

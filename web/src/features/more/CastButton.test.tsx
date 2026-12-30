@@ -81,6 +81,13 @@ describe('how loud the TV is', () => {
     expect(screen.queryByRole('slider')).toBeNull();
   });
 
+  it('gives way to a line where only the TV’s own remote turns it', () => {
+    const { sender } = show({ phase: 'on', volume: 0.3 }, <CastRow />);
+    act(() => sender.emit({ type: 'volume', attempt: 1, level: 'fixed' }));
+    expect(screen.queryByRole('slider')).toBeNull();
+    expect(screen.getByText(/its own remote/)).toBeVisible();
+  });
+
   it('starts where the TV is, says nothing by itself, and sends what is asked', () => {
     const { sender } = show({ phase: 'on', volume: 0.4 }, <CastRow />);
     expect(fader()).toHaveValue('40');
