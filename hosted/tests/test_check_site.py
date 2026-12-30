@@ -96,6 +96,29 @@ class Site(unittest.TestCase):
             return found
         return get
 
+    def test_the_files_that_programs_look_for(self):
+        ours = Path(__file__).resolve().parents[2] / "web" / "hosted"
+        soon = time.strftime("%Y-%m-%dT00:00:00Z", time.gmtime(NOW + 300 * 86400))
+
+        def files(**changed):
+            answers = {f"/{name}": (ours / name).read_text(encoding="utf-8") for name in (
+                "robots.txt", "ads.txt", "app-ads.txt", ".well-known/gpc.json", ".well-known/tdmrep.json")}
+            answers["/privacy"] = (ours / "privacy.html").read_text(encoding="utf-8")
+            answers["/.well-known/security.txt"] = f"Expires: {soon}\n"
+            return {path: reply(body=text.encode()) for path, text in {**answers, **changed}.items()}
+
+        def wrong(answers):
+            self.lines.clear()
+            check_site.check_files(self.report, SITE, self.get(answers), lambda: NOW)
+            return self.bad()
+        self.assertEqual(wrong(files()), [])
+        self.assertEqual(len(wrong({})), 7)
+        cloudflares = "# As a condition of accessing this website, you agree to abide by the following content signals:"
+        self.assertIn("robots.txt", wrong(files(**{"/robots.txt": cloudflares}))[0])
+        self.assertIn("ads.txt", wrong(files(**{"/ads.txt": "google.com, pub-1, DIRECT\n"}))[0])
+        late = time.strftime("%Y-%m-%dT00:00:00Z", time.gmtime(NOW + 20 * 86400))
+        self.assertIn("days left", wrong(files(**{"/.well-known/security.txt": f"Expires: {late}\n"}))[0])
+
     def test_a_shut_lock_is_well_and_an_open_or_talkative_one_is_not(self):
         asleep = reply(401, {"asleep": [{"slot": 1}]})
         self.assertTrue(check_site.check_lock(self.report, SITE, self.get({"/api/now": asleep})))
@@ -158,7 +181,8 @@ class Site(unittest.TestCase):
             site = None if aws is None else {"outputs": {}, "parameters": aws}
             get = self.get(self.open_site(updated=time.time()))
             with mock.patch.object(check_site, "fetch", get), mock.patch.object(check_site, "on_aws", lambda: site), \
-                    mock.patch.object(check_site, "check_page"), mock.patch.object(check_site, "check_streams") as streams, \
+                    mock.patch.object(check_site, "check_page"), mock.patch.object(check_site, "check_files"), \
+                    mock.patch.object(check_site, "check_streams") as streams, \
                     mock.patch.object(check_site.sys, "stdin") as stdin, mock.patch("getpass.getpass", return_value="") as asked, \
                     contextlib.redirect_stdout(io.StringIO()) as said:
                 stdin.isatty.return_value = True

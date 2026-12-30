@@ -1,0 +1,3 @@
+# Nobody may sell advertising in On Air's name. There is none to sell, and there never was.
+# Whoever offers you some is lying. (The line below is how the standard says "nobody": IAB ads.txt 1.1, 3.2.1.)
+placeholder.example.com, placeholder, DIRECT, placeholder

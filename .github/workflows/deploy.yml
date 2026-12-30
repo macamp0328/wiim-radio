@@ -95,6 +95,8 @@ jobs:
         with:
           name: page
           path: hosted/build/page
+          # .well-known/ counts as hidden, and is left behind without a word otherwise. unpack_build refused anything else hidden.
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 3
 

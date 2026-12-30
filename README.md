@@ -298,7 +298,8 @@ immediately to stop the whole group, also while a station is still starting.
 This page, on the Mac, plays on the speakers in the house and nowhere else. To hear a station on
 your phone or computer, use the public site, **https://impressivelyadequate.com**: it plays each
 station's best stream directly in the browser with no re-encoding, with lock-screen controls
-(station, song, artwork, play and stop). The two leave each other alone.
+(station, song, artwork, play and stop). The two leave each other alone. It has no ads and no
+trackers, and sells nothing: https://impressivelyadequate.com/privacy says what it keeps.
 
 The browser tab, and an installed app's window, say what is playing: song, artist and station, or
 the show and station between songs, so you can tell without switching to it. With nothing playing

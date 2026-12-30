@@ -1,0 +1,57 @@
+# On Air: radio picked by people. No ads, no trackers, nothing sold.
+# If you make money by selling what people do, there is nothing for you here.
+#
+# This file is a request. A program that is refused by name has to look for its own name: some skip the rules for "*".
+
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /api/now
+Disallow: /api/
+
+# Ad tech: they read pages to put a price on them.
+User-agent: AdsBot-Google
+User-agent: AdsBot-Google-Mobile
+User-agent: Mediapartners-Google
+User-agent: AmazonAdBot
+User-agent: OAI-AdsBot
+User-agent: meta-externalads
+User-agent: adidxbot
+User-agent: CriteoBot
+User-agent: TTD-Content
+User-agent: proximic
+User-agent: ias_crawler
+User-agent: ias_wombles
+User-agent: peer39_crawler
+User-agent: GrapeshotCrawler
+Allow: /ads.txt
+Disallow: /
+
+# They collect other people's pages and sell what they find.
+User-agent: ZoominfoBot
+User-agent: Diffbot
+User-agent: omgili
+User-agent: omgilibot
+User-agent: webzio-extended
+User-agent: DataForSeoBot
+User-agent: SemrushBot
+User-agent: AhrefsBot
+User-agent: MJ12bot
+User-agent: DotBot
+User-agent: BLEXBot
+User-agent: ImagesiftBot
+Allow: /ads.txt
+Disallow: /
+
+# They collect pages to train AI models. (Search engines, and an assistant that a person sent, are welcome.)
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: meta-externalagent
+User-agent: Amazonbot
+User-agent: CCBot
+User-agent: Bytespider
+User-agent: cohere-training-data-crawler
+User-agent: AI2Bot
+Allow: /ads.txt
+Disallow: /

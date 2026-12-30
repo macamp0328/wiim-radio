@@ -209,12 +209,17 @@ describe('the More screen before the first answer', () => {
 describe('the More screen on the public site', () => {
   it('has a row for Status, and none for the streamers or saved songs', () => {
     showOn('hosted');
-    expect(hrefs()).toEqual(['#/screensaver', '#/map', '#/status']);
+    expect(hrefs()).toEqual(['#/screensaver', '#/map', '#/status', '/privacy']);
     expect(link(/^Status/)).toHaveTextContent('StatusHow each station is answering');
     expect(screen.queryByRole('region', { name: 'Streamers' })).toBeNull();
     expect(document.body.textContent).not.toMatch(
       /streamer|house|Mac\b|saved|YouTube|status page|comes later/i,
     );
+  });
+
+  it('opens the privacy page in a tab of its own, so the radio plays on', () => {
+    showOn('hosted');
+    expect(link(/^Privacy/)).toHaveAttribute('target', '_blank');
   });
 
   it('says what is behind the More key without promising saved songs', () => {

@@ -9,7 +9,7 @@
 #   data: (font)   the two fonts that are built into the style sheet
 /*
   Content-Security-Policy: default-src 'none'; script-src 'self' https://www.gstatic.com/cv/js/sender/v1/ https://www.gstatic.com/cast/sdk/libs/sender/1.0/ https://www.gstatic.com/eureka/clank/; style-src 'self'; font-src 'self' data:; img-src 'self' https: data:; media-src https: blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
-  Strict-Transport-Security: max-age=2592000
+  Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
@@ -24,6 +24,9 @@
 /
   Cache-Control: no-cache, no-transform
 /index.html
+  Cache-Control: no-cache, no-transform
+# The same for the privacy page, which has no script at all.
+/privacy
   Cache-Control: no-cache, no-transform
 # Which commit is live (hosted/package.py). A deploy is waited for by reading it.
 /build.json

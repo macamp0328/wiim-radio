@@ -3,10 +3,20 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { hostedFiles, siteAddress } from './vite.hosted';
+import { hostedFiles, siteAddress, withDate } from './vite.hosted';
 
 const out = mkdtempSync(join(tmpdir(), 'onair-hosted-'));
-const HOSTED = ['404.html', '_headers', '_routes.json'];
+const HOSTED = [
+  '.well-known',
+  '404.html',
+  '_headers',
+  '_routes.json',
+  'ads.txt',
+  'app-ads.txt',
+  'privacy.css',
+  'privacy.html',
+  'robots.txt',
+];
 
 async function built(name: string, env: Record<string, string>): Promise<string[]> {
   const outDir = join(out, name);
@@ -102,6 +112,71 @@ describe("Cloudflare's files", () => {
   it('send only /api to the proxy, so the page itself never counts against the daily limit', () => {
     const routes = JSON.parse(readFileSync(join(out, 'hosted', '_routes.json'), 'utf8'));
     expect(routes.include).toEqual(['/api/*']);
+  });
+});
+
+describe('the files that programs look for', () => {
+  const read = (file: string) => readFileSync(join(out, 'hosted', file), 'utf8');
+
+  it('refuse ad tech, data brokers and AI training by name, and welcome everyone else', () => {
+    const groups = read('robots.txt')
+      .replaceAll(/^#.*\n/gm, '')
+      .trim()
+      .split(/\n\n+/)
+      .map((group) => ({
+        agents: [...group.matchAll(/^User-agent: (.+)$/gm)].map((found) => found[1]),
+        rules: group.split('\n').filter((line) => /^(Dis)?[Aa]llow:/.test(line)),
+      }));
+    const [everyone, ...refused] = groups;
+    expect(everyone?.agents).toEqual(['*']);
+    // The page asks /api/now for its stations, so a search engine that draws the page needs it.
+    expect(everyone?.rules).toEqual(['Allow: /api/now', 'Disallow: /api/']);
+    for (const group of refused) expect(group.rules).toEqual(['Allow: /ads.txt', 'Disallow: /']);
+    const names = refused.flatMap((group) => group.agents);
+    // These three do not heed "*", so only their names keep them out.
+    expect(names).toEqual(
+      expect.arrayContaining(['AdsBot-Google', 'AdsBot-Google-Mobile', 'Mediapartners-Google']),
+    );
+    expect(names).toEqual(expect.arrayContaining(['GPTBot', 'ClaudeBot', 'Google-Extended']));
+    // Miles, 30 Dec 2026: search, and an assistant that a person sent, may come.
+    for (const welcome of ['Googlebot', 'OAI-SearchBot', 'ChatGPT-User', 'Claude-User'])
+      expect(names).not.toContain(welcome);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('say in their own formats that nothing is sold here', () => {
+    for (const file of ['ads.txt', 'app-ads.txt'])
+      expect(
+        read(file)
+          .split('\n')
+          .filter((line) => line && !line.startsWith('#')),
+      ).toEqual(['placeholder.example.com, placeholder, DIRECT, placeholder']);
+    expect(JSON.parse(read('.well-known/gpc.json')).gpc).toBe(true);
+    expect(JSON.parse(read('.well-known/tdmrep.json'))).toEqual([
+      { location: '/', 'tdm-reservation': 1 },
+    ]);
+  });
+
+  it('give security.txt an end within the year, which moves once a month', () => {
+    const text = read('.well-known/security.txt');
+    expect(text).toMatch(/^Expires: \d{4}-\d\d-01T00:00:00Z$/m);
+    expect(text).toContain(`Canonical: ${siteAddress()}/.well-known/security.txt`);
+    expect(text).not.toMatch(/BUILD_|SITE_|mailto:/);
+    const ends = (day: string) => withDate('BUILD_PLUS_11_MONTHS', '', new Date(day));
+    expect(ends('2026-12-30T12:00:00Z')).toBe('2027-11-01T00:00:00Z');
+    expect(ends('2026-12-01T00:00:00Z')).toBe('2027-11-01T00:00:00Z');
+    expect(ends('2027-01-31T23:59:00Z')).toBe('2027-12-01T00:00:00Z');
+  });
+
+  it('leave the privacy page with nothing from anywhere else, and no script', () => {
+    const html = read('privacy.html');
+    expect(html).not.toMatch(/<script|<img|<iframe|style=/);
+    expect([...html.matchAll(/<link [^>]*href="([^"]+)"/g)].map((found) => found[1])).toEqual([
+      '/favicon.svg',
+      '/privacy.css',
+    ]);
+    // Cloudflare writes a script into a page that does not say this (#374).
+    expect(under('/privacy')['Cache-Control']).toContain('no-transform');
   });
 });
 
