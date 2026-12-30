@@ -468,12 +468,34 @@ class YouTubeClientTests(unittest.TestCase):
         self.assertEqual(client.sync_pending(self.store)["synced"], 1)
         self.assertNotIn("videos", self._asked(opener))
 
+    def test_a_video_found_gone_stays_due_until_it_is_replaced(self):
+        self._connected_config()
+
+        def gone_and_no_search(req, timeout):
+            if "/search?" in req.full_url:
+                return json_resp({"error": {"errors": [{"reason": "quotaExceeded"}]}}, status=403)
+            return json_resp({"items": []})
+
+        client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=gone_and_no_search)
+        for first in ("saved_entries", "sync_pending"):
+            self.store = type(self.store)(self.cache_path.with_name(f"saved-{first}.jsonl"))
+            self._kept_on_file("gone", age=31 * 86400)
+            client.cache = youtube.FileVideoCache(self.cache_path)
+            self._saved_before("Puppet", "gone", days=5, status="pending")
+            getattr(client, first)(self.store)
+            (listed,) = client.saved_entries(self.store)
+            self.assertEqual((listed["video_id"], listed["link_hidden"]), ("", True), first)
+            client.sync_pending(self.store)         # and does not add the dead id
+            self.assertEqual(self.store.find("Puppet", "SAULT")["playlist_status"], "error", first)
+        self.assertNotIn("link_hidden", self.store.find("Puppet", "SAULT"))      # said, never stored
+
     def test_an_old_saved_link_is_left_out_when_youtube_cannot_be_asked(self):
         self._write_config({})
         self._saved_before("One", "v1")
         client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=self._videos())
         (entry,) = client.saved_entries(self.store)
         self.assertEqual((entry["video_id"], entry["url"], entry["music_url"]), ("", "", ""))
+        self.assertTrue(entry["link_hidden"])
         self.assertEqual(self.store.find("One", "SAULT")["video_id"], "v1")     # still on file
 
     def test_sync_asks_about_an_old_id_before_adding_it(self):

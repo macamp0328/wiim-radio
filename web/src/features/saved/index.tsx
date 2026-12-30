@@ -7,7 +7,7 @@ import { COPIED_MS } from '../bottom-keys/ShareButton';
 import './saved.css';
 import { sentence } from '../../theme/sentence';
 import { SongRow } from './SongRow';
-import { badgeFor, songLink, syncWords, waitingWords } from './words';
+import { syncWords, waitingWords } from './words';
 
 type Sync = { busy: true } | { busy: false; result: SyncResult | null } | null;
 
@@ -21,7 +21,7 @@ function YouTubePanel({
   youtube: YouTubeStatus;
   waiting: number;
   saved: number;
-  /** A song in the playlist came with no link: it is too old and YouTube could not be asked. */
+  /** A song came with its link left out: it is too old and YouTube could not be asked. */
   hidden: boolean;
 }) {
   const { actions, inHouse } = useOnAir();
@@ -169,7 +169,7 @@ export default function Saved() {
   const status = data.youtube ?? youtube;
   const connected = Boolean(status?.connected && !status.auth_expired);
   const now = new Date(serverNow() * 1000);
-  const hidden = items.some((item) => badgeFor(item).kind === 'ok' && !songLink(item));
+  const hidden = items.some((item) => item.link_hidden);
 
   return (
     <div className="saved">
