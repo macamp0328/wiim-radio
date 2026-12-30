@@ -47,8 +47,9 @@ they say, so open them by hand:
 | WWOZ, <https://www.wwoz.org> | Refuses the tool (403 on its about page) |
 | WFMT, <https://www.wfmt.com> | Refused (403) |
 
-**Opened by hand by Miles on 30 Dec 2026, and they looked right** (#173): the giving pages of WFMU, WWOZ, WFMT, WYEP, WMSE, WXPN and
-The Drop, all of which refused the tool or did not show it enough, and WKCR's front page. The story of WKCR has no giving link yet:
+**Opened by hand by Miles on 30 Dec 2026, and they looked right** (#173): the giving pages of WFMU, WWOZ, WFMT, WYEP, WMSE and WXPN,
+which refused the tool or did not show it enough, that of The Drop, which the tool read but which does not name the station, and
+WKCR's front page. The story of WKCR has no giving link yet:
 the address of its giving page is still to be found. WXYC and Dave FM have none, as none was found.
 
 KXLU's <https://kxlu.com/donate/> is its own page, a shop in which the gift is one item ("Monetary
