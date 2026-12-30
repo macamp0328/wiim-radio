@@ -63,7 +63,10 @@ export default function Player({ covered = false }: PlayerProps) {
   useSayGone(gone, covered, actions.toast);
   // Put away with Escape. The next failure, and the next try somebody asks for, has its paper again.
   const [away, setAway] = useState(false);
-  if (away && (!gone || gone.asked)) setAway(false);
+  const asked = gone?.asked ? gone.station.slot : null; // it stays so for all the tries of that run
+  const [wasAsked, setWasAsked] = useState(asked);
+  if (asked !== wasAsked) setWasAsked(asked);
+  if (away && (!gone || (asked !== null && asked !== wasAsked))) setAway(false);
   const { shown, leaving } = usePresence(away ? null : gone, SINK_MS);
   return shown ? (
     <SignalGone

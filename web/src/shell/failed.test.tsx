@@ -114,6 +114,29 @@ describe('the paper that says a station is gone', () => {
     expect(paper()).toBeNull();
   });
 
+  it('is put away during a run of tries that somebody asked for, until they ask again', async () => {
+    const page = open('#/');
+    await page.play();
+    await page.drop();
+    for (const ms of RETRY_MS.slice(1)) {
+      await page.wait(ms);
+      await page.hear('error');
+    }
+    await act(async () => again()?.click());
+    await page.hear('error');
+    expect(page.store.getSnapshot().phone.status).toBe('loading');
+    await pressEscape();
+    expect(paper()).toBeNull();
+    for (const ms of RETRY_MS) {
+      await page.wait(ms);
+      await page.hear('error');
+    }
+    expect(page.store.getSnapshot().phone.status).toBe('error');
+    expect(paper()).toBeNull();
+    await act(() => page.store.getSnapshot().actions.resumePhone());
+    expect(paper()).not.toBeNull();
+  });
+
   it('leaves Escape to a screen beside the deck, unless the keyboard is on the paper', async () => {
     stubMedia({ [WIDE_QUERY]: true });
     await fail('#/map');
