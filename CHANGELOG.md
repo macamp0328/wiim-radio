@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v239 (30 Dec 2026): KALX's songs come from KALX
+
+- Changed: KALX's songs are now read from the station's own site instead of Spinitron, which kept refusing the public site and left the key blank (part of #539).
+- Changed: KALX gives no start time there, so its key has no progress bar, and a song leaves it 5 minutes after it was first heard.
+
 ## v238 (30 Dec 2026): Loud stations now play softer
 
 - Changed: on the public site "Even out loud stations" is now on to begin with, so loud stations play softer and changing station jumps less. To hear them as they are sent, turn it off in More; a device where you had already turned it off stays off (#247).
