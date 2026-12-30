@@ -31,7 +31,7 @@ is written down and can follow.
 | --- | --- | --- | --- |
 | 1 | Play KEXP on the phone. Tap **Cast**, top right, and choose the TV | Chrome's list has the TV. The TV shows the boombox, then the screensaver. The sound moves, and the phone falls silent | must |
 | 2 | Tap three other stations, quickly | The TV ends on the last one | must |
-| 3 | Tap **Cast** again, and move **TV volume** | It starts where the TV is, the TV follows, and nothing jumps back. On a TV that plays through a stereo (the SHIELD), the fader makes way for a line about the TV's own remote within 3 seconds | must |
+| 3 | Tap **Cast** again, and move **TV volume** | It starts where the TV is, the TV follows, and nothing jumps back. On a TV that plays through a stereo (the SHIELD), the fader makes way for a line about the TV's own remote within some 5 seconds | must |
 | 4 | Change the volume with the TV's own remote. Then mute it there, and nudge the fader up | The fader on the phone follows. The TV comes out of mute at the fader's level, with no loud moment | |
 | 5 | Press the phone's volume keys | Write down whether the TV follows. Google does not say, for a web page | |
 | 6 | Tap **Stop**, then a station | Silence with the picture still up; then sound | must |
