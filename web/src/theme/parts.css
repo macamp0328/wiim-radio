@@ -422,7 +422,7 @@
     gap: 5px;
     padding-inline: 5px;
     font-size: var(--size-key);
-    line-height: 1.05;
+    line-height: 1;
   }
 }
 
