@@ -11,6 +11,14 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v232 (30 Dec 2026): WMSE's card keeps up with its stream
+
+- Fixed: while Spinitron was turning the public site away, WMSE's card went "stale" (and after five minutes
+  "Feed unavailable") whenever the DJ talked, though WMSE's own stream was fine. The card now keeps the song
+  for its own time and then shows the programme (#273).
+- Changed: the public site reads WMSE's stream twice a minute instead of once, so a new song reaches the card
+  sooner. Spinitron is asked no more often than before.
+
 ## v231 (30 Dec 2026): YouTube matches are checked again after 30 days
 
 - Changed: a song's YouTube link older than 30 days is checked with YouTube before it is shared, saved or shown in the saved list, as YouTube's rules ask. It costs no search. A video that has gone is looked for again, and a saved song waits to be added with the new one (#529).
