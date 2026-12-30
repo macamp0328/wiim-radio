@@ -67,7 +67,8 @@ not a popup: the value (18 keys showing songs) is on the same screen and works.
    [`decisions.md`](../../decisions.md) section 17, and `npm run check:entry` measures it).
 4. **One thing on screen at a time.** No toast, figure question or install nudge on top of it.
 5. **One close control, labelled, 40 px or more,** plus Escape. No "Next", no dots, no timer.
-6. **Only two links,** quieter than the keys: the stations and what changed.
+6. **Only two links,** quieter than the keys: the stations and what changed. (Counting may need a
+   third, small one: section 5.)
 7. **The most reduced concept is the empty state.** Today the card under the keys says "Nothing
    playing". On a first visit it can carry the whole welcome, with nothing to close.
 
@@ -244,6 +245,10 @@ This is my reading of the texts, not legal advice. The site is open to the UK an
   ask, a welcome that drives people off would lose them from the bottom of its own fraction and look
   better for it. So it rides the first ask, made as the page loads, and `press` gets an ask of its own
   at once.
+- **So `shown` goes before anyone can reach the "count me" switch in More.** The UK text wants people
+  told and able to object. For the design session: a few words on the card ("we count, namelessly")
+  with a privacy link where it can be turned off. Waiting for a first touch instead would bring back
+  the bias above.
 - **The three minutes use the server's clock, as now.** During the first visit the listening word
   grows from `<slot>.<id>` to `<slot>.<id>.b`, and where `listeners.py` tallies the 3 minute mark it
   tallies the letter's too. Once a play has run 3 minutes, no later play carries it. The pattern in
@@ -381,7 +386,8 @@ so a screen will not rank by itself.
 ## Ten things for the design and copy sessions
 
 1. **Say what it is, not how to use it.** The keys explain themselves.
-2. **40 words at most,** headline 8, and the first line says "live radio, press one".
+2. **40 words at most,** headline 8, and the first line says "live radio, press one". If the welcomes
+   are counted, a few of the words and a small privacy link say so.
 3. **A card or the empty state, never a curtain.** The deck stays lit and works; nothing on it moves.
 4. **Pressing a station is the main way out.** One labelled close beside it, and no steps.
 5. **Spite at the machine, never at the listener or a station,** no company named, one jab a screen.
