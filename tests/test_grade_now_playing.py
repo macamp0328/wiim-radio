@@ -285,6 +285,17 @@ class Grading(unittest.TestCase):
         self.assertEqual([cards.at(at)["title"] for at in (94, 95, 110, 125)], ["Zero", "One", "One", "One"])
         self.assertEqual([r["title"] for r in cards.rows], ["Zero", "Zero", "One", "One"])
 
+    def test_a_length_changes_no_score_and_an_old_recording_without_one_is_read(self):
+        old = [card(-500, "Zero", "Zed"), {**card(80, "One", "Ann"), "live_at": 95, "starts_behind": 10,
+                                           "before": {"title": "Zero", "artist": "Zed"}}]
+        # the length often comes a look later than the song: one answer more, about the same song
+        new = [{**old[0], "duration": 600}, {**old[1], "duration": None}, {**old[1], "at": 90, "duration": 200}]
+        streams = [{"from": 0, "to": 300, "titles": [title(0, "Zero - Zed"), {**title(105, "One - Ann"), "came": 97}]}]
+        kutx = named("KUTX")
+        self.assertEqual(g.grade_stream(kutx, streams, g.Cards(old)), g.grade_stream(kutx, streams, g.Cards(new)))
+        # and the song before is not given the length of the one that follows it
+        self.assertIsNone(g.Cards(new).at(100).get("duration"))
+
     def test_a_stopped_run_keeps_what_it_heard(self):
         kutx = named("KUTX")
         events = [{"type": "poll", "site": "public", "at": 0}, {"type": "poll", "site": "public", "at": 100},
@@ -323,6 +334,16 @@ class Manners(unittest.TestCase):
                lambda: now[0], sleep)
         self.assertEqual([e["type"] for e in said], ["card", "poll", "poll", "poll"])
         json.dumps(said)
+
+    def test_a_length_is_written_down_also_when_it_is_found_later(self):
+        said, now, lengths = [], [0.0], iter([None, 200, 200])
+
+        def sleep(seconds):
+            now[0] += seconds
+
+        g.poll(30, said.append, {"public": "x"},
+               lambda _: {"stations": [{"name": "A", "title": "T", "duration": next(lengths)}]}, lambda: now[0], sleep)
+        self.assertEqual([e["duration"] for e in said if e["type"] == "card"], [None, 200])
 
     def test_an_answer_cut_off_does_not_stop_the_asking(self):
         said, now = [], [0.0]
