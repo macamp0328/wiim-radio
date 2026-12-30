@@ -441,6 +441,16 @@ class KalxTests(unittest.TestCase):
                      self.PIECE.split('<div class="title">')[0]):
             self.assertEqual(np.parse_kalx(page), {}, page)
 
+    def test_a_page_that_is_not_the_piece_at_all_is_a_failed_feed(self):
+        st = Station(1, "X", "City", "tag", "q", "https://example.org/x", "kalx")
+        with mock.patch.object(np.guest, "_asked", {}), mock.patch.object(np.guest, "_refused", {}):
+            for page in ("", "<html>Checking your browser</html>"):
+                with mock.patch.object(np, "http_get", return_value=page), self.assertRaises(ValueError):
+                    np.fetch_kalx(st)
+            no_song = self.PIECE.split('<div class="title">')[0]     # the piece still, with nothing to name
+            with mock.patch.object(np, "http_get", return_value=no_song):
+                self.assertEqual(np.fetch_kalx(st), {})
+
     def test_it_is_asked_at_the_stations_own_site(self):
         st = Station(1, "X", "City", "tag", "q", "https://example.org/x", "kalx")
         with mock.patch.object(np, "http_get", return_value=self.PIECE) as got, \

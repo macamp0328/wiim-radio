@@ -685,7 +685,10 @@ def parse_kalx(page: str) -> Info:
 
 def fetch_kalx(st: Station) -> Info:
     with guest.visit(KALX_SITE):
-        return parse_kalx(http_get(KALX_NOW, timeout=10))
+        page = http_get(KALX_NOW, timeout=10)
+    if 'class="on-the-air"' not in page and 'class="title"' not in page:
+        raise ValueError("KALX's site sent something other than its song")    # a challenge page, say: a failed feed
+    return parse_kalx(page)
 
 
 def _named(value) -> str:
