@@ -285,7 +285,8 @@ figures (v210) and the quieter screensaver (v222).
 > **30 December 2026**\
 > **Loud stations play softer**\
 > Some stations shout. Now they come in nearer the level of the rest, so changing station is less of a jump.
-> Want the shouting back? Turn off "Even out loud stations" in More. (An iPhone does not let us do this.)
+> (Not on an iPhone: it does not let a page set the volume.) Want the shouting back? Turn off "Even out loud
+> stations" in More.
 >
 > **30 December 2026**\
 > **Open to every country**\
