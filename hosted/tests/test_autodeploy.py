@@ -709,6 +709,10 @@ class Files(unittest.TestCase):
         self.assertNotIn("secrets.", install)
         self.assertIn("secrets.CLOUDFLARE_API_TOKEN", rest)
 
+    def test_the_built_page_goes_from_job_to_job_with_its_well_known_folder(self):
+        step = WORKFLOW.split("path: hosted/build/page\n", 1)[1].split("- uses:", 1)[0].split("\n\n", 1)[0]
+        self.assertIn("include-hidden-files: true", step)       # upload-artifact leaves hidden folders out by default
+
     def test_the_names_said_twice_are_the_same(self):
         folder = ROOT / "hosted" / "wrangler"
         version = deploy.WRANGLER.split("@")[1]
