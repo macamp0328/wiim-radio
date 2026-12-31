@@ -87,7 +87,7 @@ The front is a deck, like a portable radio:
 - **More**, at the top, is the back of the radio: **Round the back**, **Screensaver**, **Signal map**, the streamers,
   **Open the status page**, **Saved songs**, **Bigger keys and text**, **Button sounds** and
   **Little figures**. The public site also has **Even out loud stations** and **What is this?**, which brings the welcome letter back.
-- **Road trip** (no key leads to it yet: add `#/road` to the page's address): the lower 48 with their true roads, and
+- **Road trip** (its key is on the signal map, by Screensaver): the lower 48 with their true roads, and
   you on a bike. Touch the country and you dive in there; lean your finger and the bike goes that way; let go and you come back up.
   Stations rise as you near them, and the key at the foot tunes the one you hear. Riding never changes what is on. On a
   computer the arrow keys ride, **Enter** tunes and **Escape** comes back up.

@@ -216,7 +216,20 @@ async function journey(live, chrome) {
   await wait(1300);
   await p.key('keyDown', 'Escape');
   await wait(400);
-  ok((await p.tab.evaluate('location.hash')) !== '#/road', 'and then leaves');
+  ok((await p.tab.evaluate('location.hash')) === '#/map', 'and then leaves, to the map');
+
+  // The way in, and the back key: once more round, by the keys on the page.
+  const hash = async (is) => {
+    for (let i = 0; i < 60 && (await p.tab.evaluate('location.hash')) !== is; i++) await wait(50);
+    return (await p.tab.evaluate('location.hash')) === is;
+  };
+  await wait(700);
+  await p.shot('7-the-way-in');
+  await p.tab.evaluate(`document.querySelector('.map-keys a[href="#/road"]').click()`);
+  ok(await hash('#/road'), "the map's key opens it");
+  await wait(700);
+  await p.tab.evaluate(`document.querySelector('.shell a.screen-back').click()`);
+  ok(await hash('#/map'), 'and its back key leads to the map');
   ok(p.tab.errors.length === 0, `no errors on the page ${p.tab.errors.join('; ')}`);
 }
 

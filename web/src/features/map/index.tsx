@@ -9,12 +9,13 @@ import { KeyLink, Last10Icon, Panel, stationMark, stationStyle } from '../../the
 // The strip under the map is the deck's own (#71), used as it is.
 import { showsListeners } from '../keys/what';
 import { goneFrom, goneLine } from '../player/gone';
+import { RiderIcon } from '../road/RiderIcon';
 import { FaceIcon } from '../screensaver/FaceIcon';
 // The faces are the screensaver's own, hats and all: one added there is on the map too (#365).
 import { StationFace } from '../screensaver/faces/StationFace';
 import Strip from '../strip';
 import { useTunedOnAir } from '../tuning';
-import { type Atlas, type Home, KEY_ROOM, layAtlas, type Site } from './atlas';
+import { type Atlas, BESIDE, type Home, keyRoom, layAtlas, type Site } from './atlas';
 import './map.css';
 import { dress, numberWide } from './dressing';
 import type { Point } from './geo';
@@ -87,6 +88,7 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
   const [stage, box] = useBox();
   const wide = useLayoutWidth(box?.width ?? null);
   const { pins, you, land, height } = pictureFor(box ? places : NOBODY, wide);
+  const keys = keyRoom(wide);
 
   const placed = stations.flatMap((st) => {
     const spot = pins.get(String(st.slot));
@@ -109,8 +111,8 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
     [
       {
         left: 0,
-        top: height * px - KEY_ROOM.height,
-        right: KEY_ROOM.width,
+        top: height * px - keys.height,
+        right: keys.width,
         bottom: height * px,
       },
     ],
@@ -291,10 +293,16 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
               );
             })}
 
-            <KeyLink className="map-saver" depth="low" flush href="#/screensaver">
-              <FaceIcon />
-              Screensaver
-            </KeyLink>
+            <div className="map-keys" data-beside={wide >= BESIDE || undefined}>
+              <KeyLink depth="low" flush href="#/screensaver">
+                <FaceIcon />
+                <span className="map-saver-word">Screensaver</span>
+              </KeyLink>
+              <KeyLink depth="low" flush href="#/road">
+                <RiderIcon />
+                <span className="map-road-word">Road trip</span>
+              </KeyLink>
+            </div>
           </div>
         </div>
       </Panel>

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sampleSet } from '../../api';
 import { stationMark } from '../../theme';
-import { type Atlas, KEY_ROOM, layAtlas, type Site } from './atlas';
+import { type Atlas, keyRoom, layAtlas, type Site } from './atlas';
 import type { Box } from './counts';
 import { type Chip, dress, eyesBox, numberWide, tagBox } from './dressing';
 import { wideFor } from './measure';
@@ -40,6 +40,7 @@ function mapFor(wide: number): Atlas {
 function covered(wide: number, onAir: string, count: number | null): string[] {
   const { pins, height } = mapFor(wideFor(wide));
   const px = wide / wideFor(wide);
+  const keys = keyRoom(wideFor(wide));
   // In the stations' own order, as the page hands them over: `dress` places one after another.
   const chips: (Chip & { name: string })[] = LINEUP.flatMap(({ id, name }) => {
     const chip = pins.get(id)?.chip;
@@ -48,7 +49,7 @@ function covered(wide: number, onAir: string, count: number | null): string[] {
     return [{ id, name, ...at, big: id === onAir, mark: stationMark(name), count }];
   });
   const dressed = dress(chips, { left: -3, top: -3, right: wide + 3, bottom: height * px + 3 }, [
-    { left: 0, top: height * px - KEY_ROOM.height, right: KEY_ROOM.width, bottom: height * px },
+    { left: 0, top: height * px - keys.height, right: keys.width, bottom: height * px },
   ]);
   const words = chips.flatMap((c) => {
     const d = dressed.get(c.id);
@@ -60,8 +61,13 @@ function covered(wide: number, onAir: string, count: number | null): string[] {
     return [tag, { of: c.name, what: 'number', box }];
   });
   const bad: string[] = [];
-  // The Screensaver key lies over everything in its corner.
-  const key = { left: 3, top: height * px - 55, right: KEY_ROOM.width, bottom: height * px - 9 };
+  // The keys lie over everything in their corner.
+  const key = {
+    left: 3,
+    top: height * px - keys.height,
+    right: keys.width,
+    bottom: height * px - 9,
+  };
   for (const a of words) if (clash(a.box, key)) bad.push(`${a.of}'s ${a.what} under the key`);
   words.forEach((a, i) => {
     for (const b of words.slice(i + 1)) {

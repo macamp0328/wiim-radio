@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sampleSet } from '../../api';
-import { type Home, hides, KEY_ROOM, layAtlas, naturalHeight, type Site } from './atlas';
+import { type Home, hides, keyRoom, layAtlas, naturalHeight, type Site } from './atlas';
 
 const SITES: Site[] = sampleSet('padded').now.stations.flatMap((s) =>
   s.look ? [{ id: String(s.slot), lat: s.look.lat as number, lon: s.look.lon as number }] : [],
@@ -53,8 +53,9 @@ describe('the atlas pins (#434)', () => {
         if (!you) throw new Error('no island');
         // The island, and the longest name under it (you.css).
         const isle = { left: you.x - 50, right: you.x + 50, top: you.y - 9, bottom: you.y + 28 };
-        const key = { left: 0, right: KEY_ROOM.width, top: height - KEY_ROOM.height };
-        const corner = { left: wide - 104, right: wide - 52, top: height - 56 }; // CORNER
+        const keys = keyRoom(wide);
+        const key = { left: 0, right: keys.width, top: height - keys.height };
+        const corner = { left: wide - 104, right: wide - 52, top: height - keys.below - 56 }; // CORNER
         for (const [what, box] of Object.entries({ key, corner })) {
           const over = isle.left < box.right && isle.right > box.left && isle.bottom > box.top;
           expect(over, `${what}, ${wide} px`).toBe(false);

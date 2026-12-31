@@ -90,6 +90,11 @@ describe('the signal map, playing', () => {
     expect(screen.getByRole('region', { name: 'Now playing' })).toBeInTheDocument();
   });
 
+  it('has the way into the road trip beside it', () => {
+    show();
+    expect(screen.getByRole('link', { name: 'Road trip' })).toHaveAttribute('href', '#/road');
+  });
+
   it('tunes from a chip', async () => {
     const { server } = show();
     await act(async () => {

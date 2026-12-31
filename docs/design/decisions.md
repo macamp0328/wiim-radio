@@ -773,7 +773,10 @@ The same page, where there is no house.
   whoever cannot drag (`inspiration.md`, lesson 8). A tap on a face close up rides there and never tunes. There is no strip: the
   dark line on the card has what the station in reach plays, and the one that is on has a ring on the map and its key held down.
   Close up only, a wide window sees further than a phone, and there the card stands in the corner.
-- **Still open:** where one gets into it (three ways are drawn, nothing leads there yet), whether it is smooth on his phone, and
+- **The way in: B, a "Road trip" key beside Screensaver on the signal map**, with the rider on it (Miles, 31 Dec 2026, of three that were
+  drawn; the builder's pick was a bike with no word on it). Where the map is too narrow for both, it stands under Screensaver and
+  the map grows by its height, so no face moves for it. Its back key says "Back to the map", as each screen's leads to where its key is.
+- **Still open:** whether it is smooth on his phone, and
   whether it comes back up too soon after he lets go. It goes live only when he has ridden it and says yes.
 
 ## 24. The welcome letter (#562, #571)

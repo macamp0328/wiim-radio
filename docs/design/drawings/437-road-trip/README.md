@@ -6,8 +6,8 @@
 
 > **Where it stands:** **A, dive and rise, with the finger leading the car, is picked** (Miles, 30 Dec 2026, after driving the rough
 > version), and he gave the go to build it on 31 Dec 2026: "yes, build away. I told you what I liked". It is in `web/src/features/road/`, at
-> `#/road`. The other ways stay as drawings that were not picked. Still open: the way in (just below), whether it is smooth on his phone,
-> and whether it comes back up too soon. His words are in
+> `#/road`. The other ways stay as drawings that were not picked. The way in is **B, a key on the signal map** (Miles, 31 Dec 2026; just below).
+> Still open: whether it is smooth on his phone, and whether it comes back up too soon. His words are in
 > [`decisions.md`](../../decisions.md), section 23. Issue [#437](https://github.com/macamp0328/wiim-radio/issues/437), and where the map data comes from is in
 > [`docs/road-trip-research.md`](../../../road-trip-research.md).
 
@@ -19,7 +19,9 @@ lines and towns are where they really are. The faces are the page's own.
 
 ## The way in
 
-Nothing leads to the real one yet but its address. Three ways, drawn on the real page at 427 px:
+**B is picked** (Miles, 31 Dec 2026): a "Road trip" key beside Screensaver on the signal map, with the rider on it. It is built. Where the
+map is narrower than on his phone (a window under about 405 px, a phone on its side) it stands under Screensaver, because beside it it would
+lie on WUNC and its line. The three that were drawn, on the real page at 427 px:
 
 <img src="img/way-in-a-427.webp" width="260" alt="The signal map with a small rider on a bike standing on it below the Gulf coast, with no word on it."> <img src="img/way-in-b-427.webp" width="260" alt="The signal map with two keys at its foot: Screensaver and Road trip."> <img src="img/way-in-c-427.webp" width="260" alt="More, with a row Road trip, Ride from station to station, under Signal map.">
 
@@ -27,9 +29,9 @@ Nothing leads to the real one yet but its address. Three ways, drawn on the real
 - **B. A key beside Screensaver on the map.** Everybody who opens the map sees what it is. On a small phone the map has little room for it.
 - **C. A row in More, under Signal map.** The plainest, and the farthest from the map it belongs to. More grows by a row.
 
-**My pick is A.** The map is already the country, and a rider on it looks like what it does (`inspiration.md`, lessons 1 and 3: it looks
-like what it does, and a part of it shows). It leaves the map as it is, and On Air wants people to explore. It would say "Road trip" to a
-screen reader and on a mouse held over it. If too few find it, B can come later.
+**What was proposed was A**, and Miles chose the one everybody sees. The case for A: the map is already the country, and a rider on it looks like what it does (`inspiration.md`, lessons 1 and 3: it looks
+like what it does, and a part of it shows). It leaves the map as it is, and On Air wants people to explore. It would have said "Road trip" to a
+screen reader and on a mouse held over it.
 
 ## The same in every way
 
