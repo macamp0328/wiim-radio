@@ -19,6 +19,7 @@ import Stations from '../features/stations';
 import Status from '../features/status';
 import Strip from '../features/strip';
 import Tuning from '../features/tuning';
+import Welcome from '../features/welcome';
 import Wide from '../features/wide';
 
 export const features = {
@@ -40,6 +41,7 @@ export const features = {
   knobs: Knobs,
   stations: Stations,
   figures: Figures,
+  welcome: Welcome,
 };
 
 /** Named exports a feature adds for a slot of the header. */

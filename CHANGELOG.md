@@ -11,6 +11,18 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v254 (31 Dec 2026): A letter for first-time visitors
+
+- New: the first time you open the public site, a handwritten letter comes up out of the strip and says what this is. A small stick creature disagrees with one line, crosses it out and writes a better one in red. Every station key beside it plays meanwhile. Press "Fair enough" or pull it down and it is gone for good (#571).
+- New: "What is this?" in More, on the public site, brings the letter back.
+- Changed: what a search engine or a shared link says about the site is now the letter's own plain sentence.
+
+## v253 (31 Dec 2026): The last stations are in reach under "Not reaching you", and a page zoomed far in can be read
+
+- Fixed: while the "Not reaching you" paper is up, the last stations can be scrolled clear of it. Nothing moves when it goes. Escape on a keyboard puts it away.
+- Fixed: with a keyboard, Play on the now-playing strip and both Try again keys no longer lose your place when they go.
+- Fixed: at a browser zoom of 150% and more on a phone, station names were cut to a letter or two. The stations now stand two to a row, then one, and the words on the bottom keys, the back key and "Nothing playing" fit.
+
 ## v252 (31 Dec 2026): The page is lighter on the phone, and the first tap answers at once
 
 - Changed: the ON AIR light glows as before, with far less work for the phone while a station plays. That should be kinder to the battery.

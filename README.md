@@ -86,7 +86,7 @@ The front is a deck, like a portable radio:
   the map, the stations, the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.
 - **More**, at the top, is the back of the radio: **Round the back**, **Screensaver**, **Signal map**, **The stations**, the streamers,
   **Open the status page**, **Saved songs**, **Bigger keys and text**, **Button sounds** and
-  **Little figures**. The public site also has **Even out loud stations**.
+  **Little figures**. The public site also has **Even out loud stations** and **What is this?**, which brings the welcome letter back.
 - **The stations**: every station on the deck and why it is here, in the deck's order. **Sort by mood** puts them in four
   groups, and stays down while it does. The key beside each station plays it. Touch a
   station's name and its story comes out from under it on a sheet of paper, with the station's own site and, where it has one, the
@@ -95,6 +95,9 @@ The front is a deck, like a portable radio:
   boilermaker, the other from a tune you know to "What is this?", and three stations step out; **Talk** brings out whoever
   is talking instead. Drag a knob or tap a side of it. Tapping a face shows what it has on; only **Play** changes the
   station. Where each one sits is hand-picked opinion, and some programmes move their station while they are on.
+- **The welcome letter** (public site only): on a first visit a handwritten page comes up out of the strip and says what
+  this is, and a small stick creature corrects it with a red pen. Every key beside it plays meanwhile. **Fair enough**, a pull
+  downwards or Escape puts it away, and it does not come back by itself. This device remembers that it has been seen.
 - **Little figures**: once in a long while a small stick creature with a big head turns up on the deck, does one thing
   and is gone again. There is never more than one, for less than half a minute; the first comes a minute or more after you
   arrive and the next 6 to 15 minutes later, and only while something plays. One goes for a walk along the station keys

@@ -18,6 +18,7 @@ import { knobsShown } from '../knobs/shown';
 import { FaceIcon } from '../screensaver/FaceIcon';
 import { StationsIcon } from '../stations/StationsIcon';
 import { ROW as THE_STATIONS } from '../stations/words';
+import { WelcomeRow } from '../welcome';
 import { CastRow } from './CastRow';
 import { EvenRow } from './EvenRow';
 import './more.css';
@@ -129,6 +130,8 @@ export default function More() {
           href="#/saved"
         />
       )}
+      {/* The letter that a first visit gets (#571). */}
+      {publicSite ? <WelcomeRow /> : null}
       {/* A page of its own (web/hosted/privacy.html), in a tab of its own: leaving this one would stop the radio. */}
       {publicSite ? (
         <a className="more-privacy" href="/privacy" target="_blank" rel="noopener">

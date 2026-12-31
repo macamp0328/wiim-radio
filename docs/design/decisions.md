@@ -389,7 +389,7 @@ A row for the screensaver is there instead, and it comes first.
 
 ### The stations, 30 Dec 2026 (#572)
 
-A row in More, and to be one of the two links off the welcome letter (#571). Miles: "The stations guide will be a list for folks to learn
+A row in More, and one of the two links off the welcome letter (#571). Miles: "The stations guide will be a list for folks to learn
 more about the catalog of stations we intentionally choose."
 
 - Settled by the session that built it, his to overrule: a row is the station's own key, which plays it, beside its name, city and
@@ -779,6 +779,25 @@ The same page, where there is no house.
 - The other ways (stay close, the lens, held to the road, one highway as a dial) stay as drawings that were not picked.
 - **Building it for real is a separate go, which he has not given.**
 - Still open: whether it was smooth on his phone, and whether Dive comes back up too soon after he lets go.
+
+## 24. The welcome letter (#562, #571)
+
+- Three welcomes were drawn (`drawings/562-welcome`). **Miles chose C, the letter, and only that** (30 Dec 2026): "Lets just
+  build C for now. Its much less work", and "I rather us nail one, versus spread us thin". So there is no second one, nothing is
+  compared and nothing is counted. He liked that "the little stick man does something funny".
+- **Settled with it:** a page on Last 10's paper rises out of the strip once, for somebody who has never been here; every
+  key that shows plays while it does. A little figure crosses out a polite sentence and writes the true one in red.
+  On the public site's deck only, never on the Mac's page or a TV. "What is this?" in More brings it back.
+- **Proposed while building, his to change:** a first row of keys stays clear on most phones; at 320 px wide, or on a small phone once a
+  station plays, the letter covers part of it. On a page zoomed to 175% and more it covers the keys until it is put away, and its
+  creature may stay away. On its side the letter lies over the empty strip and makes room for it once a station plays; in a wide
+  window it waits below while the column shows another screen; with "Little figures" off it comes without its creature, the words already right. Both links lead to More until
+  the stations page (#572) and the changes page (#573) are there.
+- **The words** (`features/welcome/words.ts`): Miles approved them on 31 Dec 2026, what is crossed out too, with this headline:
+  "Radio was already on. I made it a front door." His reason: "we didn't make a radio, we are simply providing a more pleasant
+  front door", so nothing says that On Air made a radio. Nothing names spite either ("too on the nose"): what the creature
+  crosses out is the only edge. It is not signed and names no company. The page's description for search engines has the same
+  plain sentence.
 
 ## How it is being built
 
