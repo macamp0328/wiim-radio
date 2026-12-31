@@ -1,7 +1,8 @@
 # Welcome words (#562)
 
-> **Where it stands:** Miles chose concept C, the letter, on 30 Dec 2026. Sets A and B stay as the record of what was offered.
-> The words are not chosen yet and nothing is built. Part 7 is what to ask him.
+> **Where it stands: approved by Miles on 31 Dec 2026.** The welcome is set C, the letter, under a headline of his own. Part 7
+> is what he decided, and the one small question still open (Dave FM). The letter is built in
+> [pull request 583](https://github.com/macamp0328/wiim-radio/pull/583). Sets A and B stay as the record of what was offered.
 
 The words for the welcome module, the two pages behind it and the privacy line. The pictures are drawn separately.
 
@@ -11,7 +12,10 @@ from the lineup and never be typed: the lineup changes.
 
 ## 1. The voice
 
-**Who is speaking.** The person who made it. One person, with a radio and a grudge. Not a brand, not a team, never
+**What On Air is.** A front door to the stations, not a radio it made. Miles, 31 Dec 2026: "we didn't make a radio, we are
+simply providing a more pleasant front door". The stations made the radio, long before. No line may claim it.
+
+**Who is speaking.** The person who made the front door. One person, with a grudge. Not a brand, not a team, never
 "we're excited". The letter (set C) says "I"; the other two say nothing about who is talking.
 
 **The register.** Dry and certain. It states the thing and stops. The grudge is worn lightly: one jab, at the top, and
@@ -48,6 +52,7 @@ Miles's rule for this page is that anything about a company or a person is his t
 
 | Safe to say | Not safe, and why |
 | --- | --- |
+| A front door to radio | "I made a radio": the stations did |
 | Eighteen live stations | "Plays everywhere": some stations choose where they can be heard |
 | Most are paid for by the people who listen | "All": Dave FM sells adverts, WXYC runs mainly on a student fee |
 | Some DJs bring their own records (WWOZ, WMSE) | "Every song is picked by a person": we can show it around the clock for three (`docs/who-picks-the-music.md`) |
@@ -68,8 +73,7 @@ has to be right and stay right.
 | The opinion | Streaming was a solution in search of a problem. | Spotify was a solution in search of a problem. |
 | The money | Send it some money, not me. | Send it what you send Spotify. |
 
-**Recommended: not named** in the module. The joke works without it. If Miles wants a name, the first row is the one:
-it is an opinion, so it needs no source. The second leans on the listener's own bill, so leave it.
+**Decided: no company is named** (Miles, 31 Dec 2026). The joke works without it.
 
 Facts to open and date before anyone leans on them (seen in search results only, 30 Dec 2026): Deezer said more than [half of new uploads](https://newsroom-deezer.com/2026/07/ai-music-exceeds-50-percent-daily-uploads-deezer/) were fully AI-made at the peak in June 2026, though only [1 to 3 percent of listening](https://alternativeto.net/news/2026/4/deezer-says-44-of-daily-uploads-are-ai-generated-but-only-represent-1-3-of-streams/) (April); and musicians left Spotify over its founder's [defence investments](https://www.npr.org/2025/09/09/nx-s1-5522297/musicians-leaving-spotify-protest-hotline-tnt-king-gizzard-and-the-lizard-wizard) (NPR, September 2025).
 
@@ -81,7 +85,8 @@ one sentence, so that sentence has to read whole once it is corrected, for anyon
 
 ## 2. Three sets of words
 
-**C was chosen on 30 Dec 2026.** A and B are kept as they were offered, with the acts guessed before the drawing.
+**C was chosen on 30 Dec 2026.** A and B are kept as they were offered, with the acts guessed before the drawing. Both talk as
+if On Air were the radio (B is a tag on one), so do not lift a line from them without checking it against part 1.
 
 Word counts leave out buttons and links. Reading times are at four words a second.
 
@@ -129,53 +134,58 @@ Some DJs bring their own records.
 | Found in good working order. | Radio. Eighteen live stations, free. Press one. If it gets you, send it some money. |
 | One careful owner. | Eighteen live stations. Nothing to sign up for or cancel. Press one. |
 
-### Set C: a short letter (chosen)
+### Set C: a short letter (chosen, and approved 31 Dec 2026)
 
-**Headline:** I made a radio out of spite.\
+**Headline:** Radio was already on. I made it a front door, out of spite.\
 **Body:**\
 Streaming was a solution in search of a problem.\
 Eighteen live stations. Touch one. Free, no account. Some DJs bring their own records.\
 Most are paid for by the people who listen. If one gets you, send it some money, not me.
 
-*49 words in all, 42 in the body. About 12 seconds. The creature crosses out 3 more, below.*
+*55 words in all, 42 in the body. About 14 seconds. The creature crosses out 3 more, below.*
+
+The headline is Miles's. It is 13 words where the brief asked for under 8, and it was "I made a radio out of spite." until he
+pointed out that nobody here made a radio.
 
 - **Dismiss:** a button, "Fair enough". It is what the reader would say, and it promises nothing it does not do: it closes the letter and plays nothing. As drawn, a touch on a station plays it and the letter stays.
-- **Links:** "The stations, and why these" and "What I keep fixing"
-- **Signed:** "Miles", if he wants. Otherwise nothing: not "The On Air team", there is none.
+- **Links:** "The stations" and "What changed"
+- **Signed:** no. The letter says "I" and leaves it there.
 - **Alt text, figure still:** "A small stick creature with a pen stands on the edge of the letter. It has crossed out 'we all needed' and written 'in search of a problem' in red."
 - **Screen reader line, figure moving:** "A small stick creature jumps down on to the letter with a pen. It crosses out 'we all needed', writes 'in search of a problem' in red, and sits on the edge, pleased."
 - **In the next ten seconds:** they laugh, close it and touch a station, and remember where the money goes.
 
+Not used:
+
 | Other headlines | Other bodies |
 | --- | --- |
 | Radio did not need fixing. | Streaming was a solution in search of a problem. Radio was already on. Eighteen live stations, free, no account. Touch one. |
-| A radio, built on a grudge. | Nothing here is learning what you like. Eighteen live stations, free. Touch one. If it gets you, send it some money, not me. |
+| A front door, built on a grudge. | Nothing here is learning what you like. Eighteen live stations, free. Touch one. If it gets you, send it some money, not me. |
 | A short complaint, with music. | A computer can guess what you like. Some of these DJs will play you what you don't, yet. Eighteen live stations. Touch one. |
 
 #### What the creature crosses out
 
 The headline is rude, then line two loses its nerve and says something polite. The creature puts the nerve back. The
 polite half has to be something a person would really write: if it is already a joke, there is nothing to correct.
+b is the one. a and c are the record.
 
 | | As first written | As corrected (**bold** is the red ink) |
 | --- | --- | --- |
 | **a.** Cool | Radio is making a comeback. | Radio ~~is making a comeback.~~ **was already on.** |
-| **b.** Warm *(recommended)* | Streaming was a solution we all needed. | Streaming was a solution ~~we all needed.~~ **in search of a problem.** |
+| **b.** Warm **(approved)** | Streaming was a solution we all needed. | Streaming was a solution ~~we all needed.~~ **in search of a problem.** |
 | **c.** Hot | Streaming has been good for music. | Streaming ~~has been good for music.~~ **filled up with AI slop.** |
 
-- **a** is the driest, and blames nobody. The polite half is what a kind article about radio would say.
-- **b** ends as the README's own first line, and changes the least: the same "solution", with a different end. If "we all" is too much, the other polite half is "Streaming was ~~very convenient.~~ **a solution in search of a problem.**"
-- **c** is a claim about companies, so its source is opened and dated first (part 1): the figures there are about uploads, not about what people hear. It also hints that there is no AI music here, which nobody has checked.
+- **a** was the driest, and blamed nobody. The headline now says its red half.
+- **b** ends as the README's own first line, and changes the least: the same "solution", with a different end.
+- **c** is a claim about companies, and its source was never opened (part 1). It also hints that there is no AI music here, which nobody has checked.
 - **Not "a marvel of our age",** the drawing's stand-in: it is mocking before the creature arrives.
-- **a** and **c** take the place of the "Streaming was a solution" line in the body, and their own words go into the alt text and the screen reader line: "is making a comeback" and "was already on", or "has been good for music" and "filled up with AI slop".
-- None has been tried in the drawing. The crossed-out half has to stay on one line at 360 px.
+- The crossed-out half has to stay on one line at 360 px.
 
 ### For whoever builds it
 
 - The crossed-out words are for eyes only. Many screen readers do not say that text is struck out, so they would read "a solution we all needed. in search of a problem." Hide the crossed-out half from them, give them the corrected sentence, and let the creature's line tell the joke.
 - The figures on the deck are hidden from screen readers. Here the figure is part of the joke, so it is said **once**, after the body, as the text of an image: never as a live announcement. The act plays once, and so does its line.
 - With "reduce motion" on, use the still picture and its alt text.
-- Both links must leave the radio playing, for instance by opening a tab of their own, as Privacy in More does.
+- Both links must leave the station playing.
 
 ## 3. The five-second test
 
@@ -185,8 +195,8 @@ after that. **Hinted** means they would have to work it out. **Gap** means it is
 | They know... | A | B | C |
 | --- | --- | --- | --- |
 | What this is | yes, "radio" | yes | yes, from the headline |
-| It is live | yes | yes | yes, just |
-| A touch plays | hinted, "Touch one" | hinted, "Press one" | hinted, and only just |
+| It is live | yes | yes | late |
+| A touch plays | hinted, "Touch one" | hinted, "Press one" | hinted, and late |
 | People pick the music | **gap** | late, and only "some DJs" | late, and only "some DJs" |
 | It is free | yes | yes, "no bill" | late |
 | No account | **gap** | yes | late |
@@ -270,16 +280,16 @@ catalogue entry. The stories stay as they are.
 **Last line, only where that key is on the deck** (so not outside the USA, and not in North Carolina, where WUNC has a key already): The white key at the end is public radio for the state you seem to be in.
 
 "Kept for comparison" is Miles's own reason for Dave FM (23 Dec 2026), but it is a mild joke at a station's expense,
-so he should say yes to it.
+so it waits for his yes (part 7).
 
 ## 5. The change log page
 
 **Title:** What changed
 
-**Introduction** (32 words):
+**Introduction** (33 words):
 
-> This radio gets repaired in the open, most days. Below is what you might notice. The rest was plumbing,
-> and it is [all on GitHub](https://github.com/macamp0328/wiim-radio/blob/main/CHANGELOG.md), including the
+> This front door gets repaired in the open, most days. Below is what you might notice. The rest was
+> plumbing, and it is [all on GitHub](https://github.com/macamp0328/wiim-radio/blob/main/CHANGELOG.md), including the
 > parts where it broke first.
 
 **The rule for choosing.** An entry goes on if a stranger on the public site could **see it, hear it or use it**
@@ -330,32 +340,23 @@ In "What stays on your device" of `web/hosted/privacy.html`, one phrase goes in 
 > Which stations you have played and which was the last, **that you have seen the welcome,** the name of a TV
 > you cast to, when a little figure last dropped by, and how you set the page: key size, sounds, and the like.
 
-Only the letter is built and nothing is compared, so the page needs no line about counting, unless something is counted after all. The date at the foot
-of the page changes with it.
+Only the letter is built and nothing is compared, so the page needs no line about counting, unless something is counted
+after all. The date at the foot of the page changes with it.
 
-## 7. What to ask Miles
+## 7. What Miles decided
 
-One letter each is enough.
+All on 31 Dec 2026, except the second.
 
-**1. How much spite?** This also picks what the creature crosses out (set C):
-- **a.** Radio ~~is making a comeback.~~ **was already on.**
-- **b.** Streaming was a solution ~~we all needed.~~ **in search of a problem.** *(recommended)*
-- **c.** Streaming ~~has been good for music.~~ **filled up with AI slop.** *(needs its source checked first)*
+| Question | Decided |
+| --- | --- |
+| How much spite, and what is crossed out? | Warm: Streaming was a solution ~~we all needed.~~ **in search of a problem.** |
+| Which set? | C, the letter (30 Dec 2026) |
+| The headline? | His own: "Radio was already on. I made it a front door, out of spite." |
+| Name a company? | No |
+| What does the button say? | "Fair enough", as set C has it |
+| Does the letter say "I"? | Yes |
+| Is it signed? | No |
+| The two links? | "The stations" and "What changed" |
 
-**2. Name a company?**
-- **a.** No *(recommended)*
-- **b.** Yes, once: "Spotify was a solution in search of a problem."
-- **c.** Not in the welcome, but on the stations page
-
-**3. What does the letter's button say?**
-- **a.** "Fair enough" *(recommended)*
-- **b.** "Close"
-
-**4. Which set?** Answered: C, the letter (30 Dec 2026).
-
-**5. May the letter say "I", and is it signed?**
-- **a.** "I", signed Miles
-- **b.** "I", not signed *(recommended)*
-- **c.** No "I", and no signature. Three places change: the headline is "Radio did not need fixing.", the last line ends "send it some money." without "not me", and the second link is "What changed"
-
-**6. May the stations page say that Dave FM is "kept for comparison"?** Yes or no.
+**Still open:** may the stations page say that Dave FM is "kept for comparison"? Until he says yes, that line ends at "It
+runs on adverts."
