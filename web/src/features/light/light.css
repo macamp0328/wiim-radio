@@ -48,22 +48,28 @@
   letter-spacing: var(--ls-sign);
 }
 
-/* The tube: the station's neon, with its glow and halo. Off until lit. */
-.light-tube {
+/* The tube: the station's neon, with its glow and halo. Off until lit. The glow of its pulse lies beside it, not in
+   it: with a filter moving on the tube and something moving inside that, Chrome works out the page's styles on every
+   frame (60 a second for as long as a station plays; apart, about 12). So whatever dims the tube dims the glow too. */
+.light-tube,
+.light-glow {
   --g: var(--st-glow);
   --h: var(--st-halo);
-  --rim: var(--st-rim);
   position: absolute;
   inset: 0;
   border-radius: 9px;
+  opacity: 0;
+  transition: opacity var(--dur-fade);
+}
+
+.light-tube {
+  --rim: var(--st-rim);
   background: var(--st-sign);
   box-shadow:
     inset 0 0 0 var(--border-mid) var(--rim),
     inset 0 0 14px var(--light-1),
     0 0 9px 1px var(--g),
     0 0 26px 6px var(--h);
-  opacity: 0;
-  transition: opacity var(--dur-fade);
 }
 
 .light-letters {
@@ -91,7 +97,7 @@
 }
 
 /* ---- lit ---- */
-.light[data-state="lit"] .light-tube {
+.light[data-state="lit"] :is(.light-tube, .light-glow) {
   opacity: 1;
 }
 
@@ -105,7 +111,7 @@
 }
 
 /* The sound stopped by itself and is being got back: it dims, and comes up with the sound. */
-.light[data-faint] .light-tube {
+.light[data-faint] :is(.light-tube, .light-glow) {
   opacity: 0.5;
 }
 
@@ -113,12 +119,12 @@
   color: var(--sign-letter-warm);
 }
 
-.light:is([data-faint], [data-state="lit"]) :is(.light-tube, .light-letters > span) {
+.light:is([data-faint], [data-state="lit"]) :is(.light-tube, .light-glow, .light-letters > span) {
   transition-duration: var(--dur-out);
 }
 
 /* What the glow has more of at the top of a pulse. */
-.light-tube[data-pulse]::after {
+.light-glow[data-pulse]::after {
   position: absolute;
   inset: 0;
   border-radius: inherit;
@@ -131,7 +137,7 @@
 
 /* Twice as slow as the station's own period, and faint: a light that is alive, not one that calls. `steady` has none. */
 .light[data-state="lit"] .light-tube[data-pulse],
-.light[data-state="lit"] .light-tube[data-pulse]::after {
+.light[data-state="lit"] .light-glow[data-pulse]::after {
   animation-duration: calc(var(--light-period) * 2);
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
@@ -141,7 +147,7 @@
   animation-name: light-breathe;
 }
 
-.light-tube[data-pulse="breathe"]::after {
+.light-glow[data-pulse="breathe"]::after {
   animation-name: light-breathe-glow;
 }
 
@@ -149,7 +155,7 @@
   animation-name: light-swell;
 }
 
-.light-tube[data-pulse="swell"]::after {
+.light-glow[data-pulse="swell"]::after {
   animation-name: light-swell-glow;
 }
 
@@ -158,7 +164,7 @@
   animation-timing-function: ease-out;
 }
 
-.light[data-state="lit"] .light-tube[data-pulse="beat"]::after {
+.light[data-state="lit"] .light-glow[data-pulse="beat"]::after {
   animation-name: light-beat-glow;
   animation-timing-function: ease-out;
 }
@@ -168,7 +174,7 @@
   animation-timing-function: ease-out;
 }
 
-.light[data-state="lit"] .light-tube[data-pulse="swing"]::after {
+.light[data-state="lit"] .light-glow[data-pulse="swing"]::after {
   animation-name: light-swing-glow;
   animation-timing-function: ease-out;
 }
@@ -177,13 +183,13 @@
   animation-name: light-shimmer;
 }
 
-.light-tube[data-pulse="shimmer"]::after {
+.light-glow[data-pulse="shimmer"]::after {
   animation-name: light-shimmer-glow;
 }
 
 /* A screen lies over the deck: nobody sees it, for hours under the screensaver. (Not the screensaver's own.) */
 .shell:has(> .shell-overlay) .shell-deck-col .light-tube[data-pulse],
-.shell:has(> .shell-overlay) .shell-deck-col .light-tube[data-pulse]::after {
+.shell:has(> .shell-overlay) .shell-deck-col .light-glow[data-pulse]::after {
   animation-play-state: paused;
 }
 
@@ -216,14 +222,14 @@
 
 /* ---- still: the same looks, nothing moving ---- */
 .light[data-still="true"][data-state] .light-tube,
-.light[data-still="true"][data-state] .light-tube::after,
+.light[data-still="true"][data-state] .light-glow::after,
 .light[data-still="true"][data-state] .light-letters > span:nth-child(n) {
   animation: none;
   transition: none;
 }
 
-/* The tube brightens (a filter, which the browser plays without drawing anything again) and the glow
-   of its peak, drawn once, comes and goes over the one it has at rest. */
+/* The tube brightens (a filter) and the glow of its peak, drawn once, comes and goes over the one it has at rest. The
+   browser plays both without drawing anything again, but only while neither is inside the other. */
 @keyframes light-breathe {
   50% {
     filter: brightness(1.05);

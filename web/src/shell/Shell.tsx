@@ -110,7 +110,7 @@ function Deck({ covered, lock }: { covered: boolean; lock: Lock }) {
           the tuning-in show (tuning) live here. Each draws only what it needs. */}
       <div className="shell-engine" data-slot="engine">
         <div className="shell-engine-slot" data-slot="player">
-          <features.player />
+          <features.player covered={covered} />
         </div>
         <div className="shell-engine-slot" data-slot="tuning">
           <features.tuning />
@@ -169,6 +169,8 @@ function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
       <Deck lock={lock} covered={covered} />
       {/* The little figures (#277): a layer of their own, which decides by itself whether to be there. */}
       <features.figures />
+      {/* A letter for somebody who has never been here (#571), on the public site: the same. */}
+      <features.welcome wide={wide} />
       <features.auth lock={lock} />
       {wide ? (
         <aside

@@ -15,7 +15,7 @@
     // already registered
   }
 
-  const TAP = 40;
+  let TAP = 40; // less on a page that is zoomed in
   const TAILS = 'Égjpqy,';
   const styles = new WeakMap();
   const cs = (el) => {
@@ -622,6 +622,9 @@
       );
   }
 
+  /** The style says that this lies over other things on purpose (it is inherited). */
+  const marked = (el) => el !== null && cs(el).getPropertyValue('--may-cover').trim() !== '';
+
   /** Words with something painted over them. */
   function checkCovered(lines, add) {
     for (const line of lines) {
@@ -644,6 +647,10 @@
         if (!up || up.contains(el)) continue;
         // Scrolled under a heading that stays in its place: it can be scrolled out again.
         if (cs(up).position === 'sticky') continue;
+        // Meant to lie over the page, until it is put away (`--may-cover`); its own words are not.
+        let over = up;
+        while (marked(over.parentElement)) over = over.parentElement;
+        if (marked(over) && !over.contains(el)) continue;
         add('covered', selector(el), `${selector(up)} lies over ${quote(line.text)}`, 1);
         break;
       }
@@ -666,7 +673,8 @@
   const design = {};
   window.__design = design;
 
-  design.measure = ({ inset = 0, only = null } = {}) => {
+  design.measure = ({ inset = 0, only = null, tap = 40 } = {}) => {
+    TAP = tap;
     clipCache = new WeakMap();
     const faults = [];
     const seen = new Map();

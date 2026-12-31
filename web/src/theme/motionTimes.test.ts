@@ -14,6 +14,9 @@ import { TURN_MS } from '../features/strip/cover';
 import { LATE_S, OFF_MS, STUCK_MS } from '../features/strip/Tape';
 import { FAIL_MS, LOCK_MS, TUNE_MIN_MS } from '../features/tuning/machine';
 import { NEEDLE_S, RUN_CURVE } from '../features/tuning/TuningSweep';
+import { STROKE_MS } from '../features/welcome/act';
+import { AFTER_MS } from '../features/welcome/index';
+import { RISE_MS as LETTER_MS, OUT_MS as LETTER_OUT_MS } from '../features/welcome/Letter';
 import { GROW_MS } from '../shell/fold';
 import { OUT_MS as TOAST_OUT_MS } from '../shell/ToastHost';
 import { readCss } from './readCss';
@@ -55,9 +58,23 @@ describe('a time the script waits for is the time its style takes (#473)', () =>
       'saver-set var(--dur-cover-go)',
     ],
     ['--dur-sun', SUN_MS, 'features/screensaver/screensaver.css', 'opacity var(--dur-sun)'],
+    ['--dur-letter', LETTER_MS, 'features/welcome/welcome.css', 'transform var(--dur-letter)'],
+    [
+      '--dur-letter-out',
+      LETTER_OUT_MS,
+      'features/welcome/welcome.css',
+      'transform var(--dur-letter-out)',
+    ],
+    ['--dur-stroke', STROKE_MS, 'features/welcome/welcome.css', 'clip-path var(--dur-stroke)'],
   ])('%s', (name, script, path, use) => {
     expect(ms(name)).toBe(script);
     expect(of(path)).toContain(use);
+  });
+
+  it('leaves the deck to a new listener before the welcome letter comes, and lets it go faster than it came', () => {
+    expect(ms('--dur-letter-after')).toBe(AFTER_MS);
+    expect(ms('--dur-letter-out') * 2).toBeLessThan(ms('--dur-letter'));
+    expect(of('features/welcome/welcome.css')).toContain('transform var(--dur-letter-back)');
   });
 
   it('counts a strip of tape as on when it is half way', () => {

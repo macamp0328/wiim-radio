@@ -440,6 +440,11 @@ describe('strip: words', () => {
     expect(line(on('Midday Mix', at(12, 0, 1)))).toBe('Midday Mix until noon');
     // Hosts and the next show are the Guide's.
     expect(line(on('El Sonido with Albina Cabrera', at(22)))).toBe('El Sonido until 10 PM');
+    // Unless "with" is in the programme's own name.
+    expect(line(on('Travel with Rick Steves', at(21)))).toBe('Travel with Rick Steves until 9 PM');
+    expect(line(on('The Middle with Jeremy Hobson', at(21)))).toBe(
+      'The Middle with Jeremy Hobson until 9 PM',
+    );
     expect(line(on('El Sonido', at(22)))).not.toMatch(/then|Next|Somebody/);
     // The day only when the end is more than 24 hours away.
     expect(line(on('Big Show', at(20, 0, 1)))).toBe('Big Show until 8 PM');
@@ -583,13 +588,11 @@ describe('strip: This phone paused', () => {
   function paused(slot = 3, node: ReactNode = <Strip />) {
     const audio = createSampleAudio();
     const set = { ...sampleSet('phone'), phone: { slot, status: 'paused' as const } };
-    render(
-      <OnAirSample set={set} audio={audio}>
-        {node}
-      </OnAirSample>,
-    );
+    const { store } = createSampleStore({ set, audio });
+    render(<OnAirProvider store={store}>{node}</OnAirProvider>);
     const name = set.now.stations.find((s) => s.slot === slot)?.name ?? '';
     return {
+      store,
       audio,
       name,
       play: () => screen.queryByRole('button', { name: `Play ${name} on this phone` }),
@@ -617,6 +620,26 @@ describe('strip: This phone paused', () => {
     expect(play()).toBeNull();
     expect(region()).not.toHaveTextContent('Paused');
     expect(screen.getByRole('link', { name: 'Open the screensaver' })).toBeInTheDocument();
+  });
+
+  it('hands the keyboard on between Play and the box that takes its place', async () => {
+    const { store, name, play } = paused();
+    const box = () => screen.getByRole('link', { name: 'Open the screensaver' });
+    act(() => play()?.focus());
+    await act(async () => play()?.click());
+    expect(box()).toHaveFocus();
+    act(() => store.getSnapshot().actions.pausePhone()); // from the lock screen
+    expect(screen.getByRole('button', { name: `Play ${name} on this phone` })).toHaveFocus();
+    // It goes, and nothing takes its place: what comes later is not given a focus nobody had.
+    await act(() => store.getSnapshot().actions.stop());
+    await act(() => store.getSnapshot().actions.play(3));
+    expect(box()).not.toHaveFocus();
+  });
+
+  it('takes no focus that was somewhere else', async () => {
+    const { store } = paused();
+    await act(() => store.getSnapshot().actions.resumePhone());
+    expect(document.body).toHaveFocus();
   });
 
   it.each([

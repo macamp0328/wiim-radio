@@ -91,6 +91,10 @@ const EXCEPTIONS: Record<string, string[]> = {
     'features/last10/last10.css | .slip-head | line-height: 22px',
     'features/last10/last10.css | .slip-line | line-height: 20px',
   ],
+  'The welcome letter is on ruled paper too': [
+    'features/welcome/welcome.css | .welcome-words h2, .welcome-words p | line-height: var(--rule)',
+    'features/welcome/welcome.css | .welcome-paper .welcome-words h2 | line-height: var(--rule)',
+  ],
   'A name in the pen inside a line of display letters, which must not make it taller': [
     'features/guide/guide.css | .guide-who | line-height: 0.8',
   ],
@@ -110,6 +114,17 @@ const EXCEPTIONS: Record<string, string[]> = {
     'tv/tv.css | .tv-loading | font-size: 6vh',
     'tv/tv.css | .tv-loading | font-family: system-ui, sans-serif',
   ],
+  'A page zoomed to 150% and more (under 300 px wide): the browser draws every px that much larger, so a word that must fit is fewer of them':
+    [
+      'shell/shell.css | .shell-header .key | font-size: 11px',
+      'features/bottom-keys/bottom-keys.css | .bottom-keys > .key | font-size: min(var(--size-key-small), 5.4vw / var(--up))',
+      'features/bottom-keys/bottom-keys.css | .bottom-keys:has(> :nth-child(5)) > .key | font-size: min(var(--size-key-small), 4.2vw / var(--up))',
+      'features/player/player.css | .player-joke | font-size: 14px',
+      'features/strip/strip.css | .panel.strip[data-saver] :is(.strip-idle, .strip-quiet) | font-size: 15px',
+      'features/strip/strip.css | .panel.strip[data-saver] :is(.strip-idle, .strip-quiet) | font-size: 14px',
+      'features/strip/strip.css | .strip-key > span | font-size: 11px',
+      'features/strip/strip.css | .strip-key > span | font-size: 10px',
+    ],
   'The music note, in the device font': [
     'features/screensaver/screensaver.css | .saver-note | font: 700 20px / 1 system-ui',
   ],
@@ -134,6 +149,9 @@ const PEN: string[] = [
   'features/screensaver/screensaver.css | .saver-lines .saver-who',
   'features/screensaver/screensaver.css | .saver-words .saver-hand',
   'features/strip/strip.css | .strip-artist',
+  'features/welcome/welcome.css | .welcome-link',
+  'features/welcome/welcome.css | .welcome-paper .welcome-words h2',
+  'features/welcome/welcome.css | .welcome-words h2, .welcome-words p',
   'theme/parts.css | .paper',
   'theme/parts.css | .paper-title',
   'theme/parts.css | .sheet',
@@ -215,7 +233,8 @@ describe('lettering', () => {
 
   // Miles, 24 Dec 2026 (#242): handwriting is only for people's names and the Last 10 (and Saved
   // songs, the same kind of written list). Never for a notice, a hint or a story. 25 Dec 2026 (#321): he
-  // picked a drawing with a station's line to choose by, and the links under its story, in the pen.
+  // picked a drawing with a station's line to choose by, and the links under its story, in the pen. 30 Dec 2026
+  // (#571): and the welcome, which is a letter.
   it('keeps the pen to names and the written lists', () => {
     const pen = files('.css')
       .filter((f) => !/bench\.css$|fonts\.css$|tokens\.css$/.test(f))

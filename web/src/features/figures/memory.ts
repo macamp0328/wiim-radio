@@ -47,5 +47,10 @@ export function due(): number | null {
   return kept === null || !Number.isFinite(at) ? null : at;
 }
 export const noteDue = (at: number): void => write(DUE_KEY, String(Math.round(at)));
+/** From when one has gone to when the next one comes. It holds from one time the page is opened to the next. */
+export const NEXT_MS = [6 * 60_000, 15 * 60_000] as const;
+/** One is here in some other way (the creature on the welcome letter, #571): the next is as far off as after any. */
+export const noteVisit = (now = Date.now()): void =>
+  noteDue(now + NEXT_MS[0] + Math.random() * (NEXT_MS[1] - NEXT_MS[0]));
 /** Switched on in More: the next time the deck is there, one comes to say hello. */
 export const welcome = (): void => noteDue(0);
