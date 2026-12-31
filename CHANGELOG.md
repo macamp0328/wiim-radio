@@ -11,6 +11,14 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v251 (31 Dec 2026): A station that will not play says so on every screen
+
+- New: when a station fails while the map, the guide, the screensaver or a list of songs covers the deck, a short message says so: "KEXP is not reaching you. Try another station". Before, only the deck said it, underneath. The map and the screensaver go on saying it until you pick another.
+- Fixed: coming back to the page on a phone that allows no sound without a tap no longer downloads the station's stream in silence.
+- Fixed: an address that was cut short in a message (one that ends in "%") opened an empty page. It now opens the deck, or the list of songs.
+- Fixed: "Travel with Rick Steves" and "The Middle with Jeremy Hobson" keep their whole name on the now-playing strip.
+- Fixed: an answer from the server that is not a list of stations now says "Could not reach On Air" and is asked for again, where the page stayed empty.
+
 ## v250 (30 Dec 2026): Truer names on the cards, and sooner
 
 - Fixed: The Current's names with an & or quotation marks in them are whole again: "Pancho & Lefty", David Bowie's "Heroes". They came out cut short or with codes in them, on the card, in the last 10 and in saved songs. The same goes for its hosts and shows. A talk listed there is no longer given to the artist of the song before it.
