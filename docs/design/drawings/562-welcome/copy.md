@@ -2,7 +2,8 @@
 
 > **Where it stands: approved by Miles on 31 Dec 2026.** The welcome is set C, the letter, under a headline of his own. Part 7
 > is what he decided, and the one small question still open (Dave FM). The letter is built in
-> [pull request 583](https://github.com/macamp0328/wiim-radio/pull/583). Sets A and B stay as the record of what was offered.
+> [pull request 583](https://github.com/macamp0328/wiim-radio/pull/583), which on 31 Dec 2026 still has the draft's headline and
+> needs this one before it merges. Sets A and B stay as the record of what was offered.
 
 The words for the welcome module, the two pages behind it and the privacy line. The pictures are drawn separately.
 
@@ -238,7 +239,7 @@ stay: WUNC is mostly talk, and for seven stations nobody has said who picks the 
 
 **Recommended: by mood,** in four groups, in the deck's order inside each. Someone who likes one station finds its
 neighbours, which is the point of the site. A station's name opens its story, with its own site
-and, where we have one, its giving page (none yet for WFMT, WKCR, WXYC and Dave FM).
+and, where we have one, its giving page (none yet for WKCR, WXYC and Dave FM).
 
 ### The list
 
@@ -298,7 +299,7 @@ so it waits for his yes (part 7).
 today. So does anything that changes what is kept about them, or says what On Air stands for. When a later version
 changed the same thing, only the latest is shown. The rest stays in `CHANGELOG.md`.
 
-The last twenty versions, by that rule:
+The twenty versions up to the draft (v224 to v243), by that rule:
 
 | Version | On the page? |
 | --- | --- |
@@ -313,6 +314,10 @@ The last twenty versions, by that rule:
 
 So five entries from twenty versions. From before those: the state's public radio key (v200, v215), the rare little
 figures (v210) and the quieter screensaver (v222).
+
+Since the draft (v244 to v251), by the same rule: **yes** to v251 (a station that will not play says so on every screen), v250
+(songs show sooner, with their names whole), v247 (WFMT's story links to its giving page) and v244 (opening the site no longer
+asks other companies for station logos). **Not yet** to v249 and v246 (casting). **No** to v248 and v245.
 
 **Two entries, as the page would show them**
 
