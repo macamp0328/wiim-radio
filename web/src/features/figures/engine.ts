@@ -4,13 +4,13 @@
 // while somebody stands there, and scrolls with them: whoever is out rides along (Miles, 26 Dec 2026).
 import { type Actor, DUCK_MS } from './actor';
 import { choose, enter, nearest, perform, VISIT_MS, type Visit } from './cast';
-import { askedToday, due, noteAsked, noteDue, played } from './memory';
+import { askedToday, due, NEXT_MS, noteAsked, noteDue, played } from './memory';
 import { type Layer, LIVE, platforms, type World } from './world';
 
 /** Nobody comes before the page has been up this long, and it is a new wait each time. */
 export const FIRST_MS = [60_000, 150_000] as const;
-/** From when one has gone to when the next one comes. It holds from one time the page is opened to the next. */
-export const NEXT_MS = [6 * 60_000, 15 * 60_000] as const;
+export { NEXT_MS };
+
 /** No place for anybody just now: look again after this long. */
 const NO_PLACE_MS = 20_000;
 /** How long the deck must be still before one comes, or comes back. */
@@ -107,6 +107,14 @@ export function stage(front: HTMLElement, { still }: StageOptions): () => void {
     document.querySelector(IN_THE_WAY) !== null ||
     // The sliver that a tap brings out is no paper to run from.
     (!pressed && Date.now() - lifted > TAPPED_MS && document.querySelector(PAPER) !== null);
+
+  /** One has come in some other way since this looked (memory.ts, `noteVisit`): the next waits for that. */
+  const beenElsewhere = () => {
+    const next = due() ?? 0;
+    if (next <= Date.now()) return false;
+    dueAt = Math.min(next, Date.now() + NEXT_MS[1]);
+    return true;
+  };
 
   // ---- one visit ----
 
@@ -379,7 +387,7 @@ export function stage(front: HTMLElement, { still }: StageOptions): () => void {
     if (changed()) return again();
     if (comeBack) return;
     if (!who) {
-      if (Date.now() >= dueAt && world.live()) arrive();
+      if (Date.now() >= dueAt && world.live() && !beenElsewhere()) arrive();
       return;
     }
     // Stop: it goes, too. Nothing on the deck moves when nothing plays.

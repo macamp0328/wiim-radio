@@ -12,9 +12,9 @@ const files = import.meta.glob(
 const folders = [...new Set(Object.keys(files).map((path) => path.split('/')[2]))].sort();
 
 describe('feature folders', () => {
-  it('are the seventeen the shell mounts', () => {
+  it('are the eighteen the shell mounts', () => {
     expect(folders).toHaveLength(Object.keys(features).length);
-    expect(Object.keys(features)).toHaveLength(17);
+    expect(Object.keys(features)).toHaveLength(18);
   });
 
   it.each(folders)('%s has index.tsx, bench.tsx and its own test', (folder) => {
