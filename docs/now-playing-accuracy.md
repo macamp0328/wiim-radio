@@ -441,7 +441,7 @@ Not covered: an old line that reaches the open connection while it listens is co
 
 Three stations' cards let go of a song too soon, or too early for the next one (#567, #568). All three were still so after the names were put right on 30 Dec 2026 (#578). Each was replayed through On Air's own code from the recordings of 30 and 31 Dec. The rule was that no finished song may stay up longer for it.
 
-**WKCR: an old line from another show put the programme up.** @@WKCR@@
+**WKCR: an old line from another show put the programme up.** Only some new connections are told it, for half a minute or so. Caught on 31 Dec 2026, with a new connection each 30 seconds: at 11:18:24 AM, in the middle of the St. Matthew Passion, one was told "Goldberg Variations Bwv 988, Aria by Calefax Reed Quintet on Afternoon New Music", and the next, half a minute later, the same aria of the Passion as before. The guide had BACHFEST on, so On Air rightly left the line out. But it then took it that nothing was named, and the public card said "BACHFEST" until the next look. This is the one such moment that the listening caught; the losses in the table are known from the cards alone. Now the piece stays.
 
 | WKCR, 30 Dec, 12:20 PM to 31 Dec, 10:55 AM, replayed | Before | After |
 | --- | --- | --- |
