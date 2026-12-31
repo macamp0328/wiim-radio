@@ -1,14 +1,14 @@
 // Every word of the stations screen that is not the lineup's or a story's, in one place, so that they are
 // easy to swap.
 //
-// THESE ARE A DRAFT. They are part 4 of docs/design/drawings/562-welcome/copy.md (30 Dec 2026, pull request
-// 563), and Miles has not approved them yet. Still his to say: the lines in INSTEAD, and whether Dave FM may
-// be called "kept for comparison" (part 7 of that file). The words marked "ours" are not in that file: the
-// session that built this wrote them (#572).
+// Approved by Miles on 31 Dec 2026: the title, the row in More, the introduction and the lines in INSTEAD, with
+// Dave FM's in his own words (it is not "kept for comparison"). They began as part 4 of
+// docs/design/drawings/562-welcome/copy.md (pull request 563). The words marked "ours" are small ones that the
+// session that built this wrote (#572), and he was not asked about each.
 
 export const TITLE = 'The stations, and why these';
 
-/** The row in More. (The line under it is ours.) */
+/** The row in More. */
 export const ROW = { title: 'The stations', sub: 'Who they are, and why these' };
 
 /**
@@ -52,7 +52,7 @@ export const INSTEAD: Readonly<Record<string, string>> = {
   'WFMT 98.7':
     "Classical since 1951, with opera, folk on Saturday night and Studs Terkel's old interviews.",
   '104.5 Dave FM':
-    'Hits from the 1970s on, from a small city in Montana. It runs on adverts. Kept for comparison.',
+    'Hits from the 1970s on. This is just the station that plays in the car when I visit Helena, Montana.',
 };
 
 /** The stations that listeners do not mainly pay for. Said only of one that is on the deck. */

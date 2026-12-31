@@ -1,7 +1,7 @@
 # The stations, and why these (#572): which order
 
-> **Where it stands:** **both, picked on 31 Dec 2026 and built.** It opens as B, in the deck's order, and A is one tap away. The words
-> are still a draft (`copy.md` of issue #562, in pull request #563).
+> **Where it stands:** **both, picked on 31 Dec 2026 and built.** It opens as B, in the deck's order, and A is one tap away. He
+> approved the words the same day.
 
 <img src="img/orders.webp" width="480" alt="Two tall pictures of the whole screen side by side: the stations in four groups by mood, and the stations in the deck's order with no groups.">
 

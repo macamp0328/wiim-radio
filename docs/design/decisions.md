@@ -399,7 +399,8 @@ more about the catalog of stations we intentionally choose."
 - **The order** (Miles, 31 Dec 2026): it opens in the deck's order, with the grouping by mood one tap away. The key for it, "Sort by
   mood", stays down while the wall is sorted, the rows travel to their new places, and a story that is out stays out. The next
   visit opens in the deck's order again.
-- **Still waiting for him:** the words, all of them a draft (`features/stations/words.ts`).
+- **The words** (Miles, 31 Dec 2026): approved, in `features/stations/words.ts`, but for Dave FM, which is not "kept for comparison".
+  It should be something like "this is just the station that plays in the cars when I visit Helena MT".
 
 ## 9. Signal map (G, M, #77)
 
