@@ -773,8 +773,8 @@ The same page, where there is no house.
 - **Settled with it:** a page on Last 10's paper rises out of the strip once, for somebody who has never been here; every
   key that shows plays while it does. A little figure crosses out a polite sentence and writes the true one in red.
   On the public site's deck only, never on the Mac's page or a TV. "What is this?" in More brings it back.
-- **Proposed while building, his to change:** a first row of keys stays clear on a small phone; on its side the letter lies over
-  the empty strip and makes room for it once a station plays; in a wide window it waits below while the column shows
+- **Proposed while building, his to change:** a first row of keys stays clear on most phones; at 320 px wide, or on a small phone once a
+  station plays, the letter covers part of it. On its side the letter lies over the empty strip and makes room for it once a station plays; in a wide window it waits below while the column shows
   another screen; with "Little figures" off it comes without its creature, the words already right. Both links lead to More until
   the stations page (#572) and the changes page (#573) are there.
 - **The words** (`features/welcome/words.ts`): Miles approved them on 31 Dec 2026, what is crossed out too, with this headline:
