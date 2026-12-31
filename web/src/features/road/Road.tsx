@@ -41,18 +41,28 @@ interface Around {
   next: number | null;
 }
 
+/** Waits for the stations: where the ride starts, and all it draws, comes from them. */
 export default function Road({ from }: { from?: Bike }) {
+  const { stations, ready, connection, publicSite } = useTunedOnAir().onAir;
+  if (!stations.length) {
+    return (
+      <Waits>
+        <p>
+          {ready && connection === 'down'
+            ? publicSite
+              ? UNREACHABLE
+              : UNREACHABLE_HOUSE
+            : 'Looking for the stations...'}
+        </p>
+      </Waits>
+    );
+  }
+  return <Ride from={from} />;
+}
+
+function Ride({ from }: { from?: Bike }) {
   const { onAir } = useTunedOnAir();
-  const {
-    stations,
-    playing: held,
-    mode,
-    switching,
-    actions,
-    ready,
-    connection,
-    publicSite,
-  } = onAir;
+  const { stations, playing: held, mode, switching, actions } = onAir;
   const playing = held && sounds(held) ? held.slot : null;
   const still = useReducedMotion();
   const [land, setLand] = useState<Land | null>(null);
@@ -335,20 +345,6 @@ export default function Road({ from }: { from?: Bike }) {
     );
     if (face) goTo(face.place.slot);
   };
-
-  if (!stations.length) {
-    return (
-      <Waits>
-        <p>
-          {ready && connection === 'down'
-            ? publicSite
-              ? UNREACHABLE
-              : UNREACHABLE_HOUSE
-            : 'Looking for the stations...'}
-        </p>
-      </Waits>
-    );
-  }
 
   const song = main ? songBox(main) : null;
   const programme = song?.kind === 'programme';

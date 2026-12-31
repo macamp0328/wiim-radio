@@ -56,6 +56,17 @@ describe('the road trip', () => {
     expect(big(container)).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('starts whole when it comes before its stations do', async () => {
+    // The screen itself is here already: the test before this one asked for it.
+    const box = { width: 390, height: 500, left: 0, top: 0, right: 390, bottom: 500, x: 0, y: 0 };
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(box as DOMRect);
+    const { container, map } = await show('house', { ask: true, latencyMs: 100 });
+    expect(big(container)).toHaveTextContent(/^The Current/);
+    expect((map as HTMLCanvasElement).width).toBe(390);
+    fireEvent.keyDown(map, { key: 'ArrowRight' });
+    expect(fireEvent.keyDown(map, { key: 'Escape' })).toBe(false);
+  });
+
   it('finds the bike where it was left', async () => {
     parked(47.6, -122.3);
     const { container } = await show('house');
