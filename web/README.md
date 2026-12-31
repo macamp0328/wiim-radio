@@ -76,6 +76,7 @@ Features, each a folder `src/features/<name>/` and each built by one session:
 | `auth` | The lock of the hosted site | #93 |
 | `figures` | Little figures on the deck | #277 |
 | `knobs` | Round the back: two knobs that bring out three stations | #275 |
+| `welcome` | The welcome letter, for a first visit to the public site | #571 |
 
 Every feature folder holds, at least: `index.tsx` (its default export, which the shell mounts at
 this fixed path), `bench.tsx` (its bench page) and `*.test.tsx` (its tests). A stub draws a
@@ -169,6 +170,7 @@ names and draws only what goes inside its slot; it never edits `src/shell`.
 | Column | wide layout only (900 px and up, or a phone on its side from 560 px): `<aside>` to the right of the deck | `features/wide` default, as `<Wide screen renderScreen />`: with no `screen` it is three hours of the Guide (`features/guide/GuideList.tsx`); else `renderScreen(name)` draws the screen the address names, framed as on a phone. `#/guide` covers the whole window instead (as does `#/map` under 700 px wide), and `#/last10` lies over the column (shell.css) |
 | Screensaver watch | nowhere: it draws nothing | `features/screensaver` **named `ScreensaverWatch`** (from `watchers` in `features.tsx`): after 5 idle minutes, while something plays, it goes to `#/screensaver`, though never on a phone (`isPhone` in `src/api/device.ts`) |
 | Little figures | a layer over the deck, and one among the keys that scrolls with them; only one with headphones takes a tap | `features/figures` default (#277). It decides by itself whether one may come; when is in `engine.ts` (`FIRST_MS`, `NEXT_MS`), what they come for in `cast.ts` (`ODDS`). To see one at once: turn them off and on in More, or `localStorage.setItem('figures-due', '0')` and reload. Its drawing code is a chunk of its own (`Stage.tsx`). `FiguresRow` is the row in More. It reads the deck as drawn (`world.ts`); the one among the keys is an `li` it adds to the tray's list of keys itself, not React, for as long as somebody is there, and a landing lets a key give a little |
+| The welcome letter | a layer over the deck, public site only, that takes no tap beside its paper | `features/welcome` default (#571). It decides by itself whether to come: `seen.ts`, one line `welcome-closed` in `localStorage`. Every word is in `words.ts`. To see it: **What is this?** in More, or clear the site's storage and reload. It finds its place by the deck as drawn (`lay.ts`: `.shell-strip`, `.shell-tray`, `.shell-side`). `WelcomeRow` is the row in More. Its creature is a chunk of its own (`act.ts`), made of the little figures' `Actor`, and it books their next visit (`noteVisit`) |
 | Toast | one place under the header | none: raise it with `useOnAir().actions.toast(message, kind)` (see "One toast") |
 
 Whatever covers the deck gets the same Stop key over it (`CornerStop`, `features/bottom-keys`,
@@ -508,7 +510,7 @@ phone sizes 427x817 (Miles's Pixel 11 Pro with Chrome's bar showing, at both of 
 360x640, 360x800, 384x832, 412x780, 412x790 (a Pixel 9), 412x915 and 320x568, at 412x915 zoomed to 130% (so 317 px wide), at 390x844
 zoomed to 175% and 200% (223 and 195 px wide), at 897x295
 (Miles's phone on its side), 915x412, at 568x320 and 667x375 (small phones on their side; with the
-bigger station keys too), and at 1180x820, 1440x900 and 1920x1080. Nothing leaves the machine and nothing reaches a speaker. The clock always says 10:48 PM,
+bigger station keys too), and at 1180x820, 1440x900 and 1920x1080. The public site's deck is looked at once more at every size as a first visitor sees it, with the welcome letter on it; every other look, here and in `check:hold` and `check:motion`, is of somebody who has had it. Nothing leaves the machine and nothing reaches a speaker. The clock always says 10:48 PM,
 so it gives the same answer at any hour. Run it before a pull request that changes how anything looks.
 
 | It says | It means |
@@ -543,6 +545,9 @@ each with its owner: fix one and take its line out. That file also holds the few
 It lets whole lines go, and lets a line end in an ellipsis. It never excuses letters cut in half.
 Use `--may-cut: moving` for words that travel through a window (a ticker), and `--may-cut: scrolls` on a box
 that is meant to scroll sideways. The marker is not inherited: put it on the box that hides.
+
+A paper that lies over the page until it is put away says `--may-cover: letter` (the welcome letter): what is under it is then
+not `COVERED`. Words of its own still are, when something of its own lies over them.
 
 | Option (after `--`) | |
 | --- | --- |

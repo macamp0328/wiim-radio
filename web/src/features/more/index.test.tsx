@@ -222,6 +222,14 @@ describe('the More screen on the public site', () => {
     expect(link(/^Privacy/)).toHaveAttribute('target', '_blank');
   });
 
+  it('can bring the welcome letter back, and only there (#571)', () => {
+    showOn('hosted');
+    expect(screen.getByRole('button', { name: /^What is this\?/ })).toBeVisible();
+    cleanup();
+    showOn('house');
+    expect(screen.queryByRole('button', { name: /^What is this\?/ })).toBeNull();
+  });
+
   it('says what is behind the More key without promising saved songs', () => {
     render(
       <OnAirSample set="hosted">
