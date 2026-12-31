@@ -280,6 +280,13 @@ strip, without the station that played last, and the open strip leaves the city 
 stations stand one to a row, "Last 10" has two lines, the open strip leaves its times out, a time in Last 10
 stands over its song, a key on the stations screen over its station's words, and the ON AIR sign is at 0.6 of its size.
 
+The other screens do the same (#580), all under 300 px. The signal map is laid out as on the smallest
+phone and drawn smaller, faces and names together (0.8, 0.66 under 245 px, 0.56 under 210), and its strip
+says the show on two lines. The screensaver's map shrinks the same way, and more while a station plays; its
+sign, bar and keys are smaller, the city leaves the station's plate, and under 210 px the line about what
+comes next goes (the Guide has it). In Saved songs the day and the keys stand over the song, in Status
+what a feed says stands under its name, and at the password Open stands under the field.
+
 **The foot of a key never moves.** The side that shows is the depth less how far the face is down,
 so a key goes into its place and no neighbour, gap or row shifts.
 

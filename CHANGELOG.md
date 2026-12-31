@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v256 (31 Dec 2026): Cards that keep their song
+
+- Fixed: WKCR's card no longer loses its piece for half a minute and then shows the same piece again. An old line from another show, which the station's stream gives now and then, put the show's name there. The piece now stays through it, for three minutes at most (#567).
+- Fixed: KUTX's card no longer drops the song that is playing when a new show begins on the hour, up to three minutes before its end (#568).
+- Fixed: The Drop's card no longer shows the programme when the next song has already begun behind a few seconds of the show's name (#568).
+
 ## v255 (31 Dec 2026): A page for what changed
 
 - New: **What changed**, a screen behind More (`#/changes`): a short list for listeners, newest first, not this file. One line on it says which version the page is and from what day (#573).

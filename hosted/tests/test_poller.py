@@ -635,7 +635,10 @@ class Rounds(unittest.TestCase):
             written, put = [], self.store.put_station
             with mock.patch.object(self.store, "put_station", lambda **k: written.append(k["name"]) or put(**k)):
                 self.again({"One FM": old})
-        self.assertEqual(written.count("One FM"), 1)            # the second look had no news
+            self.assertEqual(written.count("One FM"), 1)        # the second look had no news
+            self.assertEqual(self.entry()["info"]["title"], "Fugue")    # most likely it plays on (#567)
+            for _ in range(4):
+                self.round()
         self.assertEqual(self.titles(), ["Fugue"])
         self.assertEqual(self.entry()["info"]["title"], "Bachfest")
 
