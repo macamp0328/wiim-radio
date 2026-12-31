@@ -25,6 +25,7 @@ import {
 } from '../../api';
 import { Key, stationMark, stationStyle, usePicture, useReducedMotion, Well } from '../../theme';
 import Light from '../light';
+import { goneFrom, HEADS } from '../player/gone';
 import { coverOf } from '../strip/cover';
 import { useTunedOnAir } from '../tuning';
 import { returnAddress } from './idle';
@@ -240,8 +241,10 @@ export default function Screensaver({ preview = false, still, tv, pace }: Screen
 
   // A station waiting for its first tap (#297) is not on this screen's stage.
   // Nor, on a TV that has something else to say, is one that is held without a sound.
-  const playing = latched && sounds(latched) && !tv?.title ? latched : null;
+  // One whose signal is gone neither: the same as on a TV, in the same words (src/tv/words.ts).
   const tuned = stations.find((s) => s.tuning) ?? null;
+  const gone = tv || tuned ? null : goneFrom(onAir);
+  const playing = latched && sounds(latched) && !tv?.title && !gone ? latched : null;
   const focus = tuned ?? playing;
   const onNow = tuned ? null : playing;
   const turns = useTurns(coverOf(onNow), onNow?.slot ?? null, pace, held);
@@ -269,12 +272,12 @@ export default function Screensaver({ preview = false, still, tv, pace }: Screen
   };
 
   const by = onNow ? behind(onNow, now) : null;
-  const title = tv?.title ?? headline(onAir, tuned !== null, onNow);
+  const title = tv?.title ?? (gone ? HEADS[gone.how] : headline(onAir, tuned !== null, onNow));
   // Under the title: the artist, in the pen since it is a person, or else how to begin.
   const artist = !tuned && onNow && isSong(onNow) ? (onNow.artist ?? '') : '';
   const tap = !tuned && !onNow && stations.length ? 'Tap a face to bring a station in' : '';
-  const hint = tv ? (tv.hint ?? '') : tap;
-  const shown = tv ? tv.station : focus;
+  const hint = tv ? (tv.hint ?? '') : gone?.how === 'trying' ? 'Trying again' : tap;
+  const shown = tv ? tv.station : (focus ?? gone?.station ?? null);
 
   const clock = new Date(deviceNow);
 
@@ -337,7 +340,7 @@ export default function Screensaver({ preview = false, still, tv, pace }: Screen
         </div>
 
         <Ticker
-          items={tickerItems(stations, focus?.slot ?? null)}
+          items={tickerItems(stations, shown?.slot ?? null)}
           still={held}
           tv={Boolean(tv)}
           onTune={(slot) => {

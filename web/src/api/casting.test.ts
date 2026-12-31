@@ -104,7 +104,7 @@ function pretendTv(options: { line?: Line; tunes?: () => TvState['status'] } = {
     },
     take(raw: PhoneMessage) {
       if (!running) return;
-      const message = readPhoneMessage(JSON.stringify(raw));
+      const message = readPhoneMessage(JSON.stringify(raw, (_, v) => v ?? undefined));
       if (!message) throw new Error('not a message');
       const { client } = message;
       if (!heard.has(client)) {

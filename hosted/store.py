@@ -13,7 +13,8 @@ Every item has `pk` and `sk` (strings), `data` (JSON text) and, when it should b
     HISTORY#<station>#<kind>        <seen>          a line of the song log          31 days; for good once its
                                                                                     station has left: shelf.py
     GUIDE                           <station>       what `Guide.held` gives         until replaced
-    VIDEO#<sha256 of the song key>  VIDEO           a `VideoCache` entry            misses 6 hours
+    VIDEO#<sha256 of the song key>  VIDEO           a `VideoCache` entry            misses 6 hours,
+                                                                                    failed searches 5 minutes
     ART#<sha256 of the song key>    ART             {"url"}, "" for no cover art    misses 30 days
     LEASE#<job>                     LEASE           who is at work on the job       until it says so
     REFUSED                         <site>          {"at", "until", "times", "code"}: 2 days after "until"
@@ -416,7 +417,8 @@ class _Videos:
     """`onair.youtube.VideoCache` in the table, shared by everyone. A sure match has no end date, so
     that its video can be asked about by id after `youtube.KEPT_SECONDS` instead of searched for
     again: the client does that before using it, and keeps nothing of YouTube's answer but the id.
-    Anything else is forgotten after `youtube.MISS_CACHE_TTL`, which is all the client would use it."""
+    Anything else is forgotten after `youtube.MISS_CACHE_TTL` (a search that failed: `FAILED_CACHE_TTL`),
+    which is all the client would use it."""
 
     def __init__(self, store: Store):
         self.store = store
@@ -431,7 +433,8 @@ class _Videos:
 
     def put(self, key: str, entry: dict) -> None:
         sure = bool(entry.get("found")) and bool((entry.get("result") or {}).get("confident"))
-        expires = None if sure else entry["cached_at"] + youtube.MISS_CACHE_TTL
+        lasts = youtube.FAILED_CACHE_TTL if entry.get("failed") else youtube.MISS_CACHE_TTL
+        expires = None if sure else entry["cached_at"] + lasts
         self.store._put(self._pk(key), VIDEO, entry, expires=expires)
 
 

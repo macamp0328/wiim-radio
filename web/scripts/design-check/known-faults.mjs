@@ -7,22 +7,7 @@
 //   check   what kind of fault (the headings are in ../design-check.mjs, WORDS)
 //   sel     the selector as the check prints it, or the page for a whole-page fault
 //   phone   true: only a real phone shows it (--port), so a run on the Mac does not miss it
-export const KNOWN = [
-  // Found when the spill rule began to measure inside a key's border (#511): a bench composition at
-  // 320 px only, not a listener screen. Fix in #540, then take these two lines out.
-  {
-    check: 'spill',
-    sel: '.demo-station-city out of .key.demo-station',
-    owner: 'theme bench, #540',
-    why: "The bench demo of a station key at 320 px: the place and the name run over the key's wall by about 2 px.",
-  },
-  {
-    check: 'spill',
-    sel: '.demo-station-name out of .key.demo-station',
-    owner: 'theme bench, #540',
-    why: "The bench demo of a station key at 320 px: the station name runs over the key's wall by about 4 px.",
-  },
-];
+export const KNOWN = [];
 
 // Looks like a fault to a ruler, and is meant. Each needs its reason. With `upTo`, only up to that
 // many px: more is a fault again. With `at`, only in the places that hold one of these words (a place
@@ -67,6 +52,12 @@ export const ON_PURPOSE = [
     upTo: 2,
     at: ['@412x915 at 130%'],
     why: 'At this zoom Chrome draws the 3 px borders as 2, which CSS cannot know, so the foot lies up to 2 px lower than reckoned and touches the top of the city on a key that is down in the third row.',
+  },
+  {
+    check: 'fold',
+    sel: '.keys-grid',
+    at: ['@390x844 at 200%'],
+    why: 'The tray is lower than one key there, so there are no rows to move apart and its foot falls where it falls. The name and the city are whole.',
   },
   {
     check: 'contrast',

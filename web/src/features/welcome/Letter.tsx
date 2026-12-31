@@ -16,6 +16,8 @@ export const OUT_MS = 270;
 export const GONE_MS = OUT_MS + 60;
 /** A finger that moves less than this is a tap. */
 const SLOP = 6;
+/** Narrower than this, on a page zoomed far in: only the button stays in sight, and the links scroll with the words. */
+const TIGHT = 250;
 /** Pulled this far down it goes, or thrown: this fast, in px a ms, and this far. */
 const FAR = 80;
 const THROWN = { speed: 0.5, far: 20 };
@@ -71,11 +73,15 @@ export function Letter({
   const [risen, setRisen] = useState(false);
   const [closing, setClosing] = useState(false);
   const [written, setWritten] = useState(!creature);
+  const [tight, setTight] = useState(false);
+  /** The creature cannot come after all: the letter is whole without it. */
+  const [alone, setAlone] = useState(false);
   const act = useRef<Act | null>(null);
   const calls = useRef({ onClose, onGone });
   calls.current = { onClose, onGone };
 
   // Where it comes out. The strip grows as a station starts, so this follows it on every frame.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `tight` moves the links, so it is measured again
   useLayoutEffect(() => {
     const [box, out, page, text] = [layer.current, opening.current, sheet.current, words.current];
     const room = box?.parentElement;
@@ -90,6 +96,7 @@ export function Letter({
       out.style.width = `${at.width}px`;
       out.style.height = `${at.height}px`;
       out.style.setProperty('--most', `${at.most}px`);
+      setTight(at.width > 0 && at.width < TIGHT);
       page.toggleAttribute('data-scrolls', text.scrollHeight > text.clientHeight + 2);
       // The lines break elsewhere: there is no word left where the creature goes.
       if (width && width !== at.width) act.current?.over();
@@ -107,7 +114,7 @@ export function Letter({
       window.removeEventListener('resize', place);
       watch?.disconnect();
     };
-  }, [layout, live]);
+  }, [layout, live, tight]);
 
   // Up it comes: it has to have been drawn below once, for a transition to have a start.
   useLayoutEffect(() => {
@@ -123,12 +130,16 @@ export function Letter({
     const timer = setTimeout(
       async () => {
         const { perform } = await import('./act').catch(() => ({ perform: null }));
-        // Its code did not come, on a bad line: the letter is whole without it.
-        if (!perform) return setWritten(true);
         const [on, text] = [stage.current, words.current];
         const wrong = text?.querySelector<HTMLElement>('.welcome-wrong');
         if (left || !on || !text || !wrong) return;
         const right = [...text.querySelectorAll<HTMLElement>('.welcome-right > span')];
+        // Its code did not come, on a bad line, or its last word is out of sight, below the edge.
+        const foot = (el?: HTMLElement) => el?.getBoundingClientRect().bottom ?? 0;
+        if (!perform || foot(right.at(-1)) > foot(text) + 4) {
+          setWritten(true);
+          return setAlone(true);
+        }
         act.current = perform(
           { stage: on, wrong, right },
           { still, held, onWritten: () => setWritten(true) },
@@ -241,6 +252,11 @@ export function Letter({
     else page.dataset.back = '';
   };
 
+  const links = (['stations', 'changes'] as const).map((name) => (
+    <a key={name} className="welcome-link" href={way(name)} draggable={false}>
+      {LINKS[name]}
+    </a>
+  ));
   const down = closing || tucked;
   return (
     <div className="welcome" ref={layer} inert={!inUse}>
@@ -293,19 +309,16 @@ export function Letter({
               <p>{plainly(count)}</p>
               <p>{MONEY}</p>
               {SIGNED ? <p className="welcome-signed">{SIGNED}</p> : null}
+              {tight ? <div className="welcome-links">{links}</div> : null}
             </div>
             <div className="welcome-foot">
-              {(['stations', 'changes'] as const).map((name) => (
-                <a key={name} className="welcome-link" href={way(name)} draggable={false}>
-                  {LINKS[name]}
-                </a>
-              ))}
+              {tight ? null : links}
               <Key className="welcome-close" depth="flat" onClick={close}>
                 {CLOSE}
               </Key>
             </div>
           </div>
-          {creature ? (
+          {creature && !alone ? (
             <div
               className="welcome-stage"
               ref={stage}

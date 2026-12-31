@@ -416,6 +416,16 @@
   font-size: var(--size-name);
 }
 
+/* A page zoomed far in: its words on two lines, beside Stop. */
+@media (width < 260px) {
+  .screen-back {
+    gap: 5px;
+    padding-inline: 5px;
+    font-size: var(--size-key);
+    line-height: 1;
+  }
+}
+
 /* ---- LinkRow: the row that leads to another screen -------------------------------------- */
 /* The height is the one-line row's (58 px, the text centred in it). Two lines of words take the
    padding too: the key grows by the second line and keeps the same space above and below (#511). */

@@ -182,6 +182,38 @@ describe('last10', () => {
     expect(said(view)).toBe('Could not load the last 10.');
   });
 
+  it.each([true, false])(
+    'gives the keyboard to the heading when Try again goes (on it: %s)',
+    async (on) => {
+      const sample = createSampleStore();
+      let broken = true;
+      const client = createClient({
+        fetch: (input, init) =>
+          broken && String(input).includes('/api/history/')
+            ? Promise.reject(new TypeError('offline'))
+            : sample.server.fetch(input, init),
+      });
+      const seed = sample.server.seed();
+      seed.history = {};
+      const store = createStore({
+        client,
+        audio: createSampleAudio(),
+        storage: null,
+        poll: false,
+        seed,
+      });
+      await open({ store }, '7');
+      const again = screen.getByRole('button', { name: 'Try again' });
+      if (on) act(() => again.focus());
+      broken = false;
+      await act(async () => again.click());
+      await settle();
+      expect(rows()).toHaveLength(10);
+      expect(on ? screen.getByRole('heading', { level: 2 }) : document.body).toHaveFocus();
+      store.destroy();
+    },
+  );
+
   it('keeps the old list when it cannot refresh, and says it may be old', async () => {
     const view = render(
       <Scene slot={7} past="fail" old>

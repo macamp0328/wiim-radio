@@ -196,6 +196,12 @@
   touch-action: none;
 }
 
+.welcome-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
 .welcome-link {
   display: inline-flex;
   align-items: center;
@@ -228,6 +234,13 @@
 
   .key.welcome-close {
     padding-inline: 9px;
+  }
+}
+
+/* A page zoomed far in: a headline of fewer lines. */
+@container letter (max-width: 215px) {
+  .welcome-paper .welcome-words h2 {
+    font-size: var(--size-paper-song);
   }
 }
 

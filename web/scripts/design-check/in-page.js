@@ -15,7 +15,7 @@
     // already registered
   }
 
-  const TAP = 40;
+  let TAP = 40; // less on a page that is zoomed in
   const TAILS = 'Égjpqy,';
   const styles = new WeakMap();
   const cs = (el) => {
@@ -673,7 +673,8 @@
   const design = {};
   window.__design = design;
 
-  design.measure = ({ inset = 0, only = null } = {}) => {
+  design.measure = ({ inset = 0, only = null, tap = 40 } = {}) => {
+    TAP = tap;
     clipCache = new WeakMap();
     const faults = [];
     const seen = new Map();

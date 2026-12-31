@@ -295,6 +295,31 @@ describe('the creature', () => {
     expect(document.querySelector('.welcome-stage')).toBeNull();
   });
 
+  it('stays away when its words are out of sight, on a page zoomed far in', async () => {
+    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      // The last red word ends under the edge of what shows of the letter.
+      return new DOMRect(0, 0, 195, this.matches('.welcome-right > span:last-child') ? 200 : 100);
+    });
+    await visit();
+    for (const part of ['shell-tray', 'shell-strip'])
+      document
+        .querySelector('.stkey')
+        ?.after(Object.assign(document.createElement('div'), { className: part }));
+    await run(AFTER_MS + 10);
+    await act(() => import('./act'));
+    await run(RISE_MS + 50);
+    expect(written()).toBe(true);
+    expect(document.querySelector('.welcome-stage')).toBeNull();
+    // And the links scroll with the words, so that the button is always in sight.
+    const foot = document.querySelector('.welcome-foot');
+    expect(foot?.querySelectorAll('a')).toHaveLength(0);
+    expect(foot).toContainElement(button());
+    expect(document.querySelectorAll('.welcome-words a')).toHaveLength(2);
+    spy.mockRestore();
+  });
+
   it('is over at once when another screen comes over the letter', async () => {
     await visit();
     await act(() => import('./act'));

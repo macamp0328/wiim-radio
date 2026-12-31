@@ -252,6 +252,21 @@ the store clears it after a few seconds). The shell's `ToastHost` (a polite live
 header) draws it with the theme's `Toast` plate. The theme has no toast provider or hook of its
 own: it was removed so there is one way, not two.
 
+**A station that will not play** (`features/player/gone.ts`: which way it failed, and every place's
+words for it) is said on the paper over the deck. The paper lies under any screen that covers the deck,
+so there the toast says it, once for each failure and never on a try the page makes by itself. The
+map's sentence and the screensaver's large words go on saying it when the toast has gone.
+
+While the paper is up the tray has room at its foot (`features/keys/room.ts`), so the last stations
+scroll clear of it. The room goes when that moves no key: at once, or when the listener has scrolled out
+of it. The dial needs none, its needle being above the paper, and the one row of a phone on its side has
+none: there Escape clears the way, or Stop. Escape puts the paper away until the next failure, or the
+next try somebody asks for; the stream goes on being tried.
+
+**What has the keyboard hands it on when it goes**, with `preventScroll`, and only if it had it: the
+strip's Play and its picture to each other (`useHandOn` in `features/strip/CoverBox.tsx`), Last 10's Try
+again to the heading, and the paper to the station's key if that is in sight, else to Stop.
+
 **No sideways scroll.** Nothing a slot holds may widen the page: the shell's boxes can all shrink
 (`min-width: 0`) and the frame clips what still does not fit (`overflow-x: clip`). A unit test
 guards those rules; `npm run check:overflow` measures the real page in Chrome at 390 px on every
@@ -318,7 +333,8 @@ hidden tab's asking to once a minute.
 name, with whether it was sounding (`on`), held (`paused`) or `stopped`. On the first answer a
 visible page gets, on the public site and past the lock, it takes the station up. It is held first,
 `phone.status: 'paused'` with `ready: true`, and the stream is asked for: a refusal leaves it so,
-with no error and no tuning-in. It is only held, never asked for, after a pause, after
+with no error and no tuning-in, and lets go of the stream, so that nothing nobody hears is
+downloaded. It is only held, never asked for, after a pause, after
 `useFreshPage`'s own reload (`api/reload.ts`), under a `#/last10/<slot>` address, or while another
 tab of the site sounds (asked over a `BroadcastChannel`, which plain http has too). A station that left the lineup is forgotten. The strip's
 `Last:` line says a stopped one (`onAir.last`). **Draw "playing" with `sounds(station)`**, not
@@ -333,7 +349,9 @@ way to a TV, so `actions.castTap()` does nothing and no request goes to Google. 
 - `castMessages.ts`: what the phone and the TV say to each other, and what the TV must do with it.
   Both ends import it.
 - `castSender.ts`: Google's script behind a small interface, and `createSampleSender()`, which a bench
-  state or a test hands to `createSampleStore({ cast: { sender, tabStorage: null } })`.
+  state or a test hands to `createSampleStore({ cast: { sender, tabStorage: null } })`. **One line to the TV at a time:**
+  beside a second one, Chrome on Android brings the page none of the TV's answers. It also takes every `null` out of a
+  message to the TV, so nothing may hang on one arriving.
 - `casting.ts`: the timers, the messages said again until answered, and the tab's own note for a reload.
 
 While the TV has the sound, `place` is `tv`, and `playing`, `tuning` and `canStop` are the TV's.
@@ -489,7 +507,8 @@ has any of this but the words for a server that is away (below).
 **the build** (not the dev server: the built stylesheet's order differs) with the sample sets answering
 `/api`, and opens every route, every sample set and every bench state in headless Chrome, at the
 phone sizes 427x817 (Miles's Pixel 11 Pro with Chrome's bar showing, at both of its resolutions),
-360x640, 360x800, 384x832, 412x780, 412x790 (a Pixel 9), 412x915 and 320x568, at 412x915 zoomed to 130% (so 317 px wide), at 897x295
+360x640, 360x800, 384x832, 412x780, 412x790 (a Pixel 9), 412x915 and 320x568, at 412x915 zoomed to 130% (so 317 px wide), at 390x844
+zoomed to 175% and 200% (223 and 195 px wide), at 897x295
 (Miles's phone on its side), 915x412, at 568x320 and 667x375 (small phones on their side; with the
 bigger station keys too), and at 1180x820, 1440x900 and 1920x1080. The public site's deck is looked at once more at every size as a first visitor sees it, with the welcome letter on it; every other look, here and in `check:hold` and `check:motion`, is of somebody who has had it. Nothing leaves the machine and nothing reaches a speaker. The clock always says 10:48 PM,
 so it gives the same answer at any hour. Run it before a pull request that changes how anything looks.

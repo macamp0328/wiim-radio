@@ -274,6 +274,12 @@ sideways, a little over four keys in view. Keys are 114 px high, 131 (three line
 Under 700 px wide (#350) the column is 248 to 300 px, about three keys are in view and none is
 narrower than 87 px, the map covers the whole window, and under 650 px the strip leaves the city and the quality out.
 
+A page zoomed far in is a narrow one. Under 300 px wide the stations stand two to a row and the words of
+the bottom keys get smaller with the keys; under 270 px "Nothing playing" takes both lines of the folded
+strip, without the station that played last, and the open strip leaves the city and the quality out; under 260 px the back key has two lines; under 230 px the
+stations stand one to a row, "Last 10" has two lines, the open strip leaves its times out, a time in Last 10
+stands over its song, and the ON AIR sign is at 0.6 of its size.
+
 **The foot of a key never moves.** The side that shows is the depth less how far the face is down,
 so a key goes into its place and no neighbour, gap or row shifts.
 

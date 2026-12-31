@@ -76,7 +76,7 @@ function bytes(address: string): ArrayBuffer {
   return Uint8Array.from(text, (ch) => ch.charCodeAt(0)).buffer;
 }
 
-/** Fetches and unpacks the recordings, once. Unpacking needs no press. */
+/** Fetches and unpacks the recordings, once, and then has the output made. Neither needs a press. */
 export function loadSounds(): Promise<void> {
   loading ??= (async () => {
     const { TAKES } = await import('./takes');
@@ -89,6 +89,8 @@ export function loadSounds(): Promise<void> {
         }),
       );
     }
+    // Without this the first press makes it, late. No idle moments here: leave it to that press.
+    window.requestIdleCallback?.(makeOutput);
   })().catch(() => {
     loading = null; // silent this time; the next call tries again
   });
@@ -119,6 +121,21 @@ let context: AudioContext | null = null;
 let sounding: AudioNode | null = null;
 let rest: ReturnType<typeof setTimeout> | undefined;
 
+/**
+ * Making the output holds the page up for as long as the device's sound takes to answer (about a tenth of a
+ * second), so it is made while nobody is pressing anything, and put to sleep at once: a browser may start it by
+ * itself, on a page that was touched already or is installed as an app.
+ */
+function makeOutput(): void {
+  try {
+    if (context || !soundsOn() || typeof window.AudioContext !== 'function') return;
+    context = new window.AudioContext();
+    context.suspend().catch(() => {});
+  } catch {
+    // Sound is the least of it.
+  }
+}
+
 function wake(): AudioContext | null {
   if (typeof window.AudioContext !== 'function') return null;
   context ??= new window.AudioContext();
@@ -132,7 +149,8 @@ function wake(): AudioContext | null {
 
 /**
  * A finger is coming down on a key that has a sound: have the output ready by the time it lifts.
- * Only once a first sound has been asked for, since before that a touch cannot start one.
+ * Only if there is one: making it here would hold up the key. On the very first touch the browser may
+ * not let it wake yet; the press itself asks again.
  */
 export function readySound(): void {
   try {

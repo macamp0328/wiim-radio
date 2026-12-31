@@ -55,6 +55,23 @@ function CoverSide({ cover, at, saw }: { cover: Cover; at: At; saw: Box['saw'] }
   );
 }
 
+/**
+ * What stands in one place by turns (Play, the logo's link, the cover's button) hands the keyboard on:
+ * when one goes with the focus on it, the next has it. With no focus there, nobody's is moved.
+ */
+export function useHandOn<T extends HTMLElement>(focus: RefObject<boolean>): RefObject<T | null> {
+  const el = useRef<T>(null);
+  useLayoutEffect(() => {
+    const mine = el.current;
+    if (focus.current) mine?.focus({ preventScroll: true });
+    focus.current = false;
+    return () => {
+      focus.current = mine !== null && document.activeElement === mine;
+    };
+  }, [focus]);
+  return el;
+}
+
 /** The one thing to press on the square: the cover's button, or the logo's way to the screensaver. */
 function Press({
   cover,
@@ -65,18 +82,9 @@ function Press({
   cover: Cover | null;
   up: boolean;
   onTap: () => void;
-  /** Set when this goes with the keyboard on it, so that what takes its place has it again. */
   focus: RefObject<boolean>;
 }) {
-  const el = useRef<HTMLButtonElement & HTMLAnchorElement>(null);
-  useLayoutEffect(() => {
-    const mine = el.current;
-    if (focus.current) mine?.focus({ preventScroll: true });
-    focus.current = false;
-    return () => {
-      focus.current = mine !== null && document.activeElement === mine;
-    };
-  }, [focus]);
+  const el = useHandOn<HTMLButtonElement & HTMLAnchorElement>(focus);
   return cover ? (
     <button
       ref={el}
@@ -98,13 +106,15 @@ export function CoverBox({
   up,
   onTap,
   place,
+  focus,
 }: {
   box: Box;
   up: boolean;
   onTap: () => void;
   place: RefObject<HTMLDivElement | null>;
+  /** The keyboard was on what stood here before (`useHandOn`). */
+  focus: RefObject<boolean>;
 }) {
-  const focus = useRef(false);
   const sides: [At, Side | null][] = [
     ['front', box.front],
     ['next', box.next],
