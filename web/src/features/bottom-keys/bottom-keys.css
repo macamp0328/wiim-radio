@@ -28,6 +28,33 @@
   }
 }
 
+/* A page zoomed far in: the words get smaller with the keys, and "Last 10" stands on two lines. */
+@media (width < 300px) {
+  .bottom-keys {
+    gap: 3px;
+  }
+
+  .bottom-keys > .key {
+    font-size: min(var(--size-key-small), 5.4vw / var(--up));
+    white-space: normal;
+  }
+
+  .bottom-keys:has(> :nth-child(5)) > .key {
+    font-size: min(var(--size-key-small), 4.2vw / var(--up));
+  }
+
+  .bottom-keys > .key.bk-last10 {
+    flex-basis: 0;
+    text-align: center;
+  }
+}
+
+@media (width < 230px) {
+  .bottom-keys > .key.bk-last10 > span {
+    width: min-content;
+  }
+}
+
 /* Save and Share, wherever they sit. The doubled class beats the key's own sizes. */
 .key.bk-deck {
   height: 46px;

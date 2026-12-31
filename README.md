@@ -124,6 +124,8 @@ The front is a deck, like a portable radio:
   finger put down to stop a turning dial only stops it, however long it stays, and so does one put
   down on any keys that are still scrolling. This phone or
   computer remembers the choice. With "reduce motion" on, it is a plain list.
+- The browser's own zoom works too: far in, the stations stand two to a row and then one, so that every name
+  is whole.
 
 The deck is the same on every screen. A laptop, or a phone or tablet turned on its side, adds a
 narrow column on the right: the **Guide**, the next three hours of every station, each show a bar as
@@ -319,7 +321,8 @@ page say the signal is lost, with **Try again**, and ask whether you just turned
 The site is open in every country, but some stations choose where they can be heard. One that never
 starts says **Not reaching you**: it is likely your location or your VPN, or it is just having a bad
 day. A browser cannot tell which, so try another station. On the map, the guide, the screensaver or over
-a list of songs, a short message says it instead.
+a list of songs, a short message says it instead. The stations under the paper can be scrolled clear of
+it, and Escape on a keyboard puts it away.
 
 A page left open picks up a newer version by itself the next time you come back to it, without a
 word. Never while your phone is playing, or within an hour of a pause, or while you are in the

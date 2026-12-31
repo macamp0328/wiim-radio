@@ -1,9 +1,10 @@
-import type { ElementType, HTMLAttributes } from 'react';
+import type { ElementType, HTMLAttributes, Ref } from 'react';
 
 export type PaperProps = HTMLAttributes<HTMLElement> & {
   /** The sheet's heading, in handwriting with a ruled line under it. */
   title?: string;
   as?: ElementType;
+  ref?: Ref<HTMLElement>;
 };
 
 /** The handwritten sheet: pale paper, ink outline, a hard shadow, Caveat type. */

@@ -110,6 +110,17 @@ const EXCEPTIONS: Record<string, string[]> = {
     'tv/tv.css | .tv-loading | font-size: 6vh',
     'tv/tv.css | .tv-loading | font-family: system-ui, sans-serif',
   ],
+  'A page zoomed to 150% and more (under 300 px wide): the browser draws every px that much larger, so a word that must fit is fewer of them':
+    [
+      'shell/shell.css | .shell-header .key | font-size: 11px',
+      'features/bottom-keys/bottom-keys.css | .bottom-keys > .key | font-size: min(var(--size-key-small), 5.4vw / var(--up))',
+      'features/bottom-keys/bottom-keys.css | .bottom-keys:has(> :nth-child(5)) > .key | font-size: min(var(--size-key-small), 4.2vw / var(--up))',
+      'features/player/player.css | .player-joke | font-size: 14px',
+      'features/strip/strip.css | .panel.strip[data-saver] :is(.strip-idle, .strip-quiet) | font-size: 15px',
+      'features/strip/strip.css | .panel.strip[data-saver] :is(.strip-idle, .strip-quiet) | font-size: 14px',
+      'features/strip/strip.css | .strip-key > span | font-size: 11px',
+      'features/strip/strip.css | .strip-key > span | font-size: 10px',
+    ],
   'The music note, in the device font': [
     'features/screensaver/screensaver.css | .saver-note | font: 700 20px / 1 system-ui',
   ],

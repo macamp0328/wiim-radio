@@ -54,6 +54,12 @@ export const ON_PURPOSE = [
     why: 'At this zoom Chrome draws the 3 px borders as 2, which CSS cannot know, so the foot lies up to 2 px lower than reckoned and touches the top of the city on a key that is down in the third row.',
   },
   {
+    check: 'fold',
+    sel: '.keys-grid',
+    at: ['@390x844 at 200%'],
+    why: 'The tray is lower than one key there, so there are no rows to move apart and its foot falls where it falls. The name and the city are whole.',
+  },
+  {
     check: 'contrast',
     sel: '.light-letters span',
     why: 'The ON AIR sign is dark when nothing plays (decisions.md, section 2). Its state is said in words for a screen reader.',

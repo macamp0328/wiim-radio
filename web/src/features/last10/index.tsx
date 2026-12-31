@@ -2,7 +2,7 @@
 // Share on every song. The shell draws the sheet and its close key; this draws what is on it.
 // `slot` is the station's slot from #/last10/<slot>; without it, the playing station's.
 // A station with a story (#321) has its line to choose by above the songs, and the paper turns over.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type HistoryEntry, LOCAL_SLOT, songKey, useOnAir } from '../../api';
 import { chooseLine } from '../../stories';
 import { Key } from '../../theme';
@@ -135,6 +135,21 @@ export default function Last10({ slot, about = false }: { slot?: string; about?:
   }
 
   const retry = Boolean(station && past?.error);
+  // It goes when the songs come. With the keyboard on it, the paper's heading has that next.
+  const words = useRef<HTMLParagraphElement>(null);
+  const onRetry = useRef(false);
+  const retryKey = useCallback((key: HTMLButtonElement | null) => {
+    return () => {
+      onRetry.current = key !== null && document.activeElement === key;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    if (retry || !onRetry.current) return;
+    onRetry.current = false;
+    words.current?.parentElement
+      ?.querySelector<HTMLElement>('.last10-head')
+      ?.focus({ preventScroll: true });
+  }, [retry]);
   const ruled = !station || !entries?.length;
   const used = ruled ? 1 + Number(retry) : (entries?.length ?? LINES);
 
@@ -172,12 +187,13 @@ export default function Last10({ slot, about = false }: { slot?: string; about?:
       ) : null}
       {/* Always in the page, so a screen reader hears it change. Not role="status": the shell's
           one toast owns that role. */}
-      <p className="last10-said" data-ruled={ruled || undefined} aria-live="polite">
+      <p className="last10-said" ref={words} data-ruled={ruled || undefined} aria-live="polite">
         {said}
       </p>
       {station && past && retry ? (
         <div className="last10-try">
           <Key
+            ref={retryKey}
             className="last10-retry"
             depth="low"
             aria-disabled={past.loading}
