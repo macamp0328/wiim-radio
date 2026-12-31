@@ -12,7 +12,8 @@ import { left } from './kept';
 import { spotOf } from './places';
 
 const roads = vi.hoisted(() => ({ theLand: vi.fn(), askRoads: vi.fn() }));
-vi.mock('./roads', () => ({ ...roads, breathe: () => Promise.resolve() }));
+vi.mock('./packed', () => ({ askRoads: roads.askRoads }));
+vi.mock('./roads', () => ({ theLand: roads.theLand, breathe: () => Promise.resolve() }));
 
 /** 21 Dec 2026, 18:17 UTC. */
 const NOW = Date.UTC(2026, 11, 21, 18, 17) / 1000;
