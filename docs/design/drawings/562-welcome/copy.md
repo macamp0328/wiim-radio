@@ -19,8 +19,11 @@ simply providing a more pleasant front door". The stations made the radio, long 
 "we're excited". The letter (set C) says "I"; the other two say nothing about who is talking.
 
 **The register.** Dry and certain. It states the thing and stops. The grudge is worn lightly: one jab, at the top, and
-then the radio. The README already does this: "Radio was already on." All the spite in that line is in the word
+then the radio. The README already does this: "Radio was already on." All the edge in that line is in the word
 "already".
+
+**The edge is shown, never said.** No line names the spite: Miles finds that "too on the nose" (31 Dec 2026). In the letter it
+shows in one place, the creature's correction.
 
 **Aim it at:** streaming companies, algorithms that choose for you, AI slop, and where the money goes.
 
@@ -136,16 +139,16 @@ Some DJs bring their own records.
 
 ### Set C: a short letter (chosen, and approved 31 Dec 2026)
 
-**Headline:** Radio was already on. I made it a front door, out of spite.\
+**Headline:** Radio was already on. I made it a front door.\
 **Body:**\
 Streaming was a solution in search of a problem.\
 Eighteen live stations. Touch one. Free, no account. Some DJs bring their own records.\
 Most are paid for by the people who listen. If one gets you, send it some money, not me.
 
-*55 words in all, 42 in the body. About 14 seconds. The creature crosses out 3 more, below.*
+*52 words in all, 42 in the body. About 13 seconds. The creature crosses out 3 more, below.*
 
-The headline is Miles's. It is 13 words where the brief asked for under 8, and it was "I made a radio out of spite." until he
-pointed out that nobody here made a radio.
+The headline is Miles's. It is 10 words where the brief asked for under 8. The draft's was "I made a radio out of spite.":
+nobody here made a radio, and it said the spite out loud.
 
 - **Dismiss:** a button, "Fair enough". It is what the reader would say, and it promises nothing it does not do: it closes the letter and plays nothing. As drawn, a touch on a station plays it and the letter stays.
 - **Links:** "The stations" and "What changed"
@@ -159,12 +162,11 @@ Not used:
 | Other headlines | Other bodies |
 | --- | --- |
 | Radio did not need fixing. | Streaming was a solution in search of a problem. Radio was already on. Eighteen live stations, free, no account. Touch one. |
-| A front door, built on a grudge. | Nothing here is learning what you like. Eighteen live stations, free. Touch one. If it gets you, send it some money, not me. |
 | A short complaint, with music. | A computer can guess what you like. Some of these DJs will play you what you don't, yet. Eighteen live stations. Touch one. |
 
 #### What the creature crosses out
 
-The headline is rude, then line two loses its nerve and says something polite. The creature puts the nerve back. The
+The headline is calm, and line two is polite. Then the creature corrects it, and that is where the edge shows. The
 polite half has to be something a person would really write: if it is already a joke, there is nothing to correct.
 b is the one. a and c are the record.
 
@@ -201,12 +203,12 @@ after that. **Hinted** means they would have to work it out. **Gap** means it is
 | It is free | yes | yes, "no bill" | late |
 | No account | **gap** | yes | late |
 | Listeners pay for it | **gap** | yes, just | late |
-| There is a grudge | hinted, "already" | hinted, "still" | yes |
+| There is a grudge | hinted, "already" | hinted, "still" | shown, by the creature |
 
 - **No set says "touch it and it plays".** The deck does: the key goes down and the sound starts. If testers hesitate, "Touch one, it plays." is two more words for A.
 - **A's gaps are its price.** The keys behind it fill some, with real songs and shows. For "no account", use its first other body.
 - **"People pick the music" is late and careful in every set.** Said strongly it would be the most exciting line on the page, and not true of all 18. The stations page is where to tell it properly.
-- **C is the slow one.** It earns its time with the headline or not at all. The creature also holds the eye on line two for about five seconds, so "Touch one" comes later still. The keys above the letter have to say it meanwhile.
+- **C is the slow one.** It earns its time with the creature or not at all. The creature also holds the eye on line two for about five seconds, so "Touch one" comes later still. The keys above the letter have to say it meanwhile.
 
 ## 4. The stations page
 
@@ -349,9 +351,10 @@ All on 31 Dec 2026, except the second.
 
 | Question | Decided |
 | --- | --- |
-| How much spite, and what is crossed out? | Warm: Streaming was a solution ~~we all needed.~~ **in search of a problem.** |
+| How sharp, and what is crossed out? | Warm: Streaming was a solution ~~we all needed.~~ **in search of a problem.** |
 | Which set? | C, the letter (30 Dec 2026) |
-| The headline? | His own: "Radio was already on. I made it a front door, out of spite." |
+| May a line name the spite? | No. It is shown, by the creature, and never said |
+| The headline? | His own: "Radio was already on. I made it a front door." |
 | Name a company? | No |
 | What does the button say? | "Fair enough", as set C has it |
 | Does the letter say "I"? | Yes |
