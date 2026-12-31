@@ -1,14 +1,16 @@
 // One picture of the road trip: the land, the stations' pools and faces, and the car.
-import type { Look } from '../../api';
+import { stationColours } from '../../theme/station';
 import { FEEL, MILE } from './feel';
-import { CREAM, drawLand, INK, type Land } from './land';
+import { drawLand, type Land } from './land';
 import { far } from './near';
+import type { Palette } from './palette';
 import { PICTURE, type Pictures } from './pictures';
 import type { Place, Spot } from './places';
 import { ease, type Trip } from './trip';
 
 export interface Scene {
   ctx: CanvasRenderingContext2D;
+  colours: Palette;
   trip: Trip;
   land: Land | null;
   dpr: number;
@@ -39,20 +41,25 @@ interface Block extends Spot {
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const FULL = Math.PI * 2;
 
-/** The station's own hue, thinned. The local one is white, and one with no look neutral. */
-const tint = (look: Look, l: number, c: number, alpha: number) =>
-  `oklch(${l} ${look.white ? 0 : c} ${look.hue} / ${alpha})`;
+/** The middle of a key's own plastic: pale, and full of its hue. */
+function plastic(place: Place): string {
+  const { face, lip } = stationColours(place.look);
+  return face.match(/oklch\([^)]*\)/g)?.[1] ?? lip;
+}
 
 function pools(ctx: CanvasRenderingContext2D, places: readonly Place[], z: number): void {
   for (const s of places) {
     // From far off a small station's reach is a pixel or two: never less than a dot.
     ctx.beginPath();
     ctx.arc(s.x, s.y, Math.max(s.reach, 3 / z), 0, FULL);
-    ctx.fillStyle = tint(s.look, 0.82, 0.14, 0.42);
+    ctx.globalAlpha = 0.45;
+    ctx.fillStyle = plastic(s);
     ctx.fill();
+    ctx.globalAlpha = 0.8;
     ctx.lineWidth = 2 / z;
-    ctx.strokeStyle = tint(s.look, 0.6, 0.16, 0.8);
+    ctx.strokeStyle = stationColours(s.look).side;
     if (s.reach * z > 5) ctx.stroke();
+    ctx.globalAlpha = 1;
   }
 }
 
@@ -83,7 +90,7 @@ export function spread(heads: Shown[], blocks: readonly Block[], wide: number, n
   }
 }
 
-function label(ctx: CanvasRenderingContext2D, words: string, x: number, y: number): void {
+function label({ ctx, colours }: Scene, words: string, x: number, y: number): void {
   const size = 13;
   ctx.font = `400 ${size}px "Bagel Fat One", sans-serif`;
   ctx.textAlign = 'center';
@@ -91,25 +98,25 @@ function label(ctx: CanvasRenderingContext2D, words: string, x: number, y: numbe
   const w = ctx.measureText(words).width + 10;
   ctx.beginPath();
   ctx.roundRect(x - w / 2, y - size * 0.7, w, size * 1.4, 6);
-  ctx.fillStyle = CREAM;
+  ctx.fillStyle = colours.cream;
   ctx.fill();
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = INK;
+  ctx.strokeStyle = colours.ink;
   ctx.stroke();
-  ctx.fillStyle = INK;
+  ctx.fillStyle = colours.ink;
   ctx.fillText(words, x, y + 0.5);
 }
 
-function drawFace({ ctx, playing, faceOf }: Scene, s: Shown, sing: boolean): void {
+function drawFace({ ctx, colours, playing, faceOf }: Scene, s: Shown, sing: boolean): void {
   const { place, x, y, size } = s;
   if (place.slot === playing) {
-    // On air: a white disc ringed in the station's neon, as on the signal map.
+    // On air: a pale disc ringed in the station's neon, as on the signal map.
     ctx.beginPath();
     ctx.arc(x, y, size / 2 + 3, 0, FULL);
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = colours.cream;
     ctx.fill();
     ctx.lineWidth = 3;
-    ctx.strokeStyle = tint(place.look, 0.7, 0.2, 1);
+    ctx.strokeStyle = stationColours(place.look).neon;
     ctx.stroke();
   }
   const pics = faceOf(place);
@@ -122,16 +129,16 @@ function drawFace({ ctx, playing, faceOf }: Scene, s: Shown, sing: boolean): voi
   // Until its picture is ready, and if that never comes.
   ctx.beginPath();
   ctx.arc(x, y, size / 2, 0, FULL);
-  ctx.fillStyle = tint(place.look, 0.85, 0.13, 1);
+  ctx.fillStyle = plastic(place);
   ctx.fill();
   ctx.lineWidth = 2;
-  ctx.strokeStyle = INK;
+  ctx.strokeStyle = colours.ink;
   ctx.stroke();
 }
 
 /** Faces clear of each other and of the car, each on a stalk from its city. `between` goes under them. */
 function drawHeads(scene: Scene, heads: Head[], blocks: Block[], between?: () => void): void {
-  const { ctx, trip } = scene;
+  const { ctx, colours, trip } = scene;
   spread(
     heads,
     blocks,
@@ -140,7 +147,7 @@ function drawHeads(scene: Scene, heads: Head[], blocks: Block[], between?: () =>
   );
   ctx.lineCap = 'round';
   for (const h of heads) {
-    ctx.strokeStyle = INK;
+    ctx.strokeStyle = colours.ink;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(h.dot.x, h.dot.y);
@@ -148,18 +155,18 @@ function drawHeads(scene: Scene, heads: Head[], blocks: Block[], between?: () =>
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(h.dot.x, h.dot.y, 3, 0, FULL);
-    ctx.fillStyle = INK;
+    ctx.fillStyle = colours.ink;
     ctx.fill();
   }
   between?.();
   for (const h of heads) drawFace(scene, h, h.sing);
   for (const h of heads) {
-    if (h.up > 0.35) label(ctx, h.place.short, h.x, h.y + h.size / 2 + 3);
+    if (h.up > 0.35) label(scene, h.place.short, h.x, h.y + h.size / 2 + 3);
   }
 }
 
 function drawCar(
-  ctx: CanvasRenderingContext2D,
+  { ctx, colours }: Scene,
   at: Spot,
   turn: number,
   { size, lift, speed }: { size: number; lift: number; speed: number },
@@ -170,7 +177,8 @@ function drawCar(
   ctx.save();
   ctx.translate(2 + lift * 0.2, 3 + lift);
   ctx.rotate(turn);
-  ctx.fillStyle = 'rgb(42 26 46 / 0.28)';
+  ctx.globalAlpha = 0.28;
+  ctx.fillStyle = colours.ink;
   ctx.beginPath();
   ctx.roundRect(-19, -11, 38, 22, 8);
   ctx.fill();
@@ -179,8 +187,8 @@ function drawCar(
   // Its lights reach further the faster it goes.
   const beam = 26 + speed * 46;
   const glow = ctx.createLinearGradient(18, 0, 18 + beam, 0);
-  glow.addColorStop(0, 'rgb(255 248 230 / 0.95)');
-  glow.addColorStop(1, 'rgb(255 248 230 / 0)');
+  glow.addColorStop(0, `${colours.cream}f2`);
+  glow.addColorStop(1, `${colours.cream}00`);
   ctx.fillStyle = glow;
   ctx.beginPath();
   ctx.moveTo(17, -8);
@@ -188,7 +196,7 @@ function drawCar(
   ctx.lineTo(18 + beam, 8 + beam * 0.32);
   ctx.lineTo(17, 8);
   ctx.fill();
-  ctx.fillStyle = INK;
+  ctx.fillStyle = colours.ink;
   for (const [x, y] of [
     [-12, -13],
     [6, -13],
@@ -198,13 +206,13 @@ function drawCar(
     ctx.fillRect(x, y, 8, 5);
   }
   ctx.lineWidth = 2.6;
-  ctx.strokeStyle = INK;
-  ctx.fillStyle = CREAM;
+  ctx.strokeStyle = colours.ink;
+  ctx.fillStyle = colours.cream;
   ctx.beginPath();
   ctx.roundRect(-19, -10.5, 38, 21, 7);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = INK;
+  ctx.fillStyle = colours.ink;
   ctx.beginPath();
   ctx.roundRect(3, -7.5, 6, 15, 2.5);
   ctx.roundRect(-13, -7, 4, 14, 2);
@@ -290,7 +298,7 @@ function lookingIn(scene: Scene): Shown[] {
     const over = said.find((o) => Math.abs(o.x - x) < o.half + half && Math.abs(o.y - y) < 21);
     if (over) y = over.y + (y < over.y || over.y > room.high - 40 ? -21 : 21);
     said.push({ x, y, half });
-    label(ctx, words, x, y);
+    label(scene, words, x, y);
     shown.push(at);
   }
   return shown;
@@ -298,12 +306,12 @@ function lookingIn(scene: Scene): Shown[] {
 
 /** Draws it all. What it gives back are the faces a finger can tap close up. */
 export function paint(scene: Scene): Shown[] {
-  const { ctx, trip, land, dpr, now } = scene;
+  const { ctx, colours, trip, land, dpr, now } = scene;
   const { wide, high } = trip.room;
   const { car, depth, hop } = trip;
   const view = trip.view();
   const under = (z: number) => pools(ctx, trip.places, z);
-  drawLand(land, { ctx, view, wide, high, dpr, under });
+  drawLand(land, { ctx, colours, view, wide, high, dpr, under });
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   const at = trip.onScreen(car, view);
@@ -320,7 +328,7 @@ export function paint(scene: Scene): Shown[] {
   const mine = () => {
     const alpha = ctx.globalAlpha;
     ctx.globalAlpha = 1;
-    drawCar(ctx, at, car.turn, { size: 0.8 + 0.2 * near, lift, speed: car.speed });
+    drawCar(scene, at, car.turn, { size: 0.8 + 0.2 * near, lift, speed: car.speed });
     ctx.globalAlpha = alpha;
   };
   const body = [{ x: at.x, y: at.y, size: 40 }];

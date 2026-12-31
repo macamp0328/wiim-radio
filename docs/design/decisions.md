@@ -762,8 +762,15 @@ The same page, where there is no house.
   with the finger leading the car** (30 Dec 2026), after driving the rough version: "for driving, just did the demo. I
   like "drive" and finger leads the car". No key there says Drive, so it is read as Dive.
 - The other ways (stay close, the lens, held to the road, one highway as a dial) stay as drawings that were not picked.
-- **Building it for real is a separate go, which he has not given.**
-- Still open: whether it was smooth on his phone, and whether Dive comes back up too soon after he lets go.
+- **The go to build it** (31 Dec 2026): "yes, build away. I told you what I liked". It is `web/src/features/road/`, at `#/road`, with
+  the drawing's own numbers for how it feels.
+- **Proposed while building, his to change:** the car starts where he left it, else (the page just opened) at the station that
+  plays, else at Chapel Hill. With nobody in reach the key says "Drive to" the nearest and the car goes by itself, so there is no dead end and a way for
+  whoever cannot drag (`inspiration.md`, lesson 8). A tap on a face close up drives there and never tunes. There is no strip: the
+  dark line on the card has what the station in reach plays, and the one that is on has a ring on the map and its key held down.
+  Close up only, a wide window sees further than a phone, and there the card stands in the corner.
+- **Still open:** where one gets into it (three ways are drawn, nothing leads there yet), whether it is smooth on his phone, and
+  whether it comes back up too soon after he lets go. It goes live only when he has driven it and says yes.
 
 ## 24. The welcome letter (#562, #571)
 

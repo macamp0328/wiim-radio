@@ -4,8 +4,10 @@
 //
 // A line is a flat list of numbers: x, y, x, y, in kilometres. Until the roads have come, and when they do
 // not, the maps' own small country (features/map/country.ts) stands in for the land.
+
 import { COAST, INLAND_LAKES, SHORE, STATE_LINES } from '../map/country';
 import { KM } from '../map/geo';
+import type { Palette } from './palette';
 import type { LandBy, View } from './trip';
 
 export type Line = number[];
@@ -320,16 +322,12 @@ export async function makeLand(text: string, breathe: () => Promise<void>): Prom
   return { levels, towns: townsIn(parts.get('towns') ?? ''), by: landIn(shores) };
 }
 
-/** Only stations have colour: all of this is ink, cream and what lies between. */
-export const INK = '#2a1a2e';
-export const CREAM = '#fff8e6';
-const GROUND = '#e3d3b1';
-const WATER = '#f6efe0';
-
 let rough: { land: Path2D; lines: Path2D; lakes: Path2D } | null = null;
 
 export interface Draw {
   ctx: CanvasRenderingContext2D;
+  /** Only stations have colour: all of the land is ink, cream and what lies between. */
+  colours: Palette;
   view: View;
   wide: number;
   high: number;
@@ -340,7 +338,7 @@ export interface Draw {
 }
 
 /** The country before its roads have come. */
-function drawRough({ ctx, view, wide, high, dpr, under }: Draw): void {
+function drawRough({ ctx, colours, view, wide, high, dpr, under }: Draw): void {
   rough ??= {
     land: new Path2D(COAST),
     lines: new Path2D(STATE_LINES),
@@ -351,14 +349,14 @@ function drawRough({ ctx, view, wide, high, dpr, under }: Draw): void {
     ctx.setTransform(z * dpr, 0, 0, z * dpr, (wide / 2 - x * z) * dpr, (high / 2 - y * z) * dpr);
   inKm();
   ctx.scale(1 / KM, 1 / KM);
-  ctx.fillStyle = GROUND;
+  ctx.fillStyle = colours.ground;
   ctx.fill(rough.land);
-  ctx.fillStyle = WATER;
+  ctx.fillStyle = colours.water;
   ctx.fill(rough.lakes);
   inKm();
   under(z);
   ctx.scale(1 / KM, 1 / KM);
-  ctx.strokeStyle = INK;
+  ctx.strokeStyle = colours.ink;
   ctx.lineWidth = (KM / z) * 0.8;
   ctx.globalAlpha = 0.3;
   ctx.stroke(rough.lines);
@@ -370,10 +368,10 @@ function drawRough({ ctx, view, wide, high, dpr, under }: Draw): void {
 
 /** One picture of the land. `land` is null until the roads have come. */
 export function drawLand(land: Land | null, draw: Draw): void {
-  const { ctx, view, wide, high, dpr, under } = draw;
+  const { ctx, colours, view, wide, high, dpr, under } = draw;
   const { x, y, z } = view;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = WATER;
+  ctx.fillStyle = colours.water;
   ctx.fillRect(0, 0, wide, high);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
@@ -403,21 +401,21 @@ export function drawLand(land: Land | null, draw: Draw): void {
   ctx.setTransform(z * dpr, 0, 0, z * dpr, (wide / 2 - x * z) * dpr, (high / 2 - y * z) * dpr);
   // Lines grow as you come down to them, from a thread to a road.
   const near = Math.max(0, Math.min(1, (z - 0.1) / 1.9));
-  fill(level.land, GROUND);
-  line(level.rivers, WATER, 1 + near);
-  fill(level.lakes, WATER);
+  fill(level.land, colours.ground);
+  line(level.rivers, colours.water, 1 + near);
+  fill(level.lakes, colours.water);
   under(z);
-  line(level.borders, INK, 0.7 + near * 0.7, 0.3);
-  line(level.shore, INK, 1 + near * 0.6, 0.75);
-  line(level.state, INK, 0.8, 0.3);
-  line(level.federal, INK, 0.5 + near * 0.8, 0.25 + near * 0.3);
-  line(level.interstate, INK, 0.7 + near * 3.1, 0.35 + near * 0.65);
-  if (near > 0.35) line(level.interstate, CREAM, near * 1.3);
+  line(level.borders, colours.ink, 0.7 + near * 0.7, 0.3);
+  line(level.shore, colours.ink, 1 + near * 0.6, 0.75);
+  line(level.state, colours.ink, 0.8, 0.3);
+  line(level.federal, colours.ink, 0.5 + near * 0.8, 0.25 + near * 0.3);
+  line(level.interstate, colours.ink, 0.7 + near * 3.1, 0.35 + near * 0.65);
+  if (near > 0.35) line(level.interstate, colours.cream, near * 1.3);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (z > 0.7) drawTowns(land.towns, draw);
 }
 
-function drawTowns(towns: readonly Town[], { ctx, view, wide, high }: Draw): void {
+function drawTowns(towns: readonly Town[], { ctx, colours, view, wide, high }: Draw): void {
   ctx.font = '400 17px VT323, monospace';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
@@ -427,8 +425,8 @@ function drawTowns(towns: readonly Town[], { ctx, view, wide, high }: Draw): voi
     const py = (t.y - view.y) * view.z + high / 2;
     if (px < -90 || px > wide + 9 || py < -9 || py > high + 9) continue;
     if (t.people < 500 && view.z < 1.15) continue;
-    ctx.fillStyle = INK;
-    ctx.strokeStyle = GROUND;
+    ctx.fillStyle = colours.ink;
+    ctx.strokeStyle = colours.ground;
     ctx.lineWidth = 3;
     ctx.fillRect(px - 3, py - 3, 6, 6);
     // The larger town comes first, and keeps its name where two would run together.

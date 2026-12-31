@@ -81,7 +81,7 @@ docs/station-stories/   Written "about this station" pieces, one file a station 
 docs/station-loudness.md  How loud each station runs, as measured on 28 and 29 Dec 2026, what matching them would take and what was chosen (#247)
 docs/station-research.md  What is known about current and possible stations: who picks the music, measured streams, song data, and background on independent radio
 docs/casting.md         Publishing the Cast app with Google: the day's steps, every answer for the form, and what Google asks of the page (#334)
-docs/road-trip-research.md  Where true roads, scenery and each station's reach would come from for a drivable map, with sizes (#437; research only, nothing built)
+docs/road-trip-research.md  Where true roads, scenery and each station's reach would come from for a drivable map, with sizes (#437; what is built is `web/src/features/road/`)
 
 web/                    The On Air page (epic #61): Vite + React + TypeScript, its own toolchain (see `docs/agents/web.md`)
   functions/api/        the public site's proxy: a Cloudflare Pages Function from /api/* to the Lambda Function URL (tests in proxy.test.ts)

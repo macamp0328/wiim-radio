@@ -17,6 +17,7 @@ import { type Car, left } from './kept';
 import { type Land, roughShore } from './land';
 import { howFar } from './near';
 import { paint, type Shown } from './paint';
+import { type Palette, paletteOf } from './palette';
 import { draw, faceSvg, pictures } from './pictures';
 import { CHAPEL_HILL, type Place, placesOf } from './places';
 import { breathe, theLand } from './roads';
@@ -24,7 +25,6 @@ import { Trip } from './trip';
 import { Waits } from './Waits';
 import './road.css';
 
-const INK = '#2a1a2e';
 const ARROWS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 /** The roads are late when they have not come by now. Sooner than that nobody needs to be told. */
 const LATE_MS = 1200;
@@ -96,6 +96,7 @@ export default function Road({ from }: { from?: Car }) {
     if (!box || !paper) return;
     let [asked, timer, dpr] = [0, 0, 0];
     let said = '';
+    let colours: Palette | null = null;
 
     const size = () => {
       const { width, height } = box.getBoundingClientRect();
@@ -126,9 +127,10 @@ export default function Road({ from }: { from?: Car }) {
       const next = trip.step(time);
       tell();
       if (ctx) {
+        colours ??= paletteOf(paper);
         const { faces: looks, ...rest } = now.current;
         const faceOf = (s: Place) => pictures.get(looks.get(s.slot) ?? '');
-        shown.current = paint({ ctx, trip, dpr, now: time, faceOf, ...rest });
+        shown.current = paint({ ctx, colours, trip, dpr, now: time, faceOf, ...rest });
       }
       if (next === 'frame') again();
       else if (next !== null) timer = window.setTimeout(again, next);
@@ -220,7 +222,7 @@ export default function Road({ from }: { from?: Car }) {
     void (async () => {
       for (const one of room.querySelectorAll<HTMLElement>('[data-face]')) {
         const { face = '', pose } = one.dataset;
-        const pic = await draw(faceSvg(one, INK));
+        const pic = await draw(faceSvg(one, paletteOf(one).ink));
         if (pic) pictures.set(face, { ...pictures.get(face), [pose as 'rest' | 'sing']: pic });
         await breathe();
         if (!wanted) return;

@@ -1,8 +1,9 @@
 # Road trip: drive a small car across the country (#437)
 
 > **Where it stands:** **A, dive and rise, with the finger leading the car, is picked** (Miles, 30 Dec 2026, after driving the rough
-> version). The other ways stay as drawings that were not picked. Building it for real is a separate go, which he has not given.
-> Still open: whether it was smooth on his phone, and whether it comes back up too soon. His words are in
+> version), and he gave the go to build it on 31 Dec 2026: "yes, build away. I told you what I liked". It is in `web/src/features/road/`, at
+> `#/road`. The other ways stay as drawings that were not picked. Still open: the way in (just below), whether it is smooth on his phone,
+> and whether it comes back up too soon. His words are in
 > [`decisions.md`](../../decisions.md), section 23. Issue [#437](https://github.com/macamp0328/wiim-radio/issues/437), and where the map data comes from is in
 > [`docs/road-trip-research.md`](../../../road-trip-research.md).
 
@@ -11,6 +12,20 @@ driving, and between two ways of using your finger. It opens at Chapel Hill, wit
 
 **It is silent, and driving never changes what is on.** Only the labelled key at the foot does. Roads, rivers, lakes, coast, state
 lines and towns are where they really are. The faces are the page's own.
+
+## The way in
+
+Nothing leads to the real one yet but its address. Three ways, drawn on the real page at 427 px:
+
+<img src="img/way-in-a-427.webp" width="260" alt="The signal map with a small white car standing on it below the Gulf coast, with no word on it."> <img src="img/way-in-b-427.webp" width="260" alt="The signal map with two keys at its foot: Screensaver and Road trip."> <img src="img/way-in-c-427.webp" width="260" alt="More, with a row Road trip, Drive from station to station, under Signal map.">
+
+- **A. A car stands on the signal map.** It has no word on it. Tap it and you are in it. Some people will find it and some will miss it.
+- **B. A key beside Screensaver on the map.** Everybody who opens the map sees what it is. On a small phone the map has little room for it.
+- **C. A row in More, under Signal map.** The plainest, and the farthest from the map it belongs to. More grows by a row.
+
+**My pick is A.** The map is already the country, and a car on it looks like what it does (`inspiration.md`, lessons 1 and 3: it looks
+like what it does, and a part of it shows). It leaves the map as it is, and On Air wants people to explore. It would say "Road trip" to a
+screen reader and on a mouse held over it. If too few find it, B can come later.
 
 ## The same in every way
 
@@ -149,6 +164,9 @@ node docs/design/drawings/437-road-trip/source/build.mjs [packed.json]          
 node docs/design/drawings/437-road-trip/source/check.mjs [folder]                        # drives every way by touch; takes the pictures
 node docs/design/drawings/437-road-trip/source/roads-try.mjs                             # 15 trips held to the road
 node docs/design/drawings/437-road-trip/source/pace.mjs                                  # frames a second
+python3 -I docs/design/drawings/437-road-trip/source/to_app.py <packed.json>             # the same land for the page: web/src/features/road/land.txt
+cd web && node ../docs/design/drawings/437-road-trip/source/ways.mjs                     # the three ways in, on the real page
+cd web && node ../docs/design/drawings/437-road-trip/source/one-file.mjs <out.html>      # the real screen in one silent file with sample songs, to try on a phone
 ```
 
 `smooth.html`, `smooth.mjs` and `try-smooth.mjs` made the first page you were sent, the one that only says "Smooth" or "Not smooth".
