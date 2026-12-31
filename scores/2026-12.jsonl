@@ -930,3 +930,7 @@
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798730010, "seconds": 2389, "right": 2389}
 {"station": "The Current", "kind": "ahead", "at": 1798740944, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798740934, "seconds": 2389, "right": 2389}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798751865, "show": "BACHFEST", "seconds": 900, "right": 874, "standing": 1175, "counted": true, "stream": -3, "card": 25, "timed": -2}
+{"station": "WKCR 89.9", "kind": "doubted", "at": 1798751540, "doubted": 324, "scored": true}
+{"station": "WKCR 89.9", "kind": "ahead", "at": 1798751548, "seconds": 3.3}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798751540, "seconds": 2389, "right": 2389}
