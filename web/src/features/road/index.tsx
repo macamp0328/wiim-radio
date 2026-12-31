@@ -2,12 +2,16 @@
 // them. Everything of it, its roads above all, is asked for only here, when somebody opens it.
 import { type ComponentType, useCallback, useEffect, useState } from 'react';
 import { Key } from '../../theme';
+import type { Car } from './kept';
 import { askRoads } from './roads';
+import { Waits } from './Waits';
 
-let kept: ComponentType | null = null;
+type Screen = ComponentType<{ from?: Car }>;
+let kept: Screen | null = null;
 
-export default function RoadTrip() {
-  const [Road, setRoad] = useState<ComponentType | null>(() => kept);
+/** `from`: where the car starts, for the bench. */
+export default function RoadTrip({ from }: { from?: Car }) {
+  const [Road, setRoad] = useState<Screen | null>(() => kept);
   const [failed, setFailed] = useState(false);
 
   const fetchIt = useCallback(() => {
@@ -26,13 +30,12 @@ export default function RoadTrip() {
     if (!kept) fetchIt();
   }, [fetchIt]);
 
-  if (Road) return <Road />;
+  if (Road) return <Road from={from} />;
   return (
-    <div aria-live="polite">
+    <Waits>
       {failed ? (
         <>
           <p>The road trip did not come. Is the internet there?</p>
-          <br />
           <Key depth="low" onClick={fetchIt}>
             Try again
           </Key>
@@ -40,6 +43,6 @@ export default function RoadTrip() {
       ) : (
         <p>Starting the car...</p>
       )}
-    </div>
+    </Waits>
   );
 }

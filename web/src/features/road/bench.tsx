@@ -1,38 +1,24 @@
-import { type ReactNode, useEffect } from 'react';
+import type { ReactNode } from 'react';
 import { defineBench } from '../../bench/types';
 import { SCREENS } from '../../shell/screens';
 import { ScreenFrame } from '../../theme';
 import RoadTrip from './index';
-import { left } from './kept';
 import { spotOf } from './places';
 
-/** The screen as the shell frames it, with the car somewhere (else where it was left). */
-function Framed({
-  at,
-  width,
-  height = 780,
-}: {
-  at?: [number, number];
-  width?: number;
-  height?: number;
-}) {
-  if (at) left.car = { ...spotOf(...at), turn: -0.9 };
-  useEffect(
-    () => () => {
-      left.car = null;
-    },
-    [],
-  );
+type Lat = [number, number];
+
+/** The screen as the shell frames it, with the car somewhere. */
+function Framed({ at, width, height = 780 }: { at: Lat; width?: number; height?: number }) {
   return (
     <div style={{ height, width, maxWidth: '100%' }}>
       <ScreenFrame title={SCREENS.road.title} aside={SCREENS.road.aside}>
-        <RoadTrip />
+        <RoadTrip from={{ ...spotOf(...at), turn: -0.9 }} />
       </ScreenFrame>
     </div>
   );
 }
 
-const CHAPEL_HILL: [number, number] = [35.86, -78.98];
+const CHAPEL_HILL: Lat = [35.86, -78.98];
 const home: ReactNode = <Framed at={CHAPEL_HILL} />;
 
 export default defineBench({
@@ -43,7 +29,7 @@ export default defineBench({
     {
       name: 'The one in reach plays',
       sample: 'house',
-      render: () => <Framed at={[47.6, -122.3]} />,
+      render: () => <Framed at={[44.9, -93.2]} />,
     },
     { name: 'No speakers', sample: 'no-speakers', render: () => home },
     {

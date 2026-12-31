@@ -3,32 +3,6 @@
  * changes its size, so that nothing moves as you drive but the land. The canvas draws in the page's own ink
  * and creams (land.ts): only stations have colour.
  */
-.road {
-  position: relative; /* holds its own words for screen readers */
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  min-height: 0;
-}
-
-.screen-body:has(.road) {
-  overflow: visible;
-  margin: 0;
-  padding: 0;
-}
-
-.road-stage {
-  position: relative;
-  flex: 1 1 0;
-  min-height: 110px;
-  margin: 0 calc(-1 * var(--space-4));
-  border: solid var(--ink);
-  border-width: var(--border) 0;
-  background: var(--panel);
-}
-
 .road-map {
   position: absolute;
   inset: 0;
@@ -73,21 +47,14 @@
   padding: 0 12px;
 }
 
-.road-card {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  container-type: inline-size;
-}
-
 .well.road-song {
   display: flex;
+  flex-wrap: wrap; /* an artist with no room beside the song goes whole, out of sight below */
   gap: 10px;
-  align-items: center;
+  align-content: flex-start;
   height: 30px;
   padding: 0 10px;
+  overflow: hidden;
 }
 
 .road-song > * {
@@ -96,12 +63,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  line-height: var(--lh-label-clip);
-}
-
-/* The song first: the artist gives way sooner. */
-.road-song > :first-child {
-  flex-shrink: 0.4;
+  line-height: 24px;
 }
 
 .road-keys {
@@ -181,7 +143,8 @@
 }
 
 @container (width < 300px) {
-  .key.road-tune:not(:only-child) .road-face {
+  .key.road-tune:not(:only-child) .road-face,
+  .key.road-tune .road-city {
     display: none;
   }
 
@@ -194,8 +157,8 @@
   }
 }
 
-/* A page zoomed far in: the small keys have a row of their own, and the screen scrolls by its card. */
-@container (width < 220px) {
+/* A page zoomed far in: the small keys have a row of their own, and what lies between heading and way back scrolls. */
+@container (width < 240px) {
   .road-keys {
     flex-wrap: wrap;
   }
@@ -204,121 +167,40 @@
     flex-basis: 100%;
   }
 
+  .key.road-tune .road-face {
+    display: none;
+  }
+
   .key.road-other {
     flex: 1 1 0;
   }
 }
 
 @media (width < 300px) {
-  .screen:has(.road) {
-    overflow-y: auto;
+  .screen:has(.road) .screen-aside {
+    display: none;
   }
 
-  .screen-body:has(.road),
+  .screen-body:has(.road) {
+    overflow: hidden auto;
+  }
+
   .road {
     flex: 1 0 auto;
   }
 
-  .screen:has(.road) .screen-aside {
-    display: none;
-  }
-}
-
-/*
- * A wide window: the map fills it, and all the rest lies on a card of its own in the bottom left corner,
- * where the country leaves room. Stop is in its own corner, as on the deck. The heading, the keys and the
- * way back are the frame's boxes and the feature's, laid on one grid.
- */
-.shell[data-wide="true"] .shell-overlay > .screen:has(.road) {
-  --road-side: 380px;
-  position: relative;
-  display: grid;
-  grid-template: 1fr auto auto auto / var(--road-side) minmax(0, 1fr);
-  gap: 0;
-  padding: 0;
-}
-
-.shell[data-wide="true"] .shell-overlay > .screen:has(.road) :is(.screen-body, .road) {
-  display: contents;
-}
-
-.shell[data-wide="true"] .shell-overlay .road-stage {
-  grid-area: 1 / 1 / -1 / -1;
-  margin: 0;
-  border: 0;
-}
-
-.shell[data-wide="true"] .shell-overlay > .screen:has(.road)::after {
-  z-index: 1;
-  grid-area: 2 / 1 / -1 / 2;
-  margin: -12px -12px 20px 16px;
-  border: var(--border) solid var(--ink);
-  border-radius: var(--radius-panel);
-  background: var(--faceplate);
-  box-shadow: 0 6px 0 var(--shade-3);
-  content: "";
-}
-
-.shell[data-wide="true"] .shell-overlay > .screen:has(.road) > .screen-head {
-  position: relative;
-  z-index: 2;
-  grid-area: 2 / 1;
-  margin: 0 4px 10px 32px;
-}
-
-.shell[data-wide="true"] .shell-overlay .road-card {
-  position: relative;
-  z-index: 2;
-  grid-area: 3 / 1;
-  margin: 0 4px 0 32px;
-}
-
-.shell[data-wide="true"][data-stop] .shell-overlay > .screen:has(.road) > .screen-back {
-  z-index: 2;
-  grid-area: 4 / 1;
-  width: auto;
-  margin: 12px 4px 48px 32px;
-}
-
-/* A phone on its side has no height to spare: the same in a column at the right, Stop at its foot. */
-@media (max-height: 480px) {
-  .shell[data-wide="true"] .shell-overlay > .screen:has(.road) {
-    --road-side: clamp(252px, 36vw, 340px);
-    grid-template: auto 1fr auto auto / minmax(0, 1fr) var(--road-side);
-    gap: 0 var(--space-4);
-    padding: var(--space-3) var(--space-4) var(--space-4) 0;
-  }
-
-  .shell[data-wide="true"] .shell-overlay > .screen:has(.road)::after {
-    content: none;
-  }
-
-  .shell[data-wide="true"] .shell-overlay .road-stage {
-    grid-area: 1 / 1 / -1 / 2;
-    margin: calc(-1 * var(--space-3)) 0 calc(-1 * var(--space-4));
-    border: solid var(--ink);
-    border-width: 0 var(--border) 0 0;
-  }
-
-  .shell[data-wide="true"] .shell-overlay > .screen:has(.road) > .screen-head {
-    grid-area: 1 / 2;
+  .road-stage {
     margin: 0;
+    border-width: var(--border);
   }
 
-  .shell[data-wide="true"] .shell-overlay .road-card {
-    grid-area: 3 / 2;
-    margin: 0 0 14px;
+  .well.road-song {
+    height: auto;
+    min-height: 30px;
+    row-gap: 0;
   }
 
-  .shell[data-wide="true"][data-stop] .shell-overlay > .screen:has(.road) > .screen-back {
-    grid-area: 4 / 2;
-    margin: 0 calc(var(--stop-w) + 7px + var(--stop-side) + 2px - var(--space-4))
-      calc(var(--stop-foot) + 16px - var(--space-4)) 0;
-  }
-}
-
-@media (max-height: 480px) and (max-width: 699px) {
-  .shell[data-wide="true"] .screen:has(.road) .screen-aside {
-    display: none;
+  .road-song > * {
+    white-space: normal;
   }
 }

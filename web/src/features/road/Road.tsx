@@ -13,7 +13,7 @@ import { Key, Readout, useReducedMotion, Well } from '../../theme';
 import { songBox } from '../keys/what';
 import { StationFace } from '../screensaver/faces/StationFace';
 import { useTunedOnAir } from '../tuning';
-import { left } from './kept';
+import { type Car, left } from './kept';
 import { type Land, roughShore } from './land';
 import { howFar } from './near';
 import { paint, type Shown } from './paint';
@@ -21,6 +21,7 @@ import { draw, faceSvg, pictures } from './pictures';
 import { CHAPEL_HILL, type Place, placesOf } from './places';
 import { breathe, theLand } from './roads';
 import { Trip } from './trip';
+import { Waits } from './Waits';
 import './road.css';
 
 const INK = '#2a1a2e';
@@ -40,7 +41,7 @@ interface Around {
   next: number | null;
 }
 
-export default function Road() {
+export default function Road({ from }: { from?: Car }) {
   const { onAir } = useTunedOnAir();
   const {
     stations,
@@ -68,7 +69,8 @@ export default function Road() {
   const [trip] = useState(() => {
     const at = placesOf(stations).find((s) => s.slot === playing) ?? CHAPEL_HILL;
     const made = new Trip({ x: at.x + 6, y: at.y + 9 }, roughShore());
-    if (left.car) Object.assign(made.car, left.car);
+    const parked = from ?? left.car;
+    if (parked) Object.assign(made.car, parked);
     // Already here, so that the very first picture has its stations and its keys.
     made.places = places;
     return made;
@@ -332,13 +334,15 @@ export default function Road() {
 
   if (!stations.length) {
     return (
-      <p aria-live="polite">
-        {ready && connection === 'down'
-          ? publicSite
-            ? UNREACHABLE
-            : UNREACHABLE_HOUSE
-          : 'Looking for the stations...'}
-      </p>
+      <Waits>
+        <p>
+          {ready && connection === 'down'
+            ? publicSite
+              ? UNREACHABLE
+              : UNREACHABLE_HOUSE
+            : 'Looking for the stations...'}
+        </p>
+      </Waits>
     );
   }
 
@@ -407,7 +411,13 @@ export default function Road() {
             </span>
             <span className="road-words">
               <span className="road-name">
-                {main ? `Tune ${shortOf(main)}` : next ? `Drive to ${shortOf(next)}` : ''}
+                {main
+                  ? sounds(main)
+                    ? shortOf(main)
+                    : `Tune ${shortOf(main)}`
+                  : next
+                    ? `Drive to ${shortOf(next)}`
+                    : ''}
               </span>
               <span className="road-where">
                 <span className="road-city">{shownOne ? `${shownOne.city}, ` : ''}</span>

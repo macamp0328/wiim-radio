@@ -138,7 +138,8 @@ async function open(chrome, live, size, { set = 'hosted', calm = false, slow = 1
 
 /** From Chapel Hill to New York with one finger. */
 async function journey(live, chrome) {
-  const p = await open(chrome, live, PIXEL);
+  // A house where nothing plays: its speakers answer, so that a key can be seen to tune.
+  const p = await open(chrome, live, PIXEL, { set: 'stopped' });
   let says = await p.says();
   ok(says.name === 'Tune WXYC', `it opens in Chapel Hill: "${says.name}", ${says.where}`);
   await p.shot('1-open');
@@ -180,16 +181,16 @@ async function journey(live, chrome) {
   await p.shot('4-new-york');
   ok((await p.says()).on === 'false', 'driving tuned nothing');
   // It stays a moment, then comes up by itself, and rests.
-  await wait(2200);
+  await wait(3000);
   was = await p.drawn();
   await wait(800);
   ok((await p.drawn()) === was, 'let go, it comes up and rests');
   await p.shot('5-up');
   const { name } = await p.says();
   await p.tab.evaluate(`document.querySelector('.road-tune').click()`);
-  await wait(400);
+  for (let i = 0; i < 80 && (await p.says()).on !== 'true'; i++) await wait(50);
   says = await p.says();
-  ok(says.on === 'true' && says.name === name, `the key tunes: ${name}`);
+  ok(says.on === 'true' && name === `Tune ${says.name}`, `the key tunes: ${name}`);
 
   const empty = p.at(KANSAS);
   await p.down(empty.x, empty.y);

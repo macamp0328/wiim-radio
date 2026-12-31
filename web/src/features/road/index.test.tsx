@@ -24,8 +24,7 @@ async function show(set: SampleSetName | SampleSet = 'hosted', options: SampleSt
       <RoadTrip />
     </OnAirProvider>,
   );
-  await waitFor(() => expect(view.container.querySelector('.road')).not.toBeNull());
-  return { ...s, ...view, map: screen.getByRole('application') };
+  return { ...s, ...view, map: await screen.findByRole('application') };
 }
 const big = (c: HTMLElement) => c.querySelector('.road-tune') as HTMLElement;
 const parked = (lat: number, lon: number) => {
@@ -52,7 +51,7 @@ describe('the road trip', () => {
 
   it('opens at the station that plays, with its key held down', async () => {
     const { container } = await show('house');
-    expect(big(container)).toHaveTextContent('Tune The Current');
+    expect(big(container)).toHaveTextContent(/^The Current/);
     expect(big(container)).toHaveAttribute('aria-pressed', 'true');
   });
 
