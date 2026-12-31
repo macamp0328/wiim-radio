@@ -123,21 +123,38 @@ export function songProgress(
 
 type When = { locale?: string; now?: Date };
 
-function time(d: Date, { locale }: When, hourOnly = false): string {
-  return d.toLocaleTimeString(
-    locale ?? [],
-    hourOnly ? { hour: 'numeric' } : { hour: 'numeric', minute: '2-digit' },
-  );
+const SHAPES = {
+  time: { hour: 'numeric', minute: '2-digit' },
+  hour: { hour: 'numeric' },
+  weekday: { weekday: 'short' },
+  date: { month: 'short', day: 'numeric' },
+  day: { weekday: 'short', day: 'numeric', month: 'short' },
+} as const satisfies Record<string, Intl.DateTimeFormatOptions>;
+
+/**
+ * Kept, because making one is slow and the Guide wants hundreds of times at once. Each holds the time zone it was
+ * made in, so they are made again once the page comes back into view: the phone may have travelled.
+ */
+const formats = new Map<string, Intl.DateTimeFormat>();
+globalThis.document?.addEventListener('visibilitychange', () => formats.clear());
+
+function inWords(d: Date, shape: keyof typeof SHAPES, { locale }: When): string {
+  if (Number.isNaN(d.getTime())) return String(d); // which a format refuses with an error
+  const key = `${shape} ${locale ?? ''}`;
+  let format = formats.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale ?? [], SHAPES[shape]);
+    formats.set(key, format);
+  }
+  return format.format(d);
 }
 
 /** "3:41 PM", with the weekday in front when it was not today. */
 export function clock(seconds: number, opts: When = {}): string {
   const d = new Date(seconds * 1000);
   const now = opts.now ?? new Date();
-  const t = time(d, opts);
-  return d.toDateString() === now.toDateString()
-    ? t
-    : `${d.toLocaleDateString(opts.locale ?? [], { weekday: 'short' })} ${t}`;
+  const t = inWords(d, 'time', opts);
+  return d.toDateString() === now.toDateString() ? t : `${inWords(d, 'weekday', opts)} ${t}`;
 }
 
 /**
@@ -156,13 +173,13 @@ export function formatWhen(val: number | string | null | undefined, opts: When =
   }
   const d = new Date(seconds * 1000);
   const now = opts.now ?? new Date();
-  const t = time(d, opts);
+  const t = inWords(d, 'time', opts);
   if (d.toDateString() === now.toDateString()) return t;
   const ageMs = now.getTime() - d.getTime();
   if (ageMs >= 0 && ageMs < 6 * 24 * 60 * 60 * 1000) {
-    return `${d.toLocaleDateString(opts.locale ?? [], { weekday: 'short' })} ${t}`;
+    return `${inWords(d, 'weekday', opts)} ${t}`;
   }
-  return `${d.toLocaleDateString(opts.locale ?? [], { month: 'short', day: 'numeric' })}, ${t}`;
+  return `${inWords(d, 'date', opts)}, ${t}`;
 }
 
 /**
@@ -176,16 +193,12 @@ export function heldQuiet(o: Pick<OnAir, 'place' | 'phone' | 'cast'>): boolean {
 
 /** "3 PM". */
 export function hourLabel(seconds: number, opts: When = {}): string {
-  return time(new Date(seconds * 1000), opts, true);
+  return inWords(new Date(seconds * 1000), 'hour', opts);
 }
 
 /** "Mon, 21 Dec". */
 export function dayLabel(seconds: number, opts: When = {}): string {
-  return new Date(seconds * 1000).toLocaleDateString(opts.locale ?? [], {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  });
+  return inWords(new Date(seconds * 1000), 'day', opts);
 }
 
 /** A show's name, with its host when it has one: "The Roadhouse with Greg Vandy". */
