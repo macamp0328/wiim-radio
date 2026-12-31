@@ -246,6 +246,18 @@ class DroppedEarly(unittest.TestCase):
         self.assertEqual(self.look({"note": np.NOTHING}, 90), A["title"])
         self.assertEqual(self.look({"note": "Station break"}, 120), "Station break")
 
+    def test_a_length_that_was_looked_up_holds_no_song(self):
+        with mock.patch.dict(np.FEEDS, {self.st.feed: lambda st: {**A, "started": NOON}}), \
+                mock.patch.object(np, "with_length", lambda info: {**info, "duration": 300}):
+            answer = np.ask_feed(self.st)
+        self.assertTrue(answer["looked_up"])
+        self.look(answer, 60)
+        self.assertNotIn("looked_up", self.entry["heard"])      # it is no part of the card
+        self.assertEqual(self.look(SHOW, 90), SHOW["title"])
+        # the next song, with the station's own length, is held again
+        self.look(self.song(started=NOON + 100), 120)
+        self.assertEqual(self.look(SHOW, 150), A["title"])
+
     def test_only_with_the_station_s_own_start_and_length_and_measured_times(self):
         for more in ({"started": None}, {"duration": None}):
             self.entry = None

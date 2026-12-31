@@ -450,7 +450,7 @@ Three stations' cards let go of a song too soon, or too early for the next one (
 
 Whether the piece had ended in those two is not known. It stays for three minutes after the stream last named it (`live.STILL_NAMED`), and never past the 15 minutes or the length it had before.
 
-**KUTX: its feed loses the song when the programme changes.** It drops a song by its length, some 20 to 47 seconds before the end by the feed's own times, and that is about right: songs there often end sooner than their length says. But when a new programme begins it names nothing until the next song, though the last one plays on across the hour. That was so at 2 and 9 PM on 30 Dec and at 2 and 10 AM on 31 Dec, with 98 to 190 seconds to come. So a song the feed drops now stays until 45 seconds before its end (`live.DROPPED`).
+**KUTX: its feed loses the song when the programme changes.** It drops a song by its length, some 20 to 47 seconds before the end by the feed's own times, and that is about right: songs there often end sooner than their length says. But when a new programme begins it names nothing until the next song, though the last one plays on across the hour. That was so at 2 and 9 PM on 30 Dec and at 2 and 10 AM on 31 Dec, with 98 to 190 seconds to come. So a song the feed drops now stays until 45 seconds before its end (`live.DROPPED`). Only by the station's own length: about one card in six comes without one, and a length looked up may be another recording's.
 
 | KUTX, 41 songs, 30 Dec, 12:52 to 3:52 PM, a look each 30 s | Before | From 45 s before the end | To its full length |
 | --- | --- | --- | --- |

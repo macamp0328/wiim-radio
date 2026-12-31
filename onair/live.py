@@ -13,7 +13,8 @@ store of its own (the hosted poller and API). For each station that state is two
                         stream that falls back "guide", the guide's show that it has named too, and "lines", the
                         songs it has named lately (`_came_back`), and "hidden", those left out by the guide, and
                         "told", when it last named the piece on the card. "just_in" is the look that came upon
-                        its song only on reading on (`nowplaying.read_icy`),
+                        its song only on reading on (`nowplaying.read_icy`), and "looked_up" the start of a
+                        song whose length is the catalogue's and not the station's,
              "line": when the card's song reached the live end of the stream, and the card before it (`with_timing`)}
     health  {"good": when it last answered, "heard": when it last named something,
              "failing_since": when, "error": why}
@@ -225,7 +226,8 @@ def _broken_into(previous: Optional[dict], on: Optional[dict], at: float) -> boo
 def _dropped_early(st: Station, previous: Optional[dict], heard: dict, at: float) -> bool:
     """Has a feed let go of a song that is still being heard? KUTX's names none from the moment its programme changes until
     the next song, so on the hour it loses the one that plays on across it: four times in 22 hours of 30 and 31 Dec 2026, with 98 to
-    190 seconds to come (#568). Only where the station itself gives start and length, and its times were measured. Up to
+    190 seconds to come (#568). Only where the station itself gives start and length, and its times were measured: a length
+    that was looked up may be another recording's, and would keep a finished song. Up to
     DROPPED seconds before the end by those the feed is believed: its songs often end sooner than their length says."""
     was = (previous or {}).get("heard") or {}
     if _is_song(heard) or not _is_song(was) or heard.get("note") not in (None, nowplaying.NOTHING):
@@ -233,7 +235,9 @@ def _dropped_early(st: Station, previous: Optional[dict], heard: dict, at: float
     if st.trait("timing") != "start_and_length" or not _times_known(st):
         return False
     began, length = was.get("started"), was.get("duration")
-    return bool(began and length) and at < began + length - DROPPED
+    if not began or not length or (previous.get("sources") or {}).get("looked_up") == began:
+        return False
+    return at < began + length - DROPPED
 
 
 def _was_hidden(previous: Optional[dict], heard: dict, said: dict, agreed: Optional[dict]) -> Tuple[bool, dict]:
@@ -290,12 +294,13 @@ def choose(st: Station, previous: Optional[dict], answer: dict, at: float,
     song = heard.pop("stream", None)
     heard.pop("feed_error", None)               # for `settle_health`
     just_in = heard.pop("just_in", None)        # for `with_timing`
+    looked_up = heard.pop("looked_up", None)    # for `_dropped_early`
     if st.trait("falls_back") == traits.YES:
         return _not_an_old_line(st, previous, heard, on, at)
     if not nowplaying.reads_both(st):
         if _dropped_early(st, previous, heard, at):
             return previous["heard"], None
-        return heard, {"just_in": at} if just_in else None
+        return heard, {"just_in": at} if just_in else {"looked_up": heard.get("started")} if looked_up else None
     entry = previous or {}
     before = entry.get("sources") or {}
     was = entry.get("heard") or {}

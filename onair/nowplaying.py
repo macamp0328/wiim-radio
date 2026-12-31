@@ -1207,6 +1207,8 @@ def ask_feed(st: Station) -> Info:
     if info.get("artist") and info.get("title") and info.get("kind") != PROGRAMME:
         if not info.get("duration") and (info.get("started") or looks_up_length(st)):
             info = with_length(info)
+            if info.get("duration") and st.trait("timing") == "start_and_length":
+                info["looked_up"] = True    # not this recording's for certain (for `live.choose`)
         elif info["title"].islower():       # nothing to ask but how it is spelled (WWOZ gives its own lengths)
             looked = with_length(info)
             info = {**info, "title": looked["title"], "artist": looked["artist"]}
