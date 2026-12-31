@@ -80,6 +80,29 @@
   font-size: var(--size-title);
 }
 
+/* A page zoomed far in: as low as its words allow, so that a station's name shows over it. */
+@media (width < 230px) {
+  .player-gone {
+    width: calc(100% - 16px);
+    padding: 4px 6px 10px;
+  }
+
+  .player-gone .paper-title {
+    font-size: var(--size-name);
+  }
+
+  .player-joke {
+    margin-top: 4px;
+    font-size: 14px;
+  }
+
+  .key.player-again {
+    height: var(--tap-min);
+    margin-top: 6px;
+    font-size: var(--size-key);
+  }
+}
+
 /* Hardly any height: its longest words and Android's gesture bar would push its top off the screen. */
 @media (max-height: 480px) {
   .shell[data-wide="true"] .player-gone {

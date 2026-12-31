@@ -255,6 +255,16 @@ words for it) is said on the paper over the deck. The paper lies under any scree
 so there the toast says it, once for each failure and never on a try the page makes by itself. The
 map's sentence and the screensaver's large words go on saying it when the toast has gone.
 
+While the paper is up the tray has room at its foot (`features/keys/room.ts`), so the last stations
+scroll clear of it. The room goes when that moves no key: at once, or when the listener has scrolled out
+of it. The dial needs none, its needle being above the paper, and the one row of a phone on its side has
+none: there Escape clears the way, or Stop. Escape puts the paper away until the next failure, or the
+next try somebody asks for; the stream goes on being tried.
+
+**What has the keyboard hands it on when it goes**, with `preventScroll`, and only if it had it: the
+strip's Play and its picture to each other (`useHandOn` in `features/strip/CoverBox.tsx`), Last 10's Try
+again to the heading, and the paper to the station's key if that is in sight, else to Stop.
+
 **No sideways scroll.** Nothing a slot holds may widen the page: the shell's boxes can all shrink
 (`min-width: 0`) and the frame clips what still does not fit (`overflow-x: clip`). A unit test
 guards those rules; `npm run check:overflow` measures the real page in Chrome at 390 px on every
@@ -495,7 +505,8 @@ has any of this but the words for a server that is away (below).
 **the build** (not the dev server: the built stylesheet's order differs) with the sample sets answering
 `/api`, and opens every route, every sample set and every bench state in headless Chrome, at the
 phone sizes 427x817 (Miles's Pixel 11 Pro with Chrome's bar showing, at both of its resolutions),
-360x640, 360x800, 384x832, 412x780, 412x790 (a Pixel 9), 412x915 and 320x568, at 412x915 zoomed to 130% (so 317 px wide), at 897x295
+360x640, 360x800, 384x832, 412x780, 412x790 (a Pixel 9), 412x915 and 320x568, at 412x915 zoomed to 130% (so 317 px wide), at 390x844
+zoomed to 175% and 200% (223 and 195 px wide), at 897x295
 (Miles's phone on its side), 915x412, at 568x320 and 667x375 (small phones on their side; with the
 bigger station keys too), and at 1180x820, 1440x900 and 1920x1080. Nothing leaves the machine and nothing reaches a speaker. The clock always says 10:48 PM,
 so it gives the same answer at any hour. Run it before a pull request that changes how anything looks.

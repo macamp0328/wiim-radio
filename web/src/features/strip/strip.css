@@ -74,6 +74,12 @@
   }
 }
 
+@media (width < 230px) {
+  :root[data-size] .panel.strip[data-tone="strip"][data-saver] {
+    --box: 44px;
+  }
+}
+
 /* There the city would be a letter or less. It is on the station's own key. */
 @media (max-width: 339px) {
   :root[data-size="big"] .panel.strip[data-saver] .strip-city {
@@ -441,6 +447,74 @@
   font-size: var(--size-readout);
   line-height: 1;
   --may-cut: ellipsis; /* the station's name is on its own key */
+}
+
+/* A page zoomed far in has no room for the first fact beside the key: it takes both lines, and the
+   station that played last is on its own key. */
+@media (width < 270px) {
+  .panel.strip[data-saver] :is(.strip-idle, .strip-quiet) {
+    padding-right: 84px;
+    font-size: 15px;
+  }
+
+  /* on a TV, the second line is the way to it, and stays */
+  .panel.strip[data-saver]
+    :is(.strip-idle:not(:has(> .strip-tv)), .strip-quiet)
+    > span:nth-child(2) {
+    white-space: normal;
+    display: -webkit-box;
+    grid-row: 1 / span 2;
+    align-self: center;
+    overflow: hidden;
+    --may-cut: ellipsis; /* a long name of a TV */
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .panel.strip[data-saver] .strip-idle > span:nth-child(3) {
+    display: none;
+  }
+
+  .strip-key > span {
+    padding-inline: 5px;
+    font-size: 11px;
+  }
+}
+
+@media (width < 230px) {
+  .panel.strip[data-saver] :is(.strip-idle, .strip-quiet) {
+    gap: 0 5px;
+    padding-right: 72px;
+    font-size: 14px;
+  }
+
+  .strip-key > span {
+    padding-inline: 3px;
+    font-size: 10px;
+  }
+}
+
+/* The strip while something plays, as narrow: the station's name before the quality and the city, as
+   on a small phone on its side, and the bar without its times. */
+@media (width < 270px) {
+  .strip-name {
+    flex: 0 1 auto;
+    max-width: none;
+  }
+
+  .strip :is(.strip-city, .strip-plate) {
+    display: none;
+  }
+}
+
+@media (width < 230px) {
+  .strip .strip-time {
+    display: none;
+  }
+
+  .strip-name {
+    font-size: var(--size-key);
+  }
 }
 
 /* No speakers: its one line, beside the key. */

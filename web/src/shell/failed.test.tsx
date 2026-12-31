@@ -1,7 +1,8 @@
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSampleAudio, createSampleStore, OnAirProvider } from '../api';
 import { RETRY_MS } from '../api/store';
+import { setKeySize } from '../features/keys/size';
 import { stubMedia, unstubMedia } from '../theme/testMedia';
 import { Shell, WIDE_QUERY } from './Shell';
 
@@ -45,6 +46,108 @@ function open(hash: string, start: 'hold' | 'fail' = 'hold') {
   };
   return { store, play, hear, wait, drop, raised };
 }
+
+describe('the paper that says a station is gone', () => {
+  const paper = () => document.querySelector<HTMLElement>('.player-gone:not([inert])');
+  const again = () => document.querySelector<HTMLElement>('.player-again');
+  const key = () => document.querySelector<HTMLElement>('.stkey[data-station="3"]');
+  const pressEscape = (at: Element = document.body) =>
+    act(async () => void fireEvent.keyDown(at, { key: 'Escape' }));
+  const fail = async (hash = '#/') => {
+    const page = open(hash);
+    await page.play();
+    await page.hear('error');
+    return page;
+  };
+
+  it('gives the keyboard to the station key when the sound comes', async () => {
+    const page = await fail();
+    act(() => again()?.focus());
+    await act(async () => again()?.click());
+    await page.hear('playing');
+    expect(paper()).toBeNull();
+    expect(key()).toHaveFocus();
+  });
+
+  it('gives it to Stop on the dial, which a key with the keyboard would turn', async () => {
+    setKeySize('big');
+    const page = await fail();
+    act(() => again()?.focus());
+    await act(async () => again()?.click());
+    await page.hear('playing');
+    expect(document.querySelector('.bk-stop')).toHaveFocus();
+    setKeySize('small');
+  });
+
+  it('leaves the keyboard where it is when it was not on the paper', async () => {
+    const page = await fail();
+    const more = document.querySelector<HTMLElement>('.shell-more a, .shell-more button');
+    act(() => more?.focus());
+    await act(async () => again()?.click());
+    await page.hear('playing');
+    expect(more).toHaveFocus();
+  });
+
+  it('is put away by Escape, for this failure alone', async () => {
+    const page = await fail();
+    act(() => again()?.focus());
+    await pressEscape(again() as Element);
+    expect(paper()).toBeNull();
+    expect(key()).toHaveFocus();
+    expect(page.store.getSnapshot().phone.status).toBe('error');
+    await page.play();
+    await page.hear('error');
+    expect(paper()).not.toBeNull();
+  });
+
+  it('stays away through the tries the page makes by itself', async () => {
+    const page = open('#/');
+    await page.play();
+    await page.drop();
+    expect(paper()).not.toBeNull();
+    await pressEscape();
+    for (const ms of RETRY_MS.slice(1)) {
+      await page.wait(ms);
+      await page.hear('error');
+    }
+    expect(page.store.getSnapshot().phone.status).toBe('error');
+    expect(paper()).toBeNull();
+  });
+
+  it('is put away during a run of tries that somebody asked for, until they ask again', async () => {
+    const page = open('#/');
+    await page.play();
+    await page.drop();
+    for (const ms of RETRY_MS.slice(1)) {
+      await page.wait(ms);
+      await page.hear('error');
+    }
+    await act(async () => again()?.click());
+    await page.hear('error');
+    expect(page.store.getSnapshot().phone.status).toBe('loading');
+    await pressEscape();
+    expect(paper()).toBeNull();
+    for (const ms of RETRY_MS) {
+      await page.wait(ms);
+      await page.hear('error');
+    }
+    expect(page.store.getSnapshot().phone.status).toBe('error');
+    expect(paper()).toBeNull();
+    await act(() => page.store.getSnapshot().actions.resumePhone());
+    expect(paper()).not.toBeNull();
+  });
+
+  it('leaves Escape to a screen beside the deck, unless the keyboard is on the paper', async () => {
+    stubMedia({ [WIDE_QUERY]: true });
+    await fail('#/map');
+    expect(paper()).not.toBeNull();
+    await pressEscape();
+    expect(window.location.hash).toBe('#/');
+    expect(paper()).not.toBeNull();
+    await pressEscape();
+    expect(paper()).toBeNull();
+  });
+});
 
 const COVERS = ['#/map', '#/guide', '#/screensaver', '#/last10/3'];
 const host = () => document.querySelector('.toast-host');
