@@ -1,4 +1,4 @@
-// Does the road trip drive well? Builds the page, puts a finger on it in headless Chrome, and drives from
+// Does the road trip ride well? Builds the page, puts a finger on it in headless Chrome, and rides from
 // Chapel Hill to New York; then says how many frames a second it draws on a processor slowed 4 times.
 //
 //   npm run check:road                about 40 seconds; exits 1 on a fault
@@ -30,7 +30,7 @@ const spot = (lat, lon) => {
   };
 };
 const home = spot(35.91, -79.06);
-/** Where the car stands at first, beside the mast. */
+/** Where the bike stands at first, beside the mast. */
 const CHAPEL_HILL = { x: home.x + 6, y: home.y + 9 };
 const PHILADELPHIA = spot(39.95, -75.16);
 const NEW_YORK = spot(40.71, -74.01);
@@ -179,7 +179,7 @@ async function journey(live, chrome) {
   await p.up();
   await wait(150);
   await p.shot('4-new-york');
-  ok((await p.says()).on === 'false', 'driving tuned nothing');
+  ok((await p.says()).on === 'false', 'riding tuned nothing');
   // It stays a moment, then comes up by itself, and rests.
   await wait(3000);
   was = await p.drawn();
@@ -199,13 +199,13 @@ async function journey(live, chrome) {
   await wait(800);
   await p.shot('6-kansas');
   says = await p.says();
-  ok(/^Drive to/.test(says.name), `in Kansas a tap leads on: "${says.name}", ${says.where}`);
+  ok(/^Ride to/.test(says.name), `in Kansas a tap leads on: "${says.name}", ${says.where}`);
   await p.tab.evaluate(`document.querySelector('.road-tune').click()`);
   for (let i = 0; i < 240 && !/^Tune/.test((await p.says()).name); i++) await wait(50);
   says = await p.says();
-  ok(/^Tune/.test(says.name), `and the car drives there by itself: "${says.name}"`);
+  ok(/^Tune/.test(says.name), `and the bike rides there by itself: "${says.name}"`);
 
-  // The keyboard: an arrow drives, Escape comes up first and only then leaves.
+  // The keyboard: an arrow rides, Escape comes up first and only then leaves.
   await wait(2500);
   await p.key('keyDown', 'ArrowLeft');
   await wait(1200);
@@ -235,7 +235,7 @@ async function still(live, chrome) {
   await wait(100);
   const { where } = await p.says();
   await wait(200);
-  ok((await p.says()).where === where, 'reduce motion: the car stops where it is let go');
+  ok((await p.says()).where === where, 'reduce motion: the bike stops where it is let go');
 }
 
 async function pace(live) {
@@ -257,7 +257,7 @@ async function pace(live) {
     const at = p.at({ x: PHILADELPHIA.x + 20, y: PHILADELPHIA.y + 20 });
     await p.down(at.x, at.y);
     await wait(900);
-    await count('driving round Philadelphia and New York', async () => {
+    await count('riding round Philadelphia and New York', async () => {
       for (const way of [1, -1, 1]) {
         await p.move(at.x + 64 * way, at.y - 64 * way);
         await wait(1100);

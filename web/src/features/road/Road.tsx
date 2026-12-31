@@ -1,5 +1,5 @@
 // The road trip's screen: the canvas and its finger, the card with the labelled keys, and what a screen reader
-// hears. Driving changes nothing that plays: only the Tune keys do.
+// hears. Riding changes nothing that plays: only the Tune keys do.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   deviceWord,
@@ -13,7 +13,7 @@ import { Key, Readout, useReducedMotion, Well } from '../../theme';
 import { songBox } from '../keys/what';
 import { StationFace } from '../screensaver/faces/StationFace';
 import { useTunedOnAir } from '../tuning';
-import { type Car, left } from './kept';
+import { type Bike, left } from './kept';
 import { type Land, roughShore } from './land';
 import { howFar } from './near';
 import { paint, type Shown } from './paint';
@@ -41,7 +41,7 @@ interface Around {
   next: number | null;
 }
 
-export default function Road({ from }: { from?: Car }) {
+export default function Road({ from }: { from?: Bike }) {
   const { onAir } = useTunedOnAir();
   const {
     stations,
@@ -69,8 +69,10 @@ export default function Road({ from }: { from?: Car }) {
   const [trip] = useState(() => {
     const at = placesOf(stations).find((s) => s.slot === playing) ?? CHAPEL_HILL;
     const made = new Trip({ x: at.x + 6, y: at.y + 9 }, roughShore());
-    const parked = from ?? left.car;
-    if (parked) Object.assign(made.car, parked);
+    const parked = from ?? left.bike;
+    if (parked) {
+      Object.assign(made.bike, parked, { face: Math.cos(parked.turn) < 0 ? -1 : 1 });
+    }
     // Already here, so that the very first picture has its stations and its keys.
     made.places = places;
     return made;
@@ -116,7 +118,7 @@ export default function Road({ from }: { from?: Car }) {
         setAround({ here, next });
       }
       const place = trip.here[0] ?? trip.next;
-      const words = place ? howFar(trip.car, place) : '';
+      const words = place ? howFar(trip.bike, place) : '';
       // Not before the key says whose miles they are.
       if (place?.slot === told.current && far.current && far.current.textContent !== words)
         far.current.textContent = words;
@@ -170,7 +172,7 @@ export default function Road({ from }: { from?: Car }) {
       watcher?.disconnect();
       document.removeEventListener('visibilitychange', onHidden);
       window.removeEventListener('blur', onBlur);
-      left.car = { x: trip.car.x, y: trip.car.y, turn: trip.car.turn };
+      left.bike = { x: trip.bike.x, y: trip.bike.y, turn: trip.bike.turn };
     };
   }, [trip]);
 
@@ -265,7 +267,7 @@ export default function Road({ from }: { from?: Car }) {
     (slot: number) => {
       const place = trip.places.find((s) => s.slot === slot);
       if (!place) return;
-      trip.driveTo(place, performance.now());
+      trip.rideTo(place, performance.now());
       wake.current();
     },
     [trip],
@@ -361,7 +363,7 @@ export default function Road({ from }: { from?: Car }) {
           className="road-map"
           tabIndex={0}
           role="application"
-          aria-label="Road map of the lower 48 with a small car. The arrow keys drive, Enter tunes, Escape goes back up."
+          aria-label="Road map of the lower 48 with someone on a bike. The arrow keys ride, Enter tunes, Escape goes back up."
           onPointerDown={(e) => {
             if (e.button) return;
             e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -418,7 +420,7 @@ export default function Road({ from }: { from?: Car }) {
                     ? shortOf(main)
                     : `Tune ${shortOf(main)}`
                   : next
-                    ? `Drive to ${shortOf(next)}`
+                    ? `Ride to ${shortOf(next)}`
                     : ''}
               </span>
               <span className="road-where">

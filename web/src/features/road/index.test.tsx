@@ -29,11 +29,11 @@ async function show(set: SampleSetName | SampleSet = 'hosted', options: SampleSt
 }
 const big = (c: HTMLElement) => c.querySelector('.road-tune') as HTMLElement;
 const parked = (lat: number, lon: number) => {
-  left.car = { ...spotOf(lat, lon), turn: 0 };
+  left.bike = { ...spotOf(lat, lon), turn: 0 };
 };
 
 beforeEach(() => {
-  left.car = null;
+  left.bike = null;
   roads.askRoads.mockResolvedValue('');
   roads.theLand.mockReturnValue(new Promise(() => {}));
 });
@@ -56,7 +56,7 @@ describe('the road trip', () => {
     expect(big(container)).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('finds the car where it was left', async () => {
+  it('finds the bike where it was left', async () => {
     parked(47.6, -122.3);
     const { container } = await show('house');
     expect(big(container)).toHaveTextContent('Tune KEXP');
@@ -80,7 +80,7 @@ describe('the road trip', () => {
     await waitFor(() => expect(key).toHaveAttribute('aria-pressed', 'true'), { timeout: 4000 });
   });
 
-  it('changes nothing that plays by a touch or a drive', async () => {
+  it('changes nothing that plays by a touch or a ride', async () => {
     const { map, store } = await show('house');
     const playing = store.getSnapshot().playing?.name;
     expect(playing).toBeTruthy();
@@ -96,7 +96,7 @@ describe('the road trip', () => {
   it('leads on where nobody is in reach, and Enter means the same as the big key', async () => {
     parked(47.6, -121.4);
     const { container, map, store } = await show('hosted');
-    expect(big(container)).toHaveTextContent('Drive to KEXP');
+    expect(big(container)).toHaveTextContent('Ride to KEXP');
     expect(screen.getByText('Nobody in reach here')).toBeInTheDocument();
     fireEvent.keyDown(map, { key: 'Enter' });
     await waitFor(() => expect(big(container)).toHaveTextContent('Tune KEXP'), { timeout: 4000 });
@@ -114,7 +114,7 @@ describe('the road trip', () => {
     expect(fireEvent.keyDown(map, { key: 'Escape' })).toBe(true);
   });
 
-  it('can be driven before its roads come, says when they are late, and asks again', async () => {
+  it('can be ridden before its roads come, says when they are late, and asks again', async () => {
     await show('hosted');
     expect(screen.queryByText(/The roads/)).toBeNull();
     await waitFor(() => expect(screen.getByText('The roads are on their way.')).toBeVisible(), {

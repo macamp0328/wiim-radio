@@ -13,7 +13,7 @@ const place = (short: string) => places.find((s) => s.short === short) as Place;
 const flat = (x: number, y: number) => ({ x, y });
 
 /** A trip and its clock: `run` lets that many milliseconds go by, a frame at a time while it asks for frames. */
-function drive(at = CHAPEL_HILL, landBy = flat as ConstructorParameters<typeof Trip>[1]) {
+function ride(at = CHAPEL_HILL, landBy = flat as ConstructorParameters<typeof Trip>[1]) {
   const trip = new Trip(at, landBy);
   trip.places = places;
   trip.room = { wide: 427, high: 550 };
@@ -112,9 +112,9 @@ describe('who can be heard', () => {
 });
 
 describe('down and up', () => {
-  let d: ReturnType<typeof drive>;
+  let d: ReturnType<typeof ride>;
   beforeEach(() => {
-    d = drive();
+    d = ride();
   });
   const tapOn = (p: { x: number; y: number }) => {
     const at = d.trip.onScreen(p);
@@ -134,7 +134,7 @@ describe('down and up', () => {
     tapOn(denver);
     d.run(FEEL.dive + 100);
     expect(d.trip.depth).toBe(1);
-    expect(d.trip.car.x).toBeCloseTo(denver.x, 0);
+    expect(d.trip.bike.x).toBeCloseTo(denver.x, 0);
     d.drawn();
     d.run(3000);
     expect(d.trip.depth).toBe(1);
@@ -145,7 +145,7 @@ describe('down and up', () => {
     const { x, y } = place('KEXP');
     const at = d.trip.onScreen({ x, y });
     d.trip.touch(1, at.x + 9, at.y + 6, d.now);
-    expect(Math.hypot(d.trip.car.x - x, d.trip.car.y - y)).toBeLessThan(12);
+    expect(Math.hypot(d.trip.bike.x - x, d.trip.bike.y - y)).toBeLessThan(12);
   });
 
   it('stays a moment after a tap, counted from when it is down, and comes up by itself', () => {
@@ -176,10 +176,10 @@ describe('down and up', () => {
     expect(d.trip.depth).toBe(1);
   });
 
-  it('keeps the car on its place on the screen while it dives', () => {
+  it('keeps the bike on its place on the screen while it dives', () => {
     tapOn(CHAPEL_HILL);
     d.run(FEEL.dive + 100);
-    expect(d.trip.onScreen(d.trip.car)).toEqual(d.trip.mid);
+    expect(d.trip.onScreen(d.trip.bike)).toEqual(d.trip.mid);
   });
 
   it('shows the whole country in any window', () => {
@@ -198,10 +198,10 @@ describe('down and up', () => {
   });
 });
 
-describe('driving', () => {
+describe('riding', () => {
   /** Down at Chapel Hill with a finger on the glass. */
   const down = (landBy?: ConstructorParameters<typeof Trip>[1]) => {
-    const d = drive(CHAPEL_HILL, landBy);
+    const d = ride(CHAPEL_HILL, landBy);
     const at = d.trip.onScreen(CHAPEL_HILL);
     d.trip.touch(1, at.x, at.y, d.now);
     d.run(700);
@@ -212,10 +212,10 @@ describe('driving', () => {
   it('goes where the finger leans, faster the further, and not for a tremble', () => {
     const go = (dx: number) => {
       const { d, lean, trip } = down();
-      const from = trip.car.x;
+      const from = trip.bike.x;
       lean(dx, 0);
       d.run(1000);
-      return trip.car.x - from;
+      return trip.bike.x - from;
     };
     expect(go(6)).toBe(0);
     const [slow, fast, back] = [go(40), go(120), go(-120)];
@@ -224,17 +224,36 @@ describe('driving', () => {
     expect(back).toBeCloseTo(-fast, 3);
   });
 
+  it('looks the way it goes, and pedals only while it goes', () => {
+    const { d, lean, trip } = down();
+    expect(trip.bike.face).toBe(1);
+    lean(-120, 0);
+    d.run(500);
+    expect(trip.bike.face).toBe(-1);
+    const { pedal } = trip.bike;
+    expect(pedal).toBeGreaterThan(0);
+    // Straight up it keeps the side it has.
+    lean(-120, -4000);
+    d.run(700);
+    expect(trip.bike.face).toBe(-1);
+    trip.letGo(1, d.now);
+    d.run(700);
+    const at = trip.bike.pedal;
+    d.run(500);
+    expect(trip.bike.pedal).toBe(at);
+  });
+
   it('coasts a little when it is let go, and then stands', () => {
     const { d, lean, trip } = down();
     lean(120, 0);
     d.run(800);
     trip.letGo(1, d.now);
-    const { x } = trip.car;
+    const { x } = trip.bike;
     d.run(900);
-    const rolled = (trip.car.x - x) * trip.nearZ;
+    const rolled = (trip.bike.x - x) * trip.nearZ;
     expect(rolled).toBeGreaterThan(15);
     expect(rolled).toBeLessThan(80);
-    expect(trip.car.speed).toBe(0);
+    expect(trip.bike.speed).toBe(0);
   });
 
   it('goes on after two steps in one instant, and keeps no speed from the shore', () => {
@@ -243,11 +262,11 @@ describe('driving', () => {
     d.run(800);
     trip.step(d.now);
     trip.step(d.now);
-    expect(trip.car.speed).toBeGreaterThan(0.9);
-    const shore = trip.car.x + 1;
+    expect(trip.bike.speed).toBeGreaterThan(0.9);
+    const shore = trip.bike.x + 1;
     trip.setLand((x, y) => (x <= shore ? { x, y } : null));
     d.run(300);
-    expect(trip.car).toMatchObject({ vx: 0, vy: 0, speed: 0 });
+    expect(trip.bike).toMatchObject({ vx: 0, vy: 0, speed: 0 });
   });
 
   it('turns along the coast instead of going out to sea', () => {
@@ -255,14 +274,14 @@ describe('driving', () => {
     const { d, lean, trip } = down((x, y) => (x < sea ? { x, y } : null));
     lean(90, 90);
     d.run(2500);
-    expect(trip.car.x).toBeLessThan(sea);
-    expect(trip.car.y - CHAPEL_HILL.y).toBeGreaterThan(100);
+    expect(trip.bike.x).toBeLessThan(sea);
+    expect(trip.bike.y - CHAPEL_HILL.y).toBeGreaterThan(100);
   });
 
   it('is not left at sea when better land comes', () => {
     const { trip } = down();
     trip.setLand((_x, y, most) => (most > 1000 ? { x: 5, y } : null));
-    expect(trip.car.x).toBe(5);
+    expect(trip.bike.x).toBe(5);
   });
 
   it('says where a tap was, but not where a lean ended', () => {
@@ -282,16 +301,16 @@ describe('driving', () => {
     trip.move(2, 300, 300);
     d.run(500);
     expect(trip.letGo(2, d.now)).toBeNull();
-    expect(trip.car.speed).toBe(0);
+    expect(trip.bike.speed).toBe(0);
   });
 
-  it('drives with the arrow keys, two at once too, and comes up after them', () => {
-    const d = drive();
+  it('rides with the arrow keys, two at once too, and comes up after them', () => {
+    const d = ride();
     d.trip.press('ArrowRight', d.now);
     d.trip.press('ArrowUp', d.now);
     d.run(1500);
-    expect(d.trip.car.x).toBeGreaterThan(CHAPEL_HILL.x + 20);
-    expect(d.trip.car.y).toBeLessThan(CHAPEL_HILL.y - 20);
+    expect(d.trip.bike.x).toBeGreaterThan(CHAPEL_HILL.x + 20);
+    expect(d.trip.bike.y).toBeLessThan(CHAPEL_HILL.y - 20);
     d.trip.release('ArrowRight', d.now);
     d.trip.release('ArrowUp', d.now);
     d.run(FEEL.linger + FEEL.rise + 900);
@@ -307,33 +326,33 @@ describe('driving', () => {
     expect(trip.rise(d.now)).toBe(false);
   });
 
-  it('drives to a station by itself, and a touch takes the wheel back', () => {
-    const d = drive();
-    d.trip.driveTo(place('WYEP'), d.now);
+  it('rides to a station by itself, and a touch takes the wheel back', () => {
+    const d = ride();
+    d.trip.rideTo(place('WYEP'), d.now);
     d.run(6500);
     expect(d.trip.here[0]?.short).toBe('WYEP');
-    d.trip.driveTo(place('KEXP'), d.now);
+    d.trip.rideTo(place('KEXP'), d.now);
     d.run(1000);
     d.trip.touch(1, 200, 200, d.now);
     d.run(900);
-    const { x } = d.trip.car;
+    const { x } = d.trip.bike;
     d.run(1000);
-    expect(d.trip.car.x).toBe(x);
+    expect(d.trip.bike.x).toBe(x);
   });
 
-  it('jumps the bay when it drives itself up against the sea', () => {
+  it('jumps the bay when it rides itself up against the sea', () => {
     const { x } = CHAPEL_HILL;
     const wall = (px: number, y: number) => (px < x + 30 || px > x + 300 ? { x: px, y } : null);
-    const d = drive(CHAPEL_HILL, wall);
-    d.trip.driveTo({ ...place('WYEP'), x: x + 500, y: CHAPEL_HILL.y }, d.now);
+    const d = ride(CHAPEL_HILL, wall);
+    d.trip.rideTo({ ...place('WYEP'), x: x + 500, y: CHAPEL_HILL.y }, d.now);
     d.run(3000);
-    expect(d.trip.car.x).toBeGreaterThan(x + 490);
+    expect(d.trip.bike.x).toBeGreaterThan(x + 490);
   });
 });
 
 describe('with less motion wanted', () => {
   it('is down and up at once, does not coast and does not jump', () => {
-    const d = drive();
+    const d = ride();
     d.trip.still = true;
     d.trip.touch(1, 100, 200, d.now);
     d.trip.step(d.now + 1);
@@ -341,14 +360,15 @@ describe('with less motion wanted', () => {
     expect(d.trip.hop).toBeNull();
     d.trip.move(1, 200, 200);
     d.run(500);
+    expect(d.trip.bike.pedal).toBe(0);
     d.trip.letGo(1, d.now);
     d.trip.step(d.now + 1);
-    const { x } = d.trip.car;
+    const { x } = d.trip.bike;
     d.run(300);
-    expect(d.trip.car.x).toBe(x);
+    expect(d.trip.bike.x).toBe(x);
     d.run(FEEL.linger);
     expect(d.trip.depth).toBe(0);
-    d.trip.driveTo(place('KEXP'), d.now);
+    d.trip.rideTo(place('KEXP'), d.now);
     d.run(20);
     expect(d.trip.here[0]?.short).toBe('KEXP');
   });

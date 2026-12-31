@@ -32,7 +32,7 @@ Open `http://localhost:5173/#/bench/all` to see every piece in each of its state
 | `npm run shots:tray` | Pictures of the whole tray in two or three sets of colours, for Miles to choose from. Reads the stations from a running trial: `-- --port=<port> A "B: WFMU=244/0.67"`. |
 | `npm run check:hold` | Is the paper that comes out of a key one piece of paper? Builds the page, puts a finger on its keys in headless Chrome at five sizes and watches every frame: no key moves, the film never jumps, only a tap tunes, focus goes where it should, and with the processor slowed down 4 times the browser still plays it. Under a minute; words after `--` pick some of it (`-- 427 scroll`). `-- --film` records it to `.shots/` instead (needs `ffmpeg`). Not part of `check`. |
 | `npm run check:motion` | Does anything jump, blink or stay behind when a motion is interrupted? Builds the page, plays the unhappy paths in headless Chrome at five sizes and reads the moving parts on every frame. Under a minute; words after `--` pick some of it. It also puts a jump, a blink and things left behind into the page, and fails if it misses one. A new motion adds a scene to `scripts/motion-check.mjs`. Not part of `check`. |
-| `npm run check:road` | Does the road trip drive well? Builds the page and drives with a finger from Chapel Hill to New York in headless Chrome: who comes up, that driving tunes nothing, that nothing is drawn at rest, the keyboard and "reduce motion"; then how many frames a second it draws with the processor slowed down 4 times (at least 50, on this computer's graphics chip). About 45 seconds; `-- --shots` keeps pictures in `.shots/road/`. Not part of `check`. |
+| `npm run check:road` | Does the road trip ride well? Builds the page and rides with a finger from Chapel Hill to New York in headless Chrome: who comes up, that riding tunes nothing, that nothing is drawn at rest, the keyboard and "reduce motion"; then how many frames a second it draws with the processor slowed down 4 times (at least 50, on this computer's graphics chip). About 45 seconds; `-- --shots` keeps pictures in `.shots/road/`. Not part of `check`. |
 | `npm run icons` | Draws the home-screen, tab, link-card and menu bar pictures again from `web/icons/` with Chrome (or `CHROME=/path/to/chrome`). Only after changing a drawing; not part of `check` or the release. |
 | `npm test` | Vitest alone. |
 | `npm run try:hosted` | `build:hosted` into `node_modules/.tmp/`, so that a change that breaks only the public site's build fails before the merge and not at the deploy (#500). Under a second. |
@@ -78,7 +78,7 @@ Features, each a folder `src/features/<name>/` and each built by one session:
 | `figures` | Little figures on the deck | #277 |
 | `knobs` | Round the back: two knobs that bring out three stations | #275 |
 | `welcome` | The welcome letter, for a first visit to the public site | #571 |
-| `road` | The road trip: a small car on the true roads of the lower 48 | #437 |
+| `road` | The road trip: a bike on the true roads of the lower 48 | #437 |
 
 Every feature folder holds, at least: `index.tsx` (its default export, which the shell mounts at
 this fixed path), `bench.tsx` (its bench page) and `*.test.tsx` (its tests). A stub draws a

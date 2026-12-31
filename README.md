@@ -87,10 +87,10 @@ The front is a deck, like a portable radio:
 - **More**, at the top, is the back of the radio: **Round the back**, **Screensaver**, **Signal map**, the streamers,
   **Open the status page**, **Saved songs**, **Bigger keys and text**, **Button sounds** and
   **Little figures**. The public site also has **Even out loud stations** and **What is this?**, which brings the welcome letter back.
-- **Road trip** (no key leads to it yet: add `#/road` to the page's address): the lower 48 with their true roads, and a
-  small car. Touch the country and you dive in there; lean your finger and the car drives that way; let go and you come back up.
-  Stations rise as you near them, and the key at the foot tunes the one you hear. Driving never changes what is on. On a
-  computer the arrow keys drive, **Enter** tunes and **Escape** comes back up.
+- **Road trip** (no key leads to it yet: add `#/road` to the page's address): the lower 48 with their true roads, and
+  you on a bike. Touch the country and you dive in there; lean your finger and the bike goes that way; let go and you come back up.
+  Stations rise as you near them, and the key at the foot tunes the one you hear. Riding never changes what is on. On a
+  computer the arrow keys ride, **Enter** tunes and **Escape** comes back up.
 - **Round the back** (on the Mac's page only, for now): two knobs and a speaker. One knob goes from a cup of tea to a
   boilermaker, the other from a tune you know to "What is this?", and three stations step out; **Talk** brings out whoever
   is talking instead. Drag a knob or tap a side of it. Tapping a face shows what it has on; only **Play** changes the

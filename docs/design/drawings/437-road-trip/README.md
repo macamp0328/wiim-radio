@@ -1,4 +1,8 @@
-# Road trip: drive a small car across the country (#437)
+# Road trip: ride across the country (#437)
+
+> **It is a bike you ride, not a car you drive** (Miles, 31 Dec 2026): "Lets change the driving car to a riding bike. kill cars. everything
+> else stays the same, just don't make it driving a car. Make it riding a bike", and "Ride, not drive". The page has a bike. What is
+> drawn below still has the car, because it is the record of what he picked from.
 
 > **Where it stands:** **A, dive and rise, with the finger leading the car, is picked** (Miles, 30 Dec 2026, after driving the rough
 > version), and he gave the go to build it on 31 Dec 2026: "yes, build away. I told you what I liked". It is in `web/src/features/road/`, at
@@ -17,13 +21,13 @@ lines and towns are where they really are. The faces are the page's own.
 
 Nothing leads to the real one yet but its address. Three ways, drawn on the real page at 427 px:
 
-<img src="img/way-in-a-427.webp" width="260" alt="The signal map with a small white car standing on it below the Gulf coast, with no word on it."> <img src="img/way-in-b-427.webp" width="260" alt="The signal map with two keys at its foot: Screensaver and Road trip."> <img src="img/way-in-c-427.webp" width="260" alt="More, with a row Road trip, Drive from station to station, under Signal map.">
+<img src="img/way-in-a-427.webp" width="260" alt="The signal map with a small rider on a bike standing on it below the Gulf coast, with no word on it."> <img src="img/way-in-b-427.webp" width="260" alt="The signal map with two keys at its foot: Screensaver and Road trip."> <img src="img/way-in-c-427.webp" width="260" alt="More, with a row Road trip, Ride from station to station, under Signal map.">
 
-- **A. A car stands on the signal map.** It has no word on it. Tap it and you are in it. Some people will find it and some will miss it.
+- **A. A bike stands on the signal map.** It has no word on it. Tap it and you are on it. Some people will find it and some will miss it.
 - **B. A key beside Screensaver on the map.** Everybody who opens the map sees what it is. On a small phone the map has little room for it.
 - **C. A row in More, under Signal map.** The plainest, and the farthest from the map it belongs to. More grows by a row.
 
-**My pick is A.** The map is already the country, and a car on it looks like what it does (`inspiration.md`, lessons 1 and 3: it looks
+**My pick is A.** The map is already the country, and a rider on it looks like what it does (`inspiration.md`, lessons 1 and 3: it looks
 like what it does, and a part of it shows). It leaves the map as it is, and On Air wants people to explore. It would say "Road trip" to a
 screen reader and on a mouse held over it. If too few find it, B can come later.
 

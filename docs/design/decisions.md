@@ -764,13 +764,17 @@ The same page, where there is no house.
 - The other ways (stay close, the lens, held to the road, one highway as a dial) stay as drawings that were not picked.
 - **The go to build it** (31 Dec 2026): "yes, build away. I told you what I liked". It is `web/src/features/road/`, at `#/road`, with
   the drawing's own numbers for how it feels.
-- **Proposed while building, his to change:** the car starts where he left it, else (the page just opened) at the station that
-  plays, else at Chapel Hill. With nobody in reach the key says "Drive to" the nearest and the car goes by itself, so there is no dead end and a way for
-  whoever cannot drag (`inspiration.md`, lesson 8). A tap on a face close up drives there and never tunes. There is no strip: the
+- **A bike, not a car** (31 Dec 2026): "Lets change the driving car to a riding bike. kill cars. everything else stays the same,
+  just don't make it driving a car. Make it riding a bike", and "Ride, not drive". So the page never says car or drive, in its
+  words, to a screen reader or in the code. The rider is seen from the side (from above a bike is only a line), looks left
+  or right, tips up or down the way it goes, and its light points exactly there. The drawings keep the car they were picked with.
+- **Proposed while building, his to change:** the bike starts where he left it, else (the page just opened) at the station that
+  plays, else at Chapel Hill. With nobody in reach the key says "Ride to" the nearest and the bike goes by itself, so there is no dead end and a way for
+  whoever cannot drag (`inspiration.md`, lesson 8). A tap on a face close up rides there and never tunes. There is no strip: the
   dark line on the card has what the station in reach plays, and the one that is on has a ring on the map and its key held down.
   Close up only, a wide window sees further than a phone, and there the card stands in the corner.
 - **Still open:** where one gets into it (three ways are drawn, nothing leads there yet), whether it is smooth on his phone, and
-  whether it comes back up too soon after he lets go. It goes live only when he has driven it and says yes.
+  whether it comes back up too soon after he lets go. It goes live only when he has ridden it and says yes.
 
 ## 24. The welcome letter (#562, #571)
 

@@ -7,7 +7,7 @@ import { spotOf } from './places';
 
 type Lat = [number, number];
 
-/** The screen as the shell frames it, with the car somewhere. */
+/** The screen as the shell frames it, with the bike somewhere. */
 function Framed({ at, width, height = 780 }: { at: Lat; width?: number; height?: number }) {
   return (
     <div style={{ height, width, maxWidth: '100%' }}>

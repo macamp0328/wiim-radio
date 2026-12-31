@@ -1,6 +1,6 @@
 /*
  * The road trip (#437). The map runs from edge to edge of the screen, and under it is a card that never
- * changes its size, so that nothing moves as you drive but the land. The canvas draws in the page's own ink
+ * changes its size, so that nothing moves as you ride but the land. The canvas draws in the page's own ink
  * and creams (land.ts): only stations have colour.
  */
 .road-map {
@@ -10,7 +10,7 @@
   width: 100%;
   height: 100%;
   cursor: grab;
-  touch-action: none; /* a finger drives: the page does not scroll or zoom under it */
+  touch-action: none; /* a finger rides: the page does not scroll or zoom under it */
   user-select: none;
   -webkit-user-select: none;
 }

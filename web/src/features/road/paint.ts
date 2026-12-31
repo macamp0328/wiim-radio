@@ -1,4 +1,4 @@
-// One picture of the road trip: the land, the stations' pools and faces, and the car.
+// One picture of the road trip: the land, the stations' pools and faces, and the bike.
 import { stationColours } from '../../theme/station';
 import { FEEL, MILE } from './feel';
 import { drawLand, type Land } from './land';
@@ -136,7 +136,7 @@ function drawFace({ ctx, colours, playing, faceOf }: Scene, s: Shown, sing: bool
   ctx.stroke();
 }
 
-/** Faces clear of each other and of the car, each on a stalk from its city. `between` goes under them. */
+/** Faces clear of each other and of the bike, each on a stalk from its city. `between` goes under them. */
 function drawHeads(scene: Scene, heads: Head[], blocks: Block[], between?: () => void): void {
   const { ctx, colours, trip } = scene;
   spread(
@@ -165,58 +165,129 @@ function drawHeads(scene: Scene, heads: Head[], blocks: Block[], between?: () =>
   }
 }
 
-function drawCar(
-  { ctx, colours }: Scene,
+/** Where a knee or an elbow bends, between two ends, with both halves this long. */
+function joint(a: Spot, b: Spot, half: number, side: 1 | -1): Spot {
+  const [dx, dy] = [b.x - a.x, b.y - a.y];
+  const d = Math.max(0.01, Math.hypot(dx, dy));
+  const out = Math.sqrt(Math.max(0, half * half - (d * d) / 4)) * side;
+  return { x: a.x + dx / 2 + (dy / d) * out, y: a.y + dy / 2 - (dx / d) * out };
+}
+
+const WHEELS = [-12.5, 12.5] as const;
+/** The height of the axles and of the pedals. */
+const AXLE = 9;
+
+/**
+ * A rider on a bike, from the side: from above a bike is no more than a line. It looks left or right, tips
+ * its nose up or down the way it goes, and its light shines exactly that way.
+ */
+function drawBike(
+  { ctx, colours, trip }: Scene,
   at: Spot,
-  turn: number,
-  { size, lift, speed }: { size: number; lift: number; speed: number },
+  { size, lift }: { size: number; lift: number },
 ): void {
+  const { turn, speed, face, pedal } = trip.bike;
   ctx.save();
   ctx.translate(at.x, at.y);
   ctx.scale(size, size);
+  // The light first, under the bike. It reaches further the faster it goes.
   ctx.save();
-  ctx.translate(2 + lift * 0.2, 3 + lift);
   ctx.rotate(turn);
-  ctx.globalAlpha = 0.28;
-  ctx.fillStyle = colours.ink;
-  ctx.beginPath();
-  ctx.roundRect(-19, -11, 38, 22, 8);
-  ctx.fill();
-  ctx.restore();
-  ctx.rotate(turn);
-  // Its lights reach further the faster it goes.
-  const beam = 26 + speed * 46;
-  const glow = ctx.createLinearGradient(18, 0, 18 + beam, 0);
+  const beam = 30 + speed * 46;
+  const glow = ctx.createLinearGradient(12, 0, 12 + beam, 0);
   glow.addColorStop(0, `${colours.cream}f2`);
   glow.addColorStop(1, `${colours.cream}00`);
   ctx.fillStyle = glow;
   ctx.beginPath();
-  ctx.moveTo(17, -8);
-  ctx.lineTo(18 + beam, -8 - beam * 0.32);
-  ctx.lineTo(18 + beam, 8 + beam * 0.32);
-  ctx.lineTo(17, 8);
+  ctx.moveTo(10, -4);
+  ctx.lineTo(12 + beam, -4 - beam * 0.36);
+  ctx.lineTo(12 + beam, 4 + beam * 0.36);
+  ctx.lineTo(10, 4);
   ctx.fill();
+  ctx.restore();
+
+  ctx.scale(face, 1);
+  const alpha = ctx.globalAlpha;
+  ctx.globalAlpha = alpha * 0.28;
   ctx.fillStyle = colours.ink;
-  for (const [x, y] of [
-    [-12, -13],
-    [6, -13],
-    [-12, 8],
-    [6, 8],
-  ] as const) {
-    ctx.fillRect(x, y, 8, 5);
+  ctx.beginPath();
+  ctx.ellipse(1, AXLE + 9.5 + lift, 20, 3.5, 0, 0, FULL);
+  ctx.fill();
+  ctx.globalAlpha = alpha;
+  ctx.rotate(Math.sin(turn) * 0.38);
+
+  const foot = (by: number) => ({
+    x: -1 + Math.cos(pedal + by) * 4.2,
+    y: AXLE + Math.sin(pedal + by) * 4.2,
+  });
+  const [hip, neck, hand] = [
+    { x: -6.5, y: -7.5 },
+    { x: 2, y: -17.5 },
+    { x: 9.5, y: -7 },
+  ];
+  const wheels = new Path2D();
+  for (const x of WHEELS) {
+    wheels.moveTo(x + 8, AXLE);
+    wheels.arc(x, AXLE, 8, 0, FULL);
   }
-  ctx.lineWidth = 2.6;
-  ctx.strokeStyle = colours.ink;
+  const spokes = new Path2D();
+  for (const x of WHEELS) {
+    for (const by of [0, Math.PI / 2]) {
+      const [c, s] = [Math.cos(pedal * 1.6 + by) * 6.5, Math.sin(pedal * 1.6 + by) * 6.5];
+      spokes.moveTo(x - c, AXLE - s);
+      spokes.lineTo(x + c, AXLE + s);
+    }
+  }
+  const frame = new Path2D(
+    'M-12.5 9L-6 -2L7 -2L-1 9ZM-6 -2L-1 9M12.5 9L6.5 -4.5L10 -6.5M-9.5 -4.5L-3.5 -4.5',
+  );
+  const body = new Path2D();
+  const limb = (a: Spot, b: Spot, half: number, side: 1 | -1) => {
+    const bend = joint(a, b, half, side);
+    body.moveTo(a.x, a.y);
+    body.lineTo(bend.x, bend.y);
+    body.lineTo(b.x, b.y);
+  };
+  limb(hip, foot(0), 9.6, 1);
+  limb(hip, foot(Math.PI), 9.6, 1);
+  body.moveTo(hip.x, hip.y);
+  body.lineTo(neck.x, neck.y);
+  limb({ x: 1, y: -16 }, hand, 6.6, -1);
+  const head = new Path2D();
+  head.arc(5, -23.5, 5.6, 0, FULL);
+  const helmet = new Path2D('M-1.4 -24.5A6.4 6.4 0 0 1 11.4 -25.5Z');
+
+  // Cream round all of it, so that no road or name under it runs into its lines.
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = colours.cream;
   ctx.fillStyle = colours.cream;
-  ctx.beginPath();
-  ctx.roundRect(-19, -10.5, 38, 21, 7);
-  ctx.fill();
-  ctx.stroke();
+  ctx.fill(wheels);
+  for (const [path, wide] of [
+    [wheels, 6.5],
+    [frame, 6],
+    [body, 7],
+    [head, 6],
+    [helmet, 5],
+  ] as const) {
+    ctx.lineWidth = wide;
+    ctx.stroke(path);
+  }
+  ctx.strokeStyle = colours.ink;
+  ctx.lineWidth = 0.9;
+  ctx.stroke(spokes);
+  ctx.lineWidth = 2.5;
+  ctx.stroke(wheels);
+  ctx.lineWidth = 2;
+  ctx.stroke(frame);
+  ctx.lineWidth = 3;
+  ctx.stroke(body);
+  ctx.fill(head);
+  ctx.lineWidth = 2;
+  ctx.stroke(head);
   ctx.fillStyle = colours.ink;
-  ctx.beginPath();
-  ctx.roundRect(3, -7.5, 6, 15, 2.5);
-  ctx.roundRect(-13, -7, 4, 14, 2);
-  ctx.fill();
+  ctx.fill(helmet);
+  ctx.stroke(helmet);
   ctx.restore();
 }
 
@@ -224,7 +295,7 @@ function drawCar(
 function risen(trip: Trip): Head[] {
   const v = trip.view();
   return trip.places.flatMap((place): Head[] => {
-    const d = far(place, trip.car);
+    const d = far(place, trip.bike);
     const t = 1 - d / (place.reach * FEEL.wake);
     if (t <= 0) return [];
     const up = ease(clamp(t * 4, 0, 1));
@@ -261,16 +332,16 @@ function atHome(trip: Trip): Head[] {
 /** Up to three more look in from the edge of the screen, so that an empty place always leads somewhere. */
 function lookingIn(scene: Scene): Shown[] {
   const { ctx, trip } = scene;
-  const { car, mid, room, nearZ } = trip;
+  const { bike, mid, room, nearZ } = trip;
   const box = { x0: 0, x1: room.wide, y0: 16, y1: room.high - 16 };
   const shown: Shown[] = [];
   const turns: number[] = [];
   const said: { x: number; y: number; half: number }[] = [];
-  for (const place of [...trip.places].sort((a, b) => far(a, car) - far(b, car))) {
-    const d = far(place, car);
+  for (const place of [...trip.places].sort((a, b) => far(a, bike) - far(b, bike))) {
+    const d = far(place, bike);
     if (d > 1300 || shown.length === 3) break;
     if (d < place.reach * FEEL.wake) continue;
-    const [ux, uy] = [(place.x - car.x) / d, (place.y - car.y) / d];
+    const [ux, uy] = [(place.x - bike.x) / d, (place.y - bike.y) / d];
     const [px, py] = [mid.x + ux * d * nearZ, mid.y + uy * d * nearZ];
     if (px > box.x0 && px < box.x1 && py > box.y0 && py < box.y1) continue;
     const turn = Math.atan2(uy, ux);
@@ -308,13 +379,13 @@ function lookingIn(scene: Scene): Shown[] {
 export function paint(scene: Scene): Shown[] {
   const { ctx, colours, trip, land, dpr, now } = scene;
   const { wide, high } = trip.room;
-  const { car, depth, hop } = trip;
+  const { bike, depth, hop } = trip;
   const view = trip.view();
   const under = (z: number) => pools(ctx, trip.places, z);
   drawLand(land, { ctx, colours, view, wide, high, dpr, under });
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const at = trip.onScreen(car, view);
+  const at = trip.onScreen(bike, view);
   let lift = 0;
   if (hop) {
     const t = ease(clamp((now - hop.at) / FEEL.hop, 0, 1));
@@ -324,14 +395,14 @@ export function paint(scene: Scene): Shown[] {
     at.y = was.y + (at.y - was.y) * t - lift;
   }
   const near = depth === 1 ? 1 : clamp((depth - 0.55) / 0.45, 0, 1);
-  // Over the stalks and under the faces: nothing pokes through the car, and its lights never wash over a name.
+  // Over the stalks and under the faces: nothing pokes through the bike, and its lights never wash over a name.
   const mine = () => {
     const alpha = ctx.globalAlpha;
     ctx.globalAlpha = 1;
-    drawCar(scene, at, car.turn, { size: 0.8 + 0.2 * near, lift, speed: car.speed });
+    drawBike(scene, at, { size: 0.85 + 0.2 * near, lift });
     ctx.globalAlpha = alpha;
   };
-  const body = [{ x: at.x, y: at.y, size: 40 }];
+  const body = [{ x: at.x, y: at.y - 3, size: 48 }];
   if (near < 1) {
     ctx.globalAlpha = 1 - near;
     drawHeads(scene, atHome(trip), body, near ? undefined : mine);

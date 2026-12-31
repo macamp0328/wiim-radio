@@ -1,4 +1,4 @@
-// The car's sums: diving in, driving, coasting and coming back up (#437). It draws nothing and asks the
+// The bike's sums: diving in, riding, coasting and coming back up (#437). It draws nothing and asks the
 // time of nobody: `step(now)` moves everything on, and says when it wants to be asked again.
 import { FEEL, MILE } from './feel';
 import { inReach, nearest } from './near';
@@ -28,9 +28,9 @@ interface Finger {
   at: number;
   /** It has just touched the country and the land is still rising to meet it. */
   landing: boolean;
-  /** It has pulled the car, so letting go is no tap. */
+  /** It has pulled the bike, so letting go is no tap. */
   leaned: boolean;
-  /** The car stood here when the finger came. */
+  /** The bike stood here when the finger came. */
   far: boolean;
 }
 
@@ -39,9 +39,24 @@ export const ease = (t: number) => t * t * (3 - 2 * t);
 /** The way from one angle to another, the short way round. */
 const turnTo = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
+/** How far the pedals turn (radians) for each kilometre, and where they may start again from nought. */
+const PEDAL = 0.055;
+const TURNS = Math.PI * 20;
+
 export class Trip {
-  car = { x: 0, y: 0, turn: -0.9, vx: 0, vy: 0, speed: 0 };
-  /** 0 is the whole country, 1 is close up: all the camera does comes from this one number and the car. */
+  bike = {
+    x: 0,
+    y: 0,
+    turn: -0.9,
+    vx: 0,
+    vy: 0,
+    speed: 0,
+    /** Which side of it we see: 1 looks right, -1 left. */
+    face: 1 as 1 | -1,
+    /** How far round its pedals are. */
+    pedal: 0,
+  };
+  /** 0 is the whole country, 1 is close up: all the camera does comes from this one number and the bike. */
   depth = 0;
   room = { wide: 390, high: 500 };
   places: readonly Place[] = [];
@@ -54,7 +69,7 @@ export class Trip {
   private glide: { from: number; to: number; at: number; ms: number } | null = null;
   private finger: Finger | null = null;
   private keys = new Set<string>();
-  /** A place the car drives to by itself. */
+  /** A place the bike rides to by itself. */
   private bound: { to: Place; stuck: number } | null = null;
   private quiet = 0;
   private last = 0;
@@ -62,7 +77,7 @@ export class Trip {
 
   constructor(at: Spot, landBy: LandBy) {
     this.landBy = landBy;
-    Object.assign(this.car, at);
+    Object.assign(this.bike, at);
   }
 
   // ---- the camera
@@ -86,11 +101,11 @@ export class Trip {
   view(): View {
     const [zf, zn] = [this.farZ, this.nearZ];
     const z = zf * (zn / zf) ** this.depth;
-    // So that the place under the car stays put on the way, as it does when you lean in to look.
+    // So that the place under the bike stays put on the way, as it does when you lean in to look.
     const k = (1 / zf - 1 / z) / (1 / zf - 1 / zn);
     return {
-      x: COUNTRY.x + (this.car.x - COUNTRY.x) * k,
-      y: COUNTRY.y + (this.car.y - COUNTRY.y) * k,
+      x: COUNTRY.x + (this.bike.x - COUNTRY.x) * k,
+      y: COUNTRY.y + (this.bike.y - COUNTRY.y) * k,
       z,
     };
   }
@@ -104,33 +119,33 @@ export class Trip {
 
   // ---- the land
 
-  /** Better land has come: the car may stand further out than it allows. */
+  /** Better land has come: the bike may stand further out than it allows. */
   setLand(landBy: LandBy): void {
     this.landBy = landBy;
-    if (!landBy(this.car.x, this.car.y, FEEL.offshore * MILE)) this.put(this.car, false);
+    if (!landBy(this.bike.x, this.bike.y, FEEL.offshore * MILE)) this.put(this.bike, false);
   }
 
-  /** Puts the car on the nearest land to a place. */
+  /** Puts the bike on the nearest land to a place. */
   put(at: Spot, jumps = true, now = this.last): void {
     const [x, y] = [clamp(at.x, 0, COUNTRY.wide), clamp(at.y, 0, COUNTRY.high)];
-    this.hop = jumps && !this.still ? { x: this.car.x, y: this.car.y, at: now } : null;
-    Object.assign(this.car, this.landBy(x, y, 3000) ?? {}, { vx: 0, vy: 0, speed: 0 });
+    this.hop = jumps && !this.still ? { x: this.bike.x, y: this.bike.y, at: now } : null;
+    Object.assign(this.bike, this.landBy(x, y, 3000) ?? {}, { vx: 0, vy: 0, speed: 0 });
   }
 
-  /** Bays can be crossed. Far out there is nothing to hear, so the car slides along the coast. */
+  /** Bays can be crossed. Far out there is nothing to hear, so the bike slides along the coast. */
   private roll(dx: number, dy: number): boolean {
     // Asked twice in one instant (a touch between two frames), it has nowhere to go, which is not the sea.
     if (!dx && !dy) return true;
-    const { car } = this;
+    const { bike } = this;
     for (const [mx, my] of [
       [dx, dy],
       [dx, 0],
       [0, dy],
     ] as const) {
-      const [x, y] = [clamp(car.x + mx, 0, COUNTRY.wide), clamp(car.y + my, 0, COUNTRY.high)];
+      const [x, y] = [clamp(bike.x + mx, 0, COUNTRY.wide), clamp(bike.y + my, 0, COUNTRY.high)];
       if ((mx || my) && this.landBy(x, y, FEEL.offshore * MILE)) {
-        car.x = x;
-        car.y = y;
+        bike.x = x;
+        bike.y = y;
         return true;
       }
     }
@@ -160,12 +175,12 @@ export class Trip {
     this.finger = null;
     this.keys.clear();
     if (this.glide ? this.glide.to === 0 : this.depth === 0) return false;
-    this.car.vx = this.car.vy = this.car.speed = 0;
+    this.bike.vx = this.bike.vy = this.bike.speed = 0;
     this.go(0, FEEL.rise, now);
     return true;
   }
 
-  // ---- the finger, the keys, and the car by itself
+  // ---- the finger, the keys, and the bike by itself
 
   touch(id: number, x: number, y: number, now: number): void {
     if (this.finger) return;
@@ -180,14 +195,14 @@ export class Trip {
     this.dive(now);
   }
 
-  /** On the whole country a touch on a face means its city, and one on the car means here. */
+  /** On the whole country a touch on a face means its city, and one on the bike means here. */
   private meant(x: number, y: number): Spot | null {
     const v = this.view();
     const off = (p: Spot) => {
       const at = this.onScreen(p, v);
       return Math.hypot(at.x - x, at.y - y);
     };
-    if (off(this.car) < 26) return null;
+    if (off(this.bike) < 26) return null;
     const s = this.places.reduce<Place | null>((a, b) => (a && off(a) <= off(b) ? a : b), null);
     // Beside the mast, not on it.
     return s && off(s) < 16 ? { x: s.x + 5, y: s.y + 8 } : this.onLand(x, y);
@@ -222,15 +237,15 @@ export class Trip {
     this.finger = null;
   }
 
-  /** Drives to a station by itself: for whoever cannot drag, and where there is nobody to hear. */
-  driveTo(to: Place, now: number): void {
+  /** Rides to a station by itself: for whoever cannot drag, and where there is nobody to hear. */
+  rideTo(to: Place, now: number): void {
     this.releaseAll();
     this.dive(now);
     if (this.still) this.put({ x: to.x + 5, y: to.y + 8 }, false, now);
     else this.bound = { to, stuck: 0 };
   }
 
-  /** The way the car is asked to go, as pixels a second. */
+  /** The way the bike is asked to go, as pixels a second. */
   private asked(): [number, number] {
     const top = FEEL.top * (this.base / 427);
     const f = this.finger;
@@ -258,7 +273,7 @@ export class Trip {
     }
     if (this.bound) {
       const { to } = this.bound;
-      const [dx, dy] = [to.x + 5 - this.car.x, to.y + 8 - this.car.y];
+      const [dx, dy] = [to.x + 5 - this.bike.x, to.y + 8 - this.bike.y];
       const d = Math.hypot(dx, dy) * this.nearZ;
       if (d < 4) {
         this.bound = null;
@@ -270,30 +285,35 @@ export class Trip {
     return [0, 0];
   }
 
-  private drive(dt: number, now: number): void {
-    const { car } = this;
+  private ride(dt: number, now: number): void {
+    const { bike } = this;
     const [tx, ty] = this.asked();
     const held = tx !== 0 || ty !== 0;
-    if (this.still && !held) car.vx = car.vy = 0;
+    if (this.still && !held) bike.vx = bike.vy = 0;
     const slow = Math.exp(-dt / (held ? FEEL.weight : FEEL.brake));
-    car.vx = tx + (car.vx - tx) * slow;
-    car.vy = ty + (car.vy - ty) * slow;
-    const v = Math.hypot(car.vx, car.vy);
-    car.speed = v / (FEEL.top * (this.base / 427));
+    bike.vx = tx + (bike.vx - tx) * slow;
+    bike.vy = ty + (bike.vy - ty) * slow;
+    const v = Math.hypot(bike.vx, bike.vy);
+    bike.speed = v / (FEEL.top * (this.base / 427));
     if (v < 2) {
-      car.vx = car.vy = car.speed = 0;
+      bike.vx = bike.vy = bike.speed = 0;
       return;
     }
     const km = (v * dt) / this.nearZ;
-    const before = { x: car.x, y: car.y };
-    const way = Math.atan2(car.vy, car.vx);
-    if (!this.roll((car.vx / v) * km, (car.vy / v) * km)) {
+    const before = { x: bike.x, y: bike.y };
+    const way = Math.atan2(bike.vy, bike.vx);
+    if (!this.roll((bike.vx / v) * km, (bike.vy / v) * km)) {
       // Up against the sea: what speed it had is gone, not kept for later.
-      car.vx = car.vy = car.speed = 0;
+      bike.vx = bike.vy = bike.speed = 0;
     }
-    car.turn += turnTo(car.turn, way) * (1 - Math.exp(-dt / 0.07));
-    // Driving itself, it may run up against the sea: then it jumps the bay.
-    if (this.bound && Math.hypot(car.x - before.x, car.y - before.y) < km * 0.35) {
+    bike.turn += turnTo(bike.turn, way) * (1 - Math.exp(-dt / 0.07));
+    // Going nearly straight up or down, it keeps the side it has.
+    const across = Math.cos(way);
+    if (Math.abs(across) > 0.2) bike.face = across > 0 ? 1 : -1;
+    if (!this.still)
+      bike.pedal = (bike.pedal + Math.hypot(bike.x - before.x, bike.y - before.y) * PEDAL) % TURNS;
+    // Riding itself, it may run up against the sea: then it jumps the bay.
+    if (this.bound && Math.hypot(bike.x - before.x, bike.y - before.y) < km * 0.35) {
       this.bound.stuck += dt;
       if (this.bound.stuck > 0.4) {
         const { to } = this.bound;
@@ -322,11 +342,11 @@ export class Trip {
       f.ox = f.x - clamp(f.x - f.ox, -30, 30);
       f.oy = f.y - clamp(f.y - f.oy, -30, 30);
     }
-    this.drive(dt, now);
-    this.here = inReach(this.places, this.car, this.here[0]?.slot ?? null);
+    this.ride(dt, now);
+    this.here = inReach(this.places, this.bike, this.here[0]?.slot ?? null);
 
-    if (this.car.speed || this.bound || this.keys.size) this.quiet = now;
-    if (this.glide || this.hop || this.car.speed || this.bound || this.keys.size) return 'frame';
+    if (this.bike.speed || this.bound || this.keys.size) this.quiet = now;
+    if (this.glide || this.hop || this.bike.speed || this.bound || this.keys.size) return 'frame';
     if (this.finger) {
       // Resting: the next move of the finger asks again. A lean that has just begun does not wait.
       return this.finger.landing || this.asked().some(Boolean) ? 'frame' : null;
@@ -340,6 +360,6 @@ export class Trip {
 
   /** The nearest station, near enough to hear or not. */
   get next(): Place | null {
-    return nearest(this.places, this.car);
+    return nearest(this.places, this.bike);
   }
 }

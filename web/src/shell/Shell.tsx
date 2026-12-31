@@ -150,7 +150,7 @@ function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
   // phone. So does the map where the column is narrow, or its stations lie on one another. The other
   // screens open in the column, with the deck still in reach. The screensaver covers every window from
   // one place, so a phone that is turned keeps it as it is (its map, its cover, its keyboard).
-  // The road trip is driven, and wants all the room there is.
+  // The road trip is ridden, and wants all the room there is.
   const full =
     screen === 'guide' ||
     screen === 'screensaver' ||

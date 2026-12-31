@@ -1,16 +1,16 @@
-// The road trip (#437): a small car on the true roads of the lower 48, and the stations come up as you near
+// The road trip (#437): someone on a bike on the true roads of the lower 48, and the stations come up as you near
 // them. Everything of it, its roads above all, is asked for only here, when somebody opens it.
 import { type ComponentType, useCallback, useEffect, useState } from 'react';
 import { Key } from '../../theme';
-import type { Car } from './kept';
+import type { Bike } from './kept';
 import { askRoads } from './packed';
 import { Waits } from './Waits';
 
-type Screen = ComponentType<{ from?: Car }>;
+type Screen = ComponentType<{ from?: Bike }>;
 let kept: Screen | null = null;
 
-/** `from`: where the car starts, for the bench. */
-export default function RoadTrip({ from }: { from?: Car }) {
+/** `from`: where the bike starts, for the bench. */
+export default function RoadTrip({ from }: { from?: Bike }) {
   const [Road, setRoad] = useState<Screen | null>(() => kept);
   const [failed, setFailed] = useState(false);
 
@@ -41,7 +41,7 @@ export default function RoadTrip({ from }: { from?: Car }) {
           </Key>
         </>
       ) : (
-        <p>Starting the car...</p>
+        <p>Getting the bike out...</p>
       )}
     </Waits>
   );

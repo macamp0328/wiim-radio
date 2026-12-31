@@ -1,4 +1,4 @@
-// How the car feels. Miles drove these numbers on 30 Dec 2026 and liked them (docs/design/decisions.md,
+// How the bike feels. Miles tried these numbers on 30 Dec 2026 and liked them (docs/design/decisions.md,
 // section 23), so change one only with his thumb on it.
 export const FEEL = {
   /** Miles across a phone's screen, close up. */
@@ -7,21 +7,21 @@ export const FEEL = {
   top: 330,
   /** Pixels of pull for full speed. */
   lean: 90,
-  /** Pixels a finger may tremble before the car goes. */
+  /** Pixels a finger may tremble before the bike goes. */
   rest: 9,
-  /** Seconds the car takes to answer. */
+  /** Seconds the bike takes to answer. */
   weight: 0.11,
-  /** Seconds a let-go car takes to stop. */
+  /** Seconds a let-go bike takes to stop. */
   brake: 0.14,
   /** Milliseconds down to the road. */
   dive: 420,
   /** Milliseconds back up. */
   rise: 900,
-  /** Milliseconds it stays down once the finger has gone and the car stands. */
+  /** Milliseconds it stays down once the finger has gone and the bike stands. */
   linger: 750,
-  /** Milliseconds for the car to jump to where you touched. */
+  /** Milliseconds for the bike to jump to where you touched. */
   hop: 300,
-  /** Miles out to sea before the car turns along the coast. */
+  /** Miles out to sea before the bike turns along the coast. */
   offshore: 25,
   /** Times a station's reach at which its face starts to rise. */
   wake: 1.5,
