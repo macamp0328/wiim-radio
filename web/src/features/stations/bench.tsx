@@ -16,11 +16,11 @@ export default defineBench({
   title: 'stations',
   states: [
     { name: 'Upright, one playing', sample: 'phone', render: () => screen(780) },
-    { name: 'All of it, by mood', sample: 'hosted', render: () => screen(3000) },
+    { name: "All of it, in the deck's order", sample: 'hosted', render: () => screen(2800) },
     {
-      name: "All of it, in the deck's order",
+      name: 'All of it, sorted by mood',
       sample: 'hosted',
-      render: () => screen(2800, { grouped: false }),
+      render: () => screen(3000, { grouped: true }),
     },
     { name: 'A story open', sample: 'hosted', render: () => screen(1900, { out: 'WFMU 91.1' }) },
     { name: 'On its side, in the column', sample: 'phone', render: () => screen(360, {}, 300) },

@@ -1,18 +1,21 @@
 // Every word of the stations screen that is not the lineup's or a story's, in one place, so that they are
 // easy to swap.
 //
-// THESE ARE A DRAFT. They are part 4 of docs/design/drawings/562-welcome/copy.md (30 Dec 2026), and Miles
-// has not approved them yet. Still his to say: the order (GROUPED), the lines in INSTEAD, and whether
-// Dave FM may be called "kept for comparison" (part 7 of that file). The words marked "ours" are not in
-// that file: the session that built this wrote them (#572).
+// THESE ARE A DRAFT. They are part 4 of docs/design/drawings/562-welcome/copy.md (30 Dec 2026, pull request
+// 563), and Miles has not approved them yet. Still his to say: the lines in INSTEAD, and whether Dave FM may
+// be called "kept for comparison" (part 7 of that file). The words marked "ours" are not in that file: the
+// session that built this wrote them (#572).
 
 export const TITLE = 'The stations, and why these';
 
 /** The row in More. (The line under it is ours.) */
 export const ROW = { title: 'The stations', sub: 'Who they are, and why these' };
 
-/** The plain order of the deck, or the four groups by mood. One word to change. */
-export const GROUPED = true;
+/**
+ * The key that sorts the wall by mood, and stays down while it is. (Ours.) The wall opens in the deck's
+ * order, with the moods one tap away: Miles, 31 Dec 2026.
+ */
+export const SORT = 'Sort by mood';
 
 /** By mood, for whoever wants to know which one is for them. Inside a group the deck's order holds. */
 export const GROUPS: readonly { title: string; stations: readonly string[] }[] = [

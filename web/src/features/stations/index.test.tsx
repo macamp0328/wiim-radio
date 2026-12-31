@@ -13,7 +13,7 @@ import { Shell } from '../../shell/Shell';
 import { CHOOSE } from '../../stories/lines';
 import Stations from './index';
 import { lineOf, wallOf } from './wall';
-import { FAILED, FOLD, GROUPS, INSTEAD, introduction, LOCAL, TITLE } from './words';
+import { FAILED, FOLD, GROUPS, INSTEAD, introduction, LOCAL, SORT, TITLE } from './words';
 
 const trouble = vi.hoisted(() => ({ station: '' }));
 vi.mock('../../stories', async (real) => {
@@ -66,25 +66,41 @@ describe('the wall', () => {
     }
   });
 
-  it('stands in groups by mood, in the deck’s order inside each', () => {
+  const inOrder = () => names().map((n) => lineup.find((name) => n?.startsWith(name)));
+  const sort = () => screen.getByRole('button', { name: SORT });
+
+  it('opens in the deck’s own order, with no groups', () => {
     show();
-    const heads = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
-    expect(heads).toEqual(GROUPS.map((group) => group.title));
-    const first = screen.getByRole('heading', { name: 'Anything can happen' });
-    const inIt = within(first.parentElement as HTMLElement).getAllByRole('heading', { level: 4 });
-    expect(inIt.map((h) => h.textContent?.slice(0, 4))).toEqual([
-      'WFMU',
-      'WXYC',
-      'KXLU',
-      'WMSE',
-      'KALX',
-    ]);
+    expect(inOrder()).toEqual(lineup);
+    expect(sort()).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByText('Anything can happen')).toBeNull();
   });
 
-  it('can stand in the deck’s own order, with no groups', () => {
-    show('phone', {}, { grouped: false });
-    expect(names().map((n) => lineup.find((name) => n?.startsWith(name)))).toEqual(lineup);
-    expect(screen.queryByText('Anything can happen')).toBeNull();
+  it('is sorted by mood with one tap, in the deck’s order inside each, and back with another', () => {
+    show();
+    fireEvent.click(sort());
+    expect(sort()).toHaveAttribute('aria-pressed', 'true');
+    const heads = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    expect(heads).toEqual(GROUPS.map((group) => group.title));
+    const deck = (names: readonly string[]) => lineup.filter((name) => names.includes(name));
+    expect(inOrder()).toEqual(GROUPS.flatMap((group) => deck(group.stations)));
+    expect(names()).toHaveLength(lineup.length);
+    fireEvent.click(sort());
+    expect(inOrder()).toEqual(lineup);
+  });
+
+  it('keeps a story out, and plays nothing, when it is sorted', async () => {
+    const { store } = show('stopped');
+    const before = store.getSnapshot();
+    fireEvent.click(nameKey('KEXP 90.3'));
+    await screen.findByRole('link', { name: 'Give to KEXP' });
+    const kept = row('KEXP 90.3');
+    fireEvent.click(sort());
+    expect(row('KEXP 90.3')).toBe(kept);
+    expect(nameKey('KEXP 90.3')).toHaveAttribute('aria-expanded', 'true');
+    expect(store.getSnapshot().stations.filter((st) => st.playing || st.tuning)).toEqual(
+      before.stations.filter((st) => st.playing || st.tuning),
+    );
   });
 
   it('leaves nobody out: a station in no group, with no line, joins the last', () => {
@@ -186,7 +202,7 @@ describe('a story', () => {
       'href',
       'https://wfmu.org',
     );
-    expect(screen.getByRole('heading', { name: 'Who pays', level: 5 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Who pays', level: 4 })).toBeInTheDocument();
     expect(row('WFMU 91.1')).toHaveAttribute('data-open', 'true');
     expect(store.getSnapshot().playingSlot).toBe(before);
   });

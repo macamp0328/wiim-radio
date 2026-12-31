@@ -1,6 +1,7 @@
 /* The stations, and why these (#572). The wall is the page's cream; the only colours are the stations',
    on their keys. A story is on the same paper as Last 10. */
 .stations {
+  position: relative; /* for a head that is leaving */
   flex: none;
   /* the paper changes height above what is being read: the screen stays where fold() puts it */
   overflow-anchor: none;
@@ -23,10 +24,25 @@
   visibility: hidden;
 }
 
+.key.stations-sort {
+  min-height: 46px;
+  margin-top: 18px;
+  padding: 0 16px;
+}
+
 .stations-mood {
-  margin: 0;
   padding: 26px 0 2px;
+}
+
+.stations-mood > h3 {
+  margin: 0;
   font: var(--type-title);
+}
+
+.stations-mood.is-leaving {
+  position: absolute;
+  list-style: none;
+  pointer-events: none;
 }
 
 .stations-row {
@@ -34,7 +50,7 @@
   border-bottom: var(--border-hair) solid var(--shade-3);
 }
 
-.stations-group > ul > .stations-row:last-child {
+.stations-row:is(:last-child, :has(+ .stations-mood)) {
   border-bottom: 0;
 }
 
@@ -147,7 +163,7 @@
 
 /* The first time, there was no paper to come out until the story was there. */
 @starting-style {
-  .stations-row[data-open="true"] > .stations-fold {
+  .stations-row[data-open="true"]:not([data-out]) > .stations-fold {
     grid-template-rows: 0fr;
   }
 }

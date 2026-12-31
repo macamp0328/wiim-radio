@@ -76,7 +76,7 @@ Features, each a folder `src/features/<name>/` and each built by one session:
 | `auth` | The lock of the hosted site | #93 |
 | `figures` | Little figures on the deck | #277 |
 | `knobs` | Round the back: two knobs that bring out three stations | #275 |
-| `stations` | The stations, and why these: the wall of them, with a line to choose by and the story of each. Its words, its groups and their order are in `words.ts` | #572 |
+| `stations` | The stations, and why these: the wall of them, with a line to choose by and the story of each. It opens in the deck's order, and one key sorts it by mood. Its words and its groups are in `words.ts` | #572 |
 
 Every feature folder holds, at least: `index.tsx` (its default export, which the shell mounts at
 this fixed path), `bench.tsx` (its bench page) and `*.test.tsx` (its tests). A stub draws a

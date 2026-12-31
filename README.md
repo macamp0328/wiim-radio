@@ -87,7 +87,8 @@ The front is a deck, like a portable radio:
 - **More**, at the top, is the back of the radio: **Round the back**, **Screensaver**, **Signal map**, **The stations**, the streamers,
   **Open the status page**, **Saved songs**, **Bigger keys and text**, **Button sounds** and
   **Little figures**. The public site also has **Even out loud stations**.
-- **The stations**: every station on the deck and why it is here, in four groups by mood. The key beside each plays it. Touch a
+- **The stations**: every station on the deck and why it is here, in the deck's order. **Sort by mood** puts them in four
+  groups, and stays down while it does. The key beside each station plays it. Touch a
   station's name and its story comes out from under it on a sheet of paper, with the station's own site and, where it has one, the
   page to give it money; touch the name again and the paper goes back. The radio plays on all the while.
 - **Round the back** (on the Mac's page only, for now): two knobs and a speaker. One knob goes from a cup of tea to a

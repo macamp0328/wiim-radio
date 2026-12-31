@@ -389,15 +389,17 @@ A row for the screensaver is there instead, and it comes first.
 
 ### The stations, 30 Dec 2026 (#572)
 
-A row in More, and one of the two links off the welcome letter. Miles: "The stations guide will be a list for folks to learn
+A row in More, and to be one of the two links off the welcome letter (#571). Miles: "The stations guide will be a list for folks to learn
 more about the catalog of stations we intentionally choose."
 
 - Settled by the session that built it, his to overrule: a row is the station's own key, which plays it, beside its name, city and
   line. The name lets the story out from under the row, on the paper of Last 10, and takes it back. It comes out in place and not as
   a sheet: the place on the wall is kept, and the station's key stays at the top beside the story while it is read.
 - No logos, no search, no filters. The local NPR key is not on it, since nobody picked that station.
-- **Still waiting for him:** the words, all of them a draft (`features/stations/words.ts`), and the order: four groups by mood, as
-  built, or the deck's.
+- **The order** (Miles, 31 Dec 2026): it opens in the deck's order, with the grouping by mood one tap away. The key for it, "Sort by
+  mood", stays down while the wall is sorted, the rows travel to their new places, and a story that is out stays out. The next
+  visit opens in the deck's order again.
+- **Still waiting for him:** the words, all of them a draft (`features/stations/words.ts`).
 
 ## 9. Signal map (G, M, #77)
 

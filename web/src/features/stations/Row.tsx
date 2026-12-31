@@ -9,6 +9,7 @@ import { ChevronIcon, Key, Led, PlayIcon, useReducedMotion } from '../../theme';
 import { playSound, readySound } from '../../theme/sounds';
 import { lineOf } from './wall';
 import { FAILED, FOLD, LOOKING, PEOPLE } from './words';
+import { zoomOf } from './zoom';
 
 /** Once the paper is out, this much of the screen should show it, or the row comes up to the top. */
 const SHOWS = 0.45;
@@ -74,6 +75,7 @@ export function Row({ station: st, level, faded, onPlay, out = false }: RowProps
         body.scrollTop = to;
       }
     }
+    row.current?.removeAttribute('data-out');
     setOpen(false);
     name.current?.focus({ preventScroll: true });
   };
@@ -84,6 +86,8 @@ export function Row({ station: st, level, faded, onPlay, out = false }: RowProps
       paper.current?.style.removeProperty('margin-top');
       return;
     }
+    // Moved on the wall by a sort, it is out already and does not come out again (stations.css).
+    row.current?.setAttribute('data-out', 'true');
     const body = screen();
     if (!body || !row.current || !head.current) return;
     if (body.scrollTop !== stood.current) return; // the reader has moved on by hand
@@ -203,7 +207,3 @@ export function Row({ station: st, level, faded, onPlay, out = false }: RowProps
     </li>
   );
 }
-
-/** With "Bigger keys and text" the screen is zoomed: what a box measures is not what a scroll counts in. */
-const zoomOf = (el: HTMLElement): number =>
-  el.getBoundingClientRect().height / el.offsetHeight || 1;

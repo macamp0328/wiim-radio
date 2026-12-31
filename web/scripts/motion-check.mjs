@@ -1052,7 +1052,7 @@ const SCENES = {
     await until(tab, 'the wall', `document.querySelectorAll('.stations-row').length > 9`);
     await wait(700);
     const before = await strewn(tab);
-    const row = '.stations-group:first-of-type .stations-row:first-child';
+    const row = '.stations-row:first-child';
     const [name, head, city] = [
       `${row} button[aria-expanded]`,
       `${row} .stations-head`,
@@ -1090,6 +1090,39 @@ const SCENES = {
     const far = Math.max(...seen.map((p) => Math.abs(p.y - seen[0].y)));
     same(far < 1.5, `the words being read moved ${far.toFixed(1)} px as the paper went`);
     same((await tall()) === 0, 'the paper is still out');
+    await tidy(tab, before);
+  },
+
+  // #572: the rows go to their new places from where they are, and turn round half way.
+  'the stations are sorted by mood, turned round, and a story stays out': async (size) => {
+    const tab = await open(size);
+    await tab.evaluate(`location.hash = '#/stations'`);
+    await until(tab, 'the wall', `document.querySelectorAll('.stations-row').length > 9`);
+    await wait(700);
+    // The second row, found again by what its key is called: its place changes.
+    await tab.evaluate(`document.querySelectorAll('.stations-row')[1].dataset.one = ''`);
+    const row = '.stations-row[data-one]';
+    await click(tab, `${row} button[aria-expanded]`);
+    await until(tab, 'the story', `Boolean(document.querySelector('${row}[data-out]'))`);
+    await tab.evaluate(
+      `document.querySelector('.stations-sort').scrollIntoView({ behavior: 'instant' })`,
+    );
+    await wait(300);
+    const before = await strewn(tab);
+    const tall = () => tab.evaluate(`document.querySelector('${row} .stations-fold').offsetHeight`);
+    const whole = await tall();
+    const parts = [`${row} .stations-key`, `${row} .stations-city`];
+    await watch(tab, ...parts);
+    await click(tab, '.stations-sort');
+    await wait(120);
+    same((await tall()) === whole, 'the story went back when the wall was sorted');
+    await click(tab, '.stations-sort');
+    await wait(500);
+    clean(await frames(tab), 'sorted and back', ...parts);
+    same(
+      (await tab.evaluate(`document.querySelectorAll('.stations-mood').length`)) === 0,
+      'the head of a group was left behind',
+    );
     await tidy(tab, before);
   },
 
