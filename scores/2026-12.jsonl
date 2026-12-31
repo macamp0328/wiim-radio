@@ -829,3 +829,9 @@
 {"station": "WYEP 91.3", "kind": "song", "at": 1798667317, "show": "Rosemary Welsch", "seconds": 237, "right": 231, "counted": true, "stream": -32, "source": -3, "gap": 44, "card": 5, "timed": 10}
 {"station": "WYEP 91.3", "kind": "ahead", "at": 1798665163, "seconds": 31.7}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798665154, "seconds": 2389, "right": 2389}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798678854, "show": "Essential Artist Day Hourlong Special", "seconds": 252, "right": 238, "counted": true, "stream": -28, "source": 13, "gap": 8, "card": 13, "timed": -10}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798679106, "show": "WYEP's Greatest Songs of All Time Countdown", "seconds": 201, "right": 168, "counted": true, "stream": -29, "source": 1, "gap": 10, "card": 31, "timed": 8}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798679308, "show": "WYEP's Greatest Songs of All Time Countdown", "seconds": 159, "right": 118, "counted": true, "stream": -31, "source": 39, "gap": -10, "card": 39, "timed": 18}
+{"station": "WYEP 91.3", "kind": "standing", "at": 1798677068, "standing": 1785}
+{"station": "WYEP 91.3", "kind": "ahead", "at": 1798677076, "seconds": 31.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798677066, "seconds": 2389, "right": 2359}
