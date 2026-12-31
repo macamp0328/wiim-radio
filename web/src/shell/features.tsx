@@ -13,6 +13,7 @@ import Light from '../features/light';
 import MapScreen from '../features/map';
 import More, { CastButton, MoreKey } from '../features/more';
 import Player from '../features/player';
+import RoadTrip from '../features/road';
 import Saved from '../features/saved';
 import Screensaver, { ScreensaverWatch } from '../features/screensaver';
 import Status from '../features/status';
@@ -37,6 +38,7 @@ export const features = {
   status: Status,
   saved: Saved,
   knobs: Knobs,
+  road: RoadTrip,
   figures: Figures,
 };
 

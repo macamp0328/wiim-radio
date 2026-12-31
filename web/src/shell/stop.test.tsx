@@ -30,18 +30,24 @@ describe('Stop over what covers the deck (#237)', () => {
     expect(corner()).toHaveLength(0);
   });
 
-  it.each(['#/more', '#/status', '#/saved', '#/map', '#/guide', '#/last10', '#/screensaver'])(
-    'is on %s on a phone, once, and leaves you there',
-    async (hash) => {
-      page();
-      await go(hash);
-      expect(corner()).toHaveLength(1);
-      // The screensaver is pressed from a keyboard, below.
-      if (hash === '#/screensaver') return;
-      await act(async () => corner()[0]?.click());
-      expect(window.location.hash).toBe(hash);
-    },
-  );
+  it.each([
+    '#/more',
+    '#/status',
+    '#/saved',
+    '#/map',
+    '#/guide',
+    '#/last10',
+    '#/road',
+    '#/screensaver',
+  ])('is on %s on a phone, once, and leaves you there', async (hash) => {
+    page();
+    await go(hash);
+    expect(corner()).toHaveLength(1);
+    // The screensaver is pressed from a keyboard, below.
+    if (hash === '#/screensaver') return;
+    await act(async () => corner()[0]?.click());
+    expect(window.location.hash).toBe(hash);
+  });
 
   it.each([
     ['#/more', 0],
@@ -50,6 +56,7 @@ describe('Stop over what covers the deck (#237)', () => {
     ['#/map', 0],
     ['#/last10', 0],
     ['#/guide', 1],
+    ['#/road', 1],
     ['#/screensaver', 1],
   ])('beside a wide window, %s has %i: the deck in view is not doubled', async (hash, count) => {
     stubMedia({ [WIDE_QUERY]: true });

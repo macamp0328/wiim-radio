@@ -26,6 +26,7 @@ export const SCREENS: Record<StackedScreen, ScreenSpec> = {
   screensaver: { title: 'Screensaver', bare: true },
   status: { title: 'Status', back: toMore },
   knobs: { title: 'Round the back', back: toMore },
+  road: { title: 'Road trip', aside: 'Touch the country', casts: true },
   saved: { title: 'Saved songs', back: toMore },
 };
 

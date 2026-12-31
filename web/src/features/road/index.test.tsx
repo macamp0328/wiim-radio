@@ -1,0 +1,136 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  createSampleStore,
+  OnAirProvider,
+  type SampleSet,
+  type SampleSetName,
+  type SampleStoreOptions,
+} from '../../api';
+import RoadTrip from './index';
+import { left } from './kept';
+import { spotOf } from './places';
+
+const roads = vi.hoisted(() => ({ theLand: vi.fn(), askRoads: vi.fn() }));
+vi.mock('./roads', () => ({ ...roads, breathe: () => Promise.resolve() }));
+
+/** 21 Dec 2026, 18:17 UTC. */
+const NOW = Date.UTC(2026, 11, 21, 18, 17) / 1000;
+
+async function show(set: SampleSetName | SampleSet = 'hosted', options: SampleStoreOptions = {}) {
+  const s = createSampleStore({ set, clock: () => NOW, ...options });
+  const view = render(
+    <OnAirProvider store={s.store}>
+      <RoadTrip />
+    </OnAirProvider>,
+  );
+  await waitFor(() => expect(view.container.querySelector('.road')).not.toBeNull());
+  return { ...s, ...view, map: screen.getByRole('application') };
+}
+const big = (c: HTMLElement) => c.querySelector('.road-tune') as HTMLElement;
+const parked = (lat: number, lon: number) => {
+  left.car = { ...spotOf(lat, lon), turn: 0 };
+};
+
+beforeEach(() => {
+  left.car = null;
+  roads.askRoads.mockResolvedValue('');
+  roads.theLand.mockReturnValue(new Promise(() => {}));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('the road trip', () => {
+  it('opens in Chapel Hill, with its three stations on the keys', async () => {
+    const { container } = await show('hosted');
+    expect(big(container)).toHaveTextContent('Tune WXYC');
+    expect(big(container)).toHaveTextContent('Chapel Hill');
+    expect(screen.getByRole('button', { name: /^Tune WUNC/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Tune WNCU/ })).toBeInTheDocument();
+  });
+
+  it('opens at the station that plays, with its key held down', async () => {
+    const { container } = await show('house');
+    expect(big(container)).toHaveTextContent('Tune The Current');
+    expect(big(container)).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('finds the car where it was left', async () => {
+    parked(47.6, -122.3);
+    const { container } = await show('house');
+    expect(big(container)).toHaveTextContent('Tune KEXP');
+  });
+
+  it('names every station of the page to a screen reader', async () => {
+    const { store } = await show('hosted');
+    const list = screen.getByRole('list', { name: 'Every station on the map' });
+    const placed = store.getSnapshot().stations.filter((s) => s.look?.lat !== undefined);
+    expect(list.children).toHaveLength(placed.length);
+  });
+
+  it('tunes by the key', async () => {
+    parked(35.86, -78.98);
+    const { server } = await show('house');
+    fireEvent.click(screen.getByRole('button', { name: /^Tune WUNC/ }));
+    await waitFor(() =>
+      expect(server.calls.filter((call) => call.startsWith('POST /api/play/'))).toHaveLength(1),
+    );
+    const key = screen.getByRole('button', { name: /^Tune WUNC/ });
+    await waitFor(() => expect(key).toHaveAttribute('aria-pressed', 'true'), { timeout: 4000 });
+  });
+
+  it('changes nothing that plays by a touch or a drive', async () => {
+    const { map, store } = await show('house');
+    const playing = store.getSnapshot().playing?.name;
+    expect(playing).toBeTruthy();
+    fireEvent.pointerDown(map, { pointerId: 1, clientX: 195, clientY: 250 });
+    fireEvent.pointerMove(map, { pointerId: 1, clientX: 260, clientY: 200 });
+    fireEvent.pointerUp(map, { pointerId: 1, clientX: 260, clientY: 200 });
+    fireEvent.keyDown(map, { key: 'ArrowLeft' });
+    fireEvent.keyUp(map, { key: 'ArrowLeft' });
+    await new Promise((done) => setTimeout(done, 300));
+    expect(store.getSnapshot().playing?.name).toBe(playing);
+  });
+
+  it('leads on where nobody is in reach, and Enter means the same as the big key', async () => {
+    parked(47.6, -121.4);
+    const { container, map, store } = await show('hosted');
+    expect(big(container)).toHaveTextContent('Drive to KEXP');
+    expect(screen.getByText('Nobody in reach here')).toBeInTheDocument();
+    fireEvent.keyDown(map, { key: 'Enter' });
+    await waitFor(() => expect(big(container)).toHaveTextContent('Tune KEXP'), { timeout: 4000 });
+    expect(store.getSnapshot().playing).toBeNull();
+    fireEvent.keyDown(map, { key: 'Enter' });
+    await waitFor(() => expect(store.getSnapshot().playing?.name).toMatch(/^KEXP/));
+  });
+
+  it('takes Escape for itself only while it is down on the road', async () => {
+    const { map } = await show('hosted');
+    expect(fireEvent.keyDown(map, { key: 'Escape' })).toBe(true);
+    fireEvent.keyDown(map, { key: 'ArrowRight' });
+    fireEvent.keyUp(map, { key: 'ArrowRight' });
+    expect(fireEvent.keyDown(map, { key: 'Escape' })).toBe(false);
+    expect(fireEvent.keyDown(map, { key: 'Escape' })).toBe(true);
+  });
+
+  it('can be driven before its roads come, says when they are late, and asks again', async () => {
+    await show('hosted');
+    expect(screen.queryByText(/The roads/)).toBeNull();
+    await waitFor(() => expect(screen.getByText('The roads are on their way.')).toBeVisible(), {
+      timeout: 3000,
+    });
+  });
+
+  it('says that they did not come, and asks again', async () => {
+    roads.theLand.mockRejectedValueOnce(new Error('offline'));
+    await show('hosted');
+    const again = await screen.findByRole('button', { name: 'Try again' });
+    const by = (x: number, y: number) => ({ x, y });
+    roads.theLand.mockResolvedValueOnce({ by });
+    await act(async () => {
+      fireEvent.click(again);
+    });
+    await waitFor(() => expect(screen.queryByText(/The roads/)).toBeNull());
+  });
+});

@@ -1075,7 +1075,7 @@ const SCENES = {
   'a screen folds back over a deck that is in use already': async (size) => {
     const tab = await open(size);
     const before = await strewn(tab);
-    for (const name of ['more', 'guide', 'map', 'status', 'screensaver', 'knobs']) {
+    for (const name of ['more', 'guide', 'map', 'road', 'status', 'screensaver', 'knobs']) {
       await tab.evaluate(`location.hash = '#/${name}'`);
       await until(tab, name, `Boolean(document.querySelector('.screen'))`);
       await wait(700);
