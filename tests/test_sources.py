@@ -236,6 +236,11 @@ class DroppedEarly(unittest.TestCase):
         self.assertEqual(said, [A["title"]] * 3 + [SHOW["title"]] * 2)
         self.assertEqual(self.entry["since"], NOON + 60)
 
+    def test_it_does_not_keep_the_show_that_has_just_ended(self):
+        self.look(self.song(show="Morning Mix"), 60)
+        self.assertEqual(self.look({"note": np.NOTHING}, 90), A["title"])
+        self.assertNotIn("show", self.entry["heard"])       # the guide's comes in its place (`with_guide_show`)
+
     def test_the_next_song_takes_its_place_at_once(self):
         self.look(self.song(), 60)
         self.look(SHOW, 90)

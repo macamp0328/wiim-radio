@@ -298,8 +298,8 @@ def choose(st: Station, previous: Optional[dict], answer: dict, at: float,
     if st.trait("falls_back") == traits.YES:
         return _not_an_old_line(st, previous, heard, on, at)
     if not nowplaying.reads_both(st):
-        if _dropped_early(st, previous, heard, at):
-            return previous["heard"], None
+        if _dropped_early(st, previous, heard, at):     # its show may just have ended: the guide says which is on
+            return {k: v for k, v in previous["heard"].items() if k != "show"}, None
         return heard, {"just_in": at} if just_in else {"looked_up": heard.get("started")} if looked_up else None
     entry = previous or {}
     before = entry.get("sources") or {}
