@@ -911,3 +911,20 @@
 {"station": "WNXP 91.1", "kind": "song", "at": 1798721859, "show": "", "seconds": 82, "right": 58}
 {"station": "WNXP 91.1", "kind": "ahead", "at": 1798719551, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798719542, "seconds": 2389, "right": 2389}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798730010, "show": "", "seconds": 268, "right": 268}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798730280, "show": "", "seconds": 726, "right": 694, "counted": true, "stream": -10, "card": 29, "timed": 12}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798731007, "show": "", "seconds": 60, "right": 36, "counted": true, "stream": -10, "card": 22, "timed": 5}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798731068, "show": "", "seconds": 61, "right": 38}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798731129, "show": "", "seconds": 906, "right": 884, "counted": true, "stream": -10, "card": 21, "timed": 4}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798732035, "show": "", "seconds": 374, "right": 358, "counted": true, "stream": -10, "card": 14, "timed": -3}
+{"station": "WFMT 98.7", "kind": "ahead", "at": 1798730019, "seconds": 9.9}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798730011, "show": "", "seconds": 81, "right": 0}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798730093, "show": "", "seconds": 3, "right": 0, "counted": true, "stream": -10}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798730096, "show": "", "seconds": 900, "right": 0, "standing": 53, "counted": true, "stream": -10}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798731049, "show": "", "seconds": 2, "right": 0, "counted": true, "stream": -10}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798731052, "show": "", "seconds": 900, "right": 0, "standing": 54, "counted": true, "stream": -10}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798732006, "show": "", "seconds": 2, "right": 0, "counted": true, "stream": -10}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798732008, "show": "", "seconds": 226, "right": 202, "counted": true, "stream": -10, "card": 21, "timed": -9}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798732342, "show": "", "seconds": 67, "right": 58}
+{"station": "The Drop 104.7", "kind": "ahead", "at": 1798730019, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798730010, "seconds": 2389, "right": 2389}
