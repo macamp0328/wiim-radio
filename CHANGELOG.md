@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v252 (31 Dec 2026): The page is lighter on the phone, and the first tap answers at once
+
+- Changed: the ON AIR light glows as before, with far less work for the phone while a station plays. That should be kinder to the battery.
+- Fixed: the very first tap on a key no longer waits while the browser sets up its sound. In browsers that allow it, such as Chrome on Android, that now happens in a quiet moment after the page has opened. On an iPhone it is as before.
+- Fixed: the Guide opens more smoothly. It no longer works out how to write a time again for every show.
+
 ## v251 (31 Dec 2026): A station that will not play says so on every screen
 
 - New: when a station fails while the map, the guide, the screensaver or a list of songs covers the deck, a short message says so: "KEXP is not reaching you. Try another station". Before, only the deck said it, underneath. The map and the screensaver go on saying it until you pick another.
