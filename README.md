@@ -82,15 +82,18 @@ The front is a deck, like a portable radio:
   it returns to the box. Tap the logo for the screensaver. Many songs have no cover, and one can come
   up to a minute after the song starts.
 - **Last 10**, **Save**, **Share**, **Guide** and **Stop** are the keys along the bottom. **Stop**
-  stays in the same corner over every screen that covers them (More, Round the back, Status, Saved songs,
+  stays in the same corner over every screen that covers them (More, What changed, Round the back, Status, Saved songs,
   the map, the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.
-- **More**, at the top, is the back of the radio: **Round the back**, **Screensaver**, **Signal map**, the streamers,
+- **More**, at the top, is the back of the deck: **Round the back**, **Screensaver**, **Signal map**, **What changed**, the streamers,
   **Open the status page**, **Saved songs**, **Bigger keys and text**, **Button sounds** and
   **Little figures**. The public site also has **Even out loud stations** and **What is this?**, which brings the welcome letter back.
 - **Round the back** (on the Mac's page only, for now): two knobs and a speaker. One knob goes from a cup of tea to a
   boilermaker, the other from a tune you know to "What is this?", and three stations step out; **Talk** brings out whoever
   is talking instead. Drag a knob or tap a side of it. Tapping a face shows what it has on; only **Play** changes the
   station. Where each one sits is hand-picked opinion, and some programmes move their station while they are on.
+- **What changed**, in More: a short list of what a listener might have noticed, newest first, and one line that says which version
+  the page is and from what day. A small dot on its row says there is something on it that this device has not seen. The full
+  record is `CHANGELOG.md`.
 - **The welcome letter** (public site only): on a first visit a handwritten page comes up out of the strip and says what
   this is, and a small stick creature corrects it with a red pen. Every key beside it plays meanwhile. **Fair enough**, a pull
   downwards or Escape puts it away, and it does not come back by itself. This device remembers that it has been seen.

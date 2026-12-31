@@ -35,7 +35,14 @@ const link = (name: RegExp) => screen.getByRole('link', { name });
 describe('the More screen in the house', () => {
   it('has a row for each screen behind it, the two knobs first (#275)', () => {
     showOn('house');
-    expect(hrefs()).toEqual(['#/knobs', '#/screensaver', '#/map', '#/status', '#/saved']);
+    expect(hrefs()).toEqual([
+      '#/knobs',
+      '#/screensaver',
+      '#/map',
+      '#/changes',
+      '#/status',
+      '#/saved',
+    ]);
     expect(link(/^Signal map/)).toHaveAttribute('href', '#/map');
     expect(link(/^Screensaver/)).toHaveAttribute('href', '#/screensaver');
     expect(link(/^Open the status page/)).toHaveAttribute('href', '#/status');
@@ -202,14 +209,21 @@ describe('the More screen before the first answer', () => {
     expect(within(panel).queryAllByRole('listitem')).toHaveLength(0);
     expect(within(panel).getByText('Looking for the streamers...')).toBeInTheDocument();
     expect(link(/^Saved songs/)).not.toHaveTextContent('Nothing saved');
-    expect(hrefs()).toEqual(['#/knobs', '#/screensaver', '#/map', '#/status', '#/saved']);
+    expect(hrefs()).toEqual([
+      '#/knobs',
+      '#/screensaver',
+      '#/map',
+      '#/changes',
+      '#/status',
+      '#/saved',
+    ]);
   });
 });
 
 describe('the More screen on the public site', () => {
   it('has a row for Status, and none for the streamers or saved songs', () => {
     showOn('hosted');
-    expect(hrefs()).toEqual(['#/screensaver', '#/map', '#/status', '/privacy']);
+    expect(hrefs()).toEqual(['#/screensaver', '#/map', '#/changes', '#/status', '/privacy']);
     expect(link(/^Status/)).toHaveTextContent('StatusHow each station is answering');
     expect(screen.queryByRole('region', { name: 'Streamers' })).toBeNull();
     expect(document.body.textContent).not.toMatch(

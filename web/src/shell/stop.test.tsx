@@ -30,21 +30,28 @@ describe('Stop over what covers the deck (#237)', () => {
     expect(corner()).toHaveLength(0);
   });
 
-  it.each(['#/more', '#/status', '#/saved', '#/map', '#/guide', '#/last10', '#/screensaver'])(
-    'is on %s on a phone, once, and leaves you there',
-    async (hash) => {
-      page();
-      await go(hash);
-      expect(corner()).toHaveLength(1);
-      // The screensaver is pressed from a keyboard, below.
-      if (hash === '#/screensaver') return;
-      await act(async () => corner()[0]?.click());
-      expect(window.location.hash).toBe(hash);
-    },
-  );
+  it.each([
+    '#/more',
+    '#/changes',
+    '#/status',
+    '#/saved',
+    '#/map',
+    '#/guide',
+    '#/last10',
+    '#/screensaver',
+  ])('is on %s on a phone, once, and leaves you there', async (hash) => {
+    page();
+    await go(hash);
+    expect(corner()).toHaveLength(1);
+    // The screensaver is pressed from a keyboard, below.
+    if (hash === '#/screensaver') return;
+    await act(async () => corner()[0]?.click());
+    expect(window.location.hash).toBe(hash);
+  });
 
   it.each([
     ['#/more', 0],
+    ['#/changes', 0],
     ['#/status', 0],
     ['#/saved', 0],
     ['#/map', 0],
