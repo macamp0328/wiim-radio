@@ -250,6 +250,11 @@ the store clears it after a few seconds). The shell's `ToastHost` (a polite live
 header) draws it with the theme's `Toast` plate. The theme has no toast provider or hook of its
 own: it was removed so there is one way, not two.
 
+**A station that will not play** (`features/player/gone.ts`: which way it failed, and every place's
+words for it) is said on the paper over the deck. The paper lies under any screen that covers the deck,
+so there the toast says it, once for each failure and never on a try the page makes by itself. The
+map's sentence and the screensaver's large words go on saying it when the toast has gone.
+
 **No sideways scroll.** Nothing a slot holds may widen the page: the shell's boxes can all shrink
 (`min-width: 0`) and the frame clips what still does not fit (`overflow-x: clip`). A unit test
 guards those rules; `npm run check:overflow` measures the real page in Chrome at 390 px on every
@@ -316,7 +321,8 @@ hidden tab's asking to once a minute.
 name, with whether it was sounding (`on`), held (`paused`) or `stopped`. On the first answer a
 visible page gets, on the public site and past the lock, it takes the station up. It is held first,
 `phone.status: 'paused'` with `ready: true`, and the stream is asked for: a refusal leaves it so,
-with no error and no tuning-in. It is only held, never asked for, after a pause, after
+with no error and no tuning-in, and lets go of the stream, so that nothing nobody hears is
+downloaded. It is only held, never asked for, after a pause, after
 `useFreshPage`'s own reload (`api/reload.ts`), under a `#/last10/<slot>` address, or while another
 tab of the site sounds (asked over a `BroadcastChannel`, which plain http has too). A station that left the lineup is forgotten. The strip's
 `Last:` line says a stopped one (`onAir.last`). **Draw "playing" with `sounds(station)`**, not

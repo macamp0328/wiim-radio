@@ -48,6 +48,8 @@ export interface Phone {
   remember(key: string, value?: string): string | null;
   /** Ask the speaker for a station's stream, at that station's volume. */
   play(station: Pick<Station, 'url' | 'loudness'>): Promise<void>;
+  /** Let go of the stream: nothing of it is held or downloaded. */
+  letGo(): void;
   now(): {
     now: NowAnswer | null;
     locked: boolean;
@@ -143,6 +145,9 @@ export function createComeBack(options: ComeBackOptions, phone: Phone) {
       const { slot } = phone.now().phone;
       if (slot === null) return;
       phone.settle();
+      // The browser would go on downloading what nobody hears, and the station would count a listener.
+      // It never sounded, so no lock screen holds it, and a tap asks for the stream afresh.
+      phone.letGo();
       phone.setPhone({ slot, status: 'paused', ready: true });
     }
   }

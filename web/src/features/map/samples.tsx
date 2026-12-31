@@ -1,7 +1,14 @@
 // Looks of the map that no named sample set has: the listener in other places. Made-up or big-city
 // places only, never anybody's real one.
 import { type ReactNode, useState } from 'react';
-import { createSampleStore, OnAirProvider, type Place, type SampleSet, sampleSet } from '../../api';
+import {
+  createSampleStore,
+  OnAirProvider,
+  type PhoneState,
+  type Place,
+  type SampleSet,
+  sampleSet,
+} from '../../api';
 
 /** The Austin station's own city, so the glowing dot falls on its pin. */
 export const ON_A_PIN: Place = { lat: 30.3, lon: -97.7, city: 'Austin' };
@@ -58,6 +65,15 @@ export function listenerAt(place: Place | null, playing?: number): SampleSet {
   if (leader && playing !== undefined) leader.slot = playing;
   return set;
 }
+
+/** The public site, with a station on this phone that never came, or one whose signal went. */
+export function gone(phone: Omit<PhoneState, 'slot'>): SampleSet {
+  return { ...sampleSet('phone'), phone: { slot: 3, ...phone } };
+}
+
+/** The two ways a screen has to tell. */
+export const NEVER_CAME = { status: 'error', lost: true, unheard: true } as const;
+export const DROPPED = { status: 'loading', lost: true, catching: true } as const;
 
 export function WithSet({ make, children }: { make: () => SampleSet; children: ReactNode }) {
   const [made] = useState(() => createSampleStore({ set: make() }));
