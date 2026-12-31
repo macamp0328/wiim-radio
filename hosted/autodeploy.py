@@ -138,10 +138,11 @@ def git(*args: str, root: Path = ROOT) -> str:
 
 def line_of(tip: str, root: Path = ROOT) -> List[Tuple[str, bool]]:
     """The commits of main, newest first, and whether each is only what Auto Release commits. A merge counts as all it
-    brought in."""
+    brought in. The words for listeners are a release's only beside its change log: alone, somebody put a word right by hand."""
     said = git("log", "--first-parent", "--diff-merges=first-parent", "--name-only", "--format=%x01%H", "-n", str(FAR), tip, root=root)
     found = [part.split("\n") for part in said.split("\x01")[1:]]
-    return [(commit, any(names) and all(name.startswith(RELEASED) for name in names if name)) for commit, *names in found]
+    return [(commit, any(names) and all(name.startswith(RELEASED) for name in names if name)
+             and (release.LISTENERS not in names or "CHANGELOG.md" in names)) for commit, *names in found]
 
 
 def tested(runs: Sequence[Mapping[str, Any]]) -> Set[str]:

@@ -84,7 +84,7 @@ The front is a deck, like a portable radio:
 - **Last 10**, **Save**, **Share**, **Guide** and **Stop** are the keys along the bottom. **Stop**
   stays in the same corner over every screen that covers them (More, What changed, Round the back, Status, Saved songs,
   the map, the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.
-- **More**, at the top, is the back of the radio: **Round the back**, **Screensaver**, **Signal map**, **What changed**, the streamers,
+- **More**, at the top, is the back of the deck: **Round the back**, **Screensaver**, **Signal map**, **What changed**, the streamers,
   **Open the status page**, **Saved songs**, **Bigger keys and text**, **Button sounds** and
   **Little figures**. The public site also has **Even out loud stations**.
 - **Round the back** (on the Mac's page only, for now): two knobs and a speaker. One knob goes from a cup of tea to a

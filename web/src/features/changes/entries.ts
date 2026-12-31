@@ -11,8 +11,6 @@ export interface Change {
   title: string;
   /** One or two, 20 words each at most. */
   lines: string[];
-  /** Its words still wait for Miles. */
-  draft?: boolean;
 }
 
 /** Newest first. */

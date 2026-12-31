@@ -1,5 +1,5 @@
-// Every word of "What changed" but the entries (entries.json). A DRAFT AWAITING MILES (30 Dec 2026): from
-// docs/design/drawings/562-welcome/copy.md, part 5. The entries that say `"draft": true` are awaiting him too.
+// Every word of "What changed" but the entries (entries.json). Miles approved the words, and the first eight entries, on
+// 31 Dec 2026. Nothing here calls On Air a radio: it made none, it is a front door to the stations.
 import type { BuildAnswer } from '../../api';
 
 export const TITLE = 'What changed';
@@ -11,7 +11,7 @@ export const UNSEEN = 'Something new.';
 /** The introduction, round its one link. */
 export const INTRO = {
   before:
-    'This radio gets repaired in the open, most days. Below is what you might notice. The rest was plumbing, and it is ',
+    'This gets repaired in the open, most days. Below is what you might notice. The rest was plumbing, and it is ',
   link: 'all on GitHub',
   after: ', including the parts where it broke first.',
 } as const;

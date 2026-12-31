@@ -27,7 +27,7 @@ Want the shouting back? It is in More.
 """
 WORDS = release.ForListeners("Loud stations play softer",
                              ["Some stations shout. Now they come in nearer the rest.", "Want the shouting back? It is in More."])
-OLD = {"date": "2026-12-20", "version": "v1", "title": "An older one", "lines": ["It was so."], "draft": True}
+OLD = {"date": "2026-12-20", "version": "v1", "title": "An older one", "lines": ["It was so."]}
 
 
 def wrong_with(text):
@@ -63,6 +63,7 @@ class ReadingTests(unittest.TestCase):
             "For listeners: Here\nA.\n\nFor listeners: There\nB.": "at most",
             "- For listeners: Here\nA line.": "write it as",
             "for listeners: Here\nA line.": "write it as",
+            "For listener: Here\nA line.": "write it as",
             "For listeners:\nA line.": "write it as",
         }.items():
             with self.subTest(block=block):
