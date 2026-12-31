@@ -50,6 +50,17 @@ class OnTheLine(unittest.TestCase):
         self.look(st, song(0))
         self.assertEqual(self.look(st, song(1), after=60, looked=self.at + 34)["live_at"], round(self.at - 13 - LAG["WFMT"]))
 
+    def test_a_title_that_came_on_reading_on_is_newer_than_a_look_s_first(self):
+        """The Drop (#568): it reached the live end after the title the look was told first, so within the last `look_lag`."""
+        st = named("The Drop")
+        self.look(st, song(0))
+        row = self.look(st, song(1, just_in=True))
+        self.assertEqual(row["live_at"], round(self.at - st.trait("look_lag") / 2))
+        self.assertNotIn("just_in", row)                            # our own mark, not for a page
+        came = row["live_at"]
+        self.assertEqual(self.look(st, song(1))["live_at"], came)
+        self.assertEqual(self.look(st, song(2))["live_at"], round(self.at - 13.5 - st.trait("look_lag")))
+
     def test_looks_far_apart_say_nothing(self):
         st = named("WFMT")
         self.look(st, song(0))

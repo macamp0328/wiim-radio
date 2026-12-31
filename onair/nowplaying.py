@@ -20,6 +20,7 @@ about a station's name.
 """
 import difflib
 import html
+import http.client
 import json
 import re
 import ssl
@@ -129,6 +130,8 @@ def _timing(started, seconds=None, per_second: float = 1) -> Info:
 
 # ---- ICY (metadata embedded in the audio stream) ---------------------------
 OPENING_ADVERT = "adw_ad='true'"      # beside an empty title while a new listener is played an advert
+READ_ON = 2                           # seconds for which a look reads on past a line that names no song. The Drop's server sent
+                                      # its 14 in half a second (31 Dec 2026); a second look may take 4 in all (hosted/poller.py)
 ADVERT_PATIENCE = 20                  # seconds; WNXP's took 13 to 18 (23 Dec 2026)
 ADVERT_EVERY = 1800                   # each advert is a play the station is credited with and nobody heard: one
                                       # in half an hour at most (Miles, 23 Dec 2026), and none is set off knowingly
@@ -146,9 +149,51 @@ def read_icy_title(url: str, timeout: float = 6, sit_through: bool = False) -> s
     return read_icy(url, timeout, sit_through)[0]
 
 
-def read_icy(url: str, timeout: float = 6, sit_through: bool = False) -> Tuple[str, str]:
+def _next_text(r, interval: int) -> Optional[bytes]:
+    """The text a stream lays in after its next piece of sound, b"" where there is none, None where the stream ends."""
+    if len(r.read(interval)) < interval:
+        return None
+    size = r.read(1)
+    return r.read(size[0] * 16) if size else None
+
+
+def _title_and_url(said: bytes) -> Tuple[str, str]:
+    title, beside = (re.search(rb"%b='(.*?)';" % key, said) for key in (b"StreamTitle", b"StreamUrl"))
+    return _stream_text(title), _stream_text(beside)
+
+
+def _wait_at_most(r, seconds: float) -> None:
+    """Let an open answer keep silent for so long and no longer. Python has no open way to its socket."""
+    sock = getattr(getattr(getattr(r, "fp", None), "raw", None), "_sock", None)
+    if sock is not None:
+        sock.settimeout(seconds)
+
+
+def _read_on(r, interval: int, no_song: Callable[[str], bool]) -> Optional[Tuple[str, str]]:
+    """The next title in an open stream that names a song, if one comes within READ_ON seconds. A server that stalls
+    is not waited for longer: the poller's second look has 4 seconds for all of it, and would lose what it has."""
+    end = time.monotonic() + READ_ON
+    try:
+        while (left := end - time.monotonic()) > 0:
+            _wait_at_most(r, left)
+            said = _next_text(r, interval)
+            if said is None:
+                break
+            if said and not no_song(_title_and_url(said)[0]):
+                return _title_and_url(said)
+    except (OSError, http.client.HTTPException):
+        pass                    # the look has its answer already
+    return None
+
+
+def read_icy(url: str, timeout: float = 6, sit_through: bool = False,
+             no_song: Optional[Callable[[str], bool]] = None) -> Tuple[str, str]:
     """Return the StreamTitle from a Shoutcast/Icecast stream and the StreamUrl beside it, "" for either
     it does not send.
+
+    A server sends a new listener its last seconds of sound at once, each with the title of its time, so what comes
+    first may be 14 seconds old (The Drop). `no_song` says of a title that it names no song: then the rest of those
+    seconds is read too, since the next song may be named in them already (#568).
 
     `sit_through` is for a stream that names its songs only once its opening advert is over: it is
     listened to until then, and a TimeoutError says that the advert went on for too long. That is done
@@ -176,14 +221,10 @@ def read_icy(url: str, timeout: float = 6, sit_through: bool = False) -> Tuple[s
             if in_advert and time.monotonic() > end:
                 raise TimeoutError("the stream was still in its opening advert")
             blocks += 1
-            if len(r.read(interval)) < interval:
+            said = _next_text(r, interval)
+            if said is None:
                 break
-            size = r.read(1)
-            if not size:
-                break
-            length = size[0] * 16
-            if length:
-                said = r.read(length)
+            if said:
                 if sit_through and OPENING_ADVERT.encode() in said:
                     if not in_advert and not guest.once(job, ADVERT_EVERY):
                         guest.rest(job, ADVERT_EVERY, everyone=True)
@@ -194,8 +235,9 @@ def read_icy(url: str, timeout: float = 6, sit_through: bool = False) -> Tuple[s
                     guest.now_known(job, ADVERT_EVERY)
                 if sit_through:
                     guest.answered(job)
-                title, beside = (re.search(rb"%b='(.*?)';" % key, said) for key in (b"StreamTitle", b"StreamUrl"))
-                return _stream_text(title), _stream_text(beside)
+                title, beside = _title_and_url(said)
+                newer = _read_on(r, interval, no_song) if no_song and no_song(title) else None
+                return newer or (title, beside)
     return "", ""
 
 
@@ -332,15 +374,23 @@ def _stream_line(st: Station, text: str) -> Info:
 
 
 def fetch_icy(st: Station) -> Info:
+    lag, passed = st.trait("look_lag"), []
+    far_back = isinstance(lag, (int, float)) and lag > READ_ON      # else what a look is told first is new enough
+
+    def no_song(said: str) -> bool:
+        if _stream_line(st, said).get("artist"):
+            return False
+        passed.append(said)
+        return True
     with guest.visit(urllib.parse.urlsplit(st.url).netloc):
-        text, beside = read_icy(st.url, sit_through=waits_for_advert(st))
+        text, beside = read_icy(st.url, sit_through=waits_for_advert(st), no_song=no_song if far_back else None)
     info = _stream_line(st, text)
     if not info.get("artist"):      # a show or a break: what stands beside it is not a song's
         return info
     length = parse_icy_length(beside) if st.trait("timing") == "length_only" else {}
     # A picture nobody has set beside the real sleeves must not beat our own lookup, so only where that comes first.
     picture = parse_icy_picture(beside) if st.trait("art_first") == "lookup" else {}
-    return {**info, **picture, **length}
+    return {**info, **picture, **length, **({"just_in": True} if passed else {})}      # for `live.with_timing`
 
 
 # ---- NPR station sites: Cadence (current) and Composer (older) -------------
@@ -1166,6 +1216,8 @@ def ask_feed(st: Station) -> Info:
     if info.get("artist") and info.get("title") and info.get("kind") != PROGRAMME:
         if not info.get("duration") and (info.get("started") or looks_up_length(st)):
             info = with_length(info)
+            if info.get("duration") and st.trait("timing") == "start_and_length":
+                info["looked_up"] = True    # not this recording's for certain (for `live.choose`)
         elif info["title"].islower():       # nothing to ask but how it is spelled (WWOZ gives its own lengths)
             looked = with_length(info)
             info = {**info, "title": looked["title"], "artist": looked["artist"]}

@@ -117,7 +117,7 @@ TRAITS: Dict[str, Trait] = {t.name: t for t in [
     Trait("look_lag", "lag",
           "Seconds after a title reached the live end of the stream that a new connection is first told it. Not the same "
           "as starts_behind on every server. Without it a stream's titles say nothing about when a song is heard.",
-          None, UNKNOWN, observed=True, read_by="live.with_timing"),
+          None, UNKNOWN, observed=True, read_by="live.with_timing; nowplaying.fetch_icy, which reads on where it is long"),
     Trait("opens_with_advert", "advert",
           "Whether a new connection to the stream opens with an advert.",
           (YES, SOMETIMES, NOT_SEEN, UNKNOWN), UNKNOWN, observed=True,

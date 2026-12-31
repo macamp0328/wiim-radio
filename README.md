@@ -386,7 +386,8 @@ stops reporting songs overnight. There is no Save or Share then (the song is sti
 
 How close it can be depends on what the station says:
 
-- KUTX, The Current, WYEP and WWOZ give each song's length.
+- KUTX, The Current, WYEP and WWOZ give each song's length. Where KUTX stops naming a song well before its end, as
+  it does when a new show begins, the song stays until it is nearly over.
 - For KEXP, WXPN, WXYC, KXLU, WMSE and 104.5 Dave FM the length is looked up. A longer take than the
   one found leaves the key while still playing, and a shorter one stays up after it has ended.
 - WNCU's stream gives most songs' length.
