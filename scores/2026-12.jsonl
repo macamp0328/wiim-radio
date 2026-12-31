@@ -885,3 +885,29 @@
 {"station": "WXPN 88.5", "kind": "song", "at": 1798710720, "show": "WXPN Overnight", "seconds": 168, "right": 158, "counted": true, "stream": -10, "source": 8, "gap": 18, "card": 8}
 {"station": "WXPN 88.5", "kind": "ahead", "at": 1798708498, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798708488, "seconds": 2389, "right": 2389}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798719544, "show": "Variety Mix with Reverend Dollars", "seconds": 115, "right": 115}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798719661, "show": "Variety Mix with Reverend Dollars", "seconds": 210, "right": 176, "counted": true, "stream": -10, "source": 1, "gap": 31, "card": 31}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798719871, "show": "Variety Mix with Reverend Dollars", "seconds": 129, "right": 96, "counted": true, "stream": -10, "source": 11, "gap": 65, "card": 31}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798720000, "show": "Variety Mix with Reverend Dollars", "seconds": 223, "right": 200, "counted": true, "stream": -10, "source": 2, "gap": 32, "card": 22}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798720417, "show": "Variety Mix with Reverend Dollars", "seconds": 53, "right": 53, "counted": true, "stream": -10, "source": -15, "gap": 57, "card": -5}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798720471, "show": "Variety Mix with Reverend Dollars", "seconds": 370, "right": 280, "counted": true, "stream": -10, "source": 11, "gap": 52, "card": 31}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798720841, "show": "Variety Mix with Reverend Dollars", "seconds": 166, "right": 142, "counted": true, "stream": -10, "source": 1, "gap": 102, "card": 21}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798721008, "show": "Variety Mix with Reverend Dollars", "seconds": 245, "right": 208, "counted": true, "stream": -10, "source": 14, "gap": 61, "card": 34}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798721253, "show": "Variety Mix with Reverend Dollars", "seconds": 309, "right": 300, "counted": true, "stream": -10, "source": -12, "gap": 57, "card": -2}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798721562, "show": "Variety Mix with Reverend Dollars", "seconds": 197, "right": 197, "counted": true, "stream": -10, "source": -21, "gap": 72, "card": -11}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798721760, "show": "Variety Mix with Reverend Dollars", "seconds": 51, "right": 48, "counted": true, "stream": -10, "source": 1, "gap": 74, "card": 1}
+{"station": "KEXP 90.3", "kind": "ahead", "at": 1798719552, "seconds": 10.0}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798719543, "show": "", "seconds": 130, "right": 130}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798719676, "show": "", "seconds": 190, "right": 142, "counted": true, "stream": -10, "card": 46}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798719867, "show": "", "seconds": 170, "right": 132, "counted": true, "stream": -10, "card": 35}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798720037, "show": "", "seconds": 249, "right": 202, "counted": true, "stream": -10, "card": 45}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798720286, "show": "", "seconds": 206, "right": 168, "counted": true, "stream": -10, "card": 35}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798720493, "show": "", "seconds": 216, "right": 206, "counted": true, "stream": -10, "card": 8}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798720710, "show": "", "seconds": 237, "right": 202, "counted": true, "stream": -10, "card": 32}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798720948, "show": "", "seconds": 252, "right": 216, "counted": true, "stream": -10, "card": 34}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798721200, "show": "", "seconds": 236, "right": 212, "counted": true, "stream": -10, "card": 22}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798721437, "show": "", "seconds": 265, "right": 238, "counted": true, "stream": -10, "card": 25}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798721702, "show": "", "seconds": 157, "right": 96, "counted": true, "stream": -10, "card": 60}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798721859, "show": "", "seconds": 82, "right": 58}
+{"station": "WNXP 91.1", "kind": "ahead", "at": 1798719551, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798719542, "seconds": 2389, "right": 2389}
