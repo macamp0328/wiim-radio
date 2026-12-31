@@ -8,6 +8,7 @@ import { deviceWord, type StationRow, sounds, soundWord, UNREACHABLE } from '../
 import { KeyLink, Last10Icon, Panel, stationMark, stationStyle } from '../../theme';
 // The strip under the map is the deck's own (#71), used as it is.
 import { showsListeners } from '../keys/what';
+import { goneFrom, goneLine } from '../player/gone';
 import { FaceIcon } from '../screensaver/FaceIcon';
 // The faces are the screensaver's own, hats and all: one added there is on the map too (#365).
 import { StationFace } from '../screensaver/faces/StationFace';
@@ -70,6 +71,8 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
   const playing = held && sounds(held) ? held : null;
   const tuning = stations.find((s) => s.tuning) ?? null;
   const focus = tuning ?? playing;
+  // The paper that says so lies under this screen.
+  const gone = goneFrom(onAir);
 
   // The picture depends only on where things are, so it holds still while songs and states change.
   const places = JSON.stringify([
@@ -299,13 +302,9 @@ export default function MapScreen({ quiet = false }: MapScreenProps) {
       <div className="map-words" data-off={off ? 'true' : undefined}>
         {/* Read out when it changes. */}
         <p aria-live={quiet ? 'off' : 'polite'}>
-          {routeLine({
-            station: focus,
-            tuning: tuning !== null,
-            to,
-            listener,
-            off,
-          })}
+          {gone && !tuning
+            ? goneLine(gone)
+            : routeLine({ station: focus, tuning: tuning !== null, to, listener, off })}
         </p>
       </div>
 

@@ -165,6 +165,8 @@ describe('coming back', () => {
     expect(page.view().phone).toEqual({ slot, status: 'paused', ready: true });
     silent(page.view);
     expect(page.counts).toEqual([]);
+    // Nobody hears it, so nothing of it is downloaded either.
+    expect(page.audio.log.at(-1)).toBe('stop');
     // The tap: this pretend speaker keeps refusing, but it is asked again.
     await page.view().actions.play(slot);
     expect(page.plays()).toHaveLength(2);

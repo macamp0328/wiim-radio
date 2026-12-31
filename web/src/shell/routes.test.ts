@@ -27,6 +27,11 @@ describe('hash routes', () => {
     expect(parseHash('#/nowhere')).toEqual({ name: 'deck' });
   });
 
+  it.each(['%', '100%', '%ff', '%E0%A4%A'])('reads a second part cut short (%s) as none', (cut) => {
+    expect(parseHash(`#/last10/${cut}`)).toEqual({ name: 'last10' });
+    expect(parseHash(`#/bench/${cut}`)).toEqual({ name: 'bench' });
+  });
+
   it('sends an old bookmark to the YouTube Music set-up to Saved songs', () => {
     expect(parseHash('#/youtube')).toEqual({ name: 'saved' });
   });

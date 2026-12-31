@@ -100,6 +100,23 @@ class NotYet(Exception):
         super().__init__(f"{site} is asked less often for now, and {page} is not due yet")
 
 
+class NoTurn(NotYet):
+    """Our own table did not say whether it is our turn, so nothing was asked. The site has no part in it."""
+
+    def __init__(self, job: str):
+        Exception.__init__(self, f"our own table did not answer about the {job}, so nothing was asked")
+
+
+def _from_table(job: str, ask: Callable[[], Any]) -> Any:
+    """What the table says before a request. What goes wrong there is for our own log, and not for the station's health,
+    where anyone may read it: whoever wanted to ask is told `NoTurn`."""
+    try:
+        return ask()
+    except Exception as e:
+        print(f"The {job} could not be looked up in the table, so nothing is asked: {type(e).__name__}: {e}", flush=True)
+        raise NoTurn(job) from e
+
+
 class Waiting(Refused):
     """Not asked, because the running dashboard is waiting out a refusal, by the file it keeps (`go_by`): a wait
     that is not over, or with `page`, that page's next look at the slower pace."""
@@ -137,7 +154,7 @@ def _retry_after(e: urllib.error.HTTPError) -> float:
         return 0.0
 
 
-def _note_refusal(site: str, e: urllib.error.HTTPError) -> None:
+def _note_refusal(site: str, e: urllib.error.HTTPError, store: Any) -> None:
     now = time.time()
     with _lock:
         before = _refused.get(site)
@@ -149,17 +166,16 @@ def _note_refusal(site: str, e: urllib.error.HTTPError) -> None:
               "pass with no refusal." if site in SLOWER else "")
     print(f"{site} refused us ({e.code}), {times} in a row. Nothing is asked of it for {round(wait / 60)} min.{slower}",
           flush=True)
-    store = _store
     if store:
         _share(f"{site}'s refusal", lambda: store.put_refusal(site, row))
 
 
-def _note_welcome(site: str) -> None:
+def _note_welcome(site: str, store: Any) -> None:
     if site not in SLOWER:          # one answer does not end the slower pace: `visit` does, after CALM
-        _forget(site)
+        _forget(site, store)
 
 
-def _forget(site: str) -> bool:
+def _forget(site: str, store: Any) -> bool:
     """Take the site's refusal as over. False when there was none."""
     with _lock:
         if not _refused.pop(site, None):
@@ -167,18 +183,17 @@ def _forget(site: str) -> bool:
         for job in [job for job in _pages if job.endswith(f" at {site}")]:
             del _pages[job]
     _save()
-    store = _store
     if store:
         _share(f"{site}'s welcome", lambda: store.put_refusal(site, None))
     return True
 
 
-def _due(site: str, page: str) -> bool:
+def _due(site: str, page: str, store: Any) -> bool:
     """One look at this page in any SLOWER seconds, less EARLY. The hosted functions count together, and by the
     table alone, so that a copy that was asleep between two rounds has no count of its own that is out."""
     job, every = f"page {page} at {site}", SLOWER[site] - EARLY
-    if _store:
-        return bool(_store.claim(job, every))
+    if store:
+        return bool(_from_table(job, lambda: store.claim(job, every)))
     with _lock:
         if time.monotonic() < _spent.get(job, 0.0):
             return False
@@ -279,16 +294,16 @@ def carry_to(store: Any, path: Path) -> None:
             store.put_off(job, max(0.0, until - time.monotonic()))
 
 
-def _wait_for_turn(site: str) -> Optional[str]:
+def _wait_for_turn(site: str, store: Any) -> Optional[str]:
     """Wait until the site may be asked. The token of the turn taken in the table, where there is one."""
     gap = GAPS.get(site)
     if not gap:
         return None
     if site in _asked:
         time.sleep(max(0.0, _asked[site] + gap - time.monotonic()))
-    store, end = _store, time.monotonic() + TURN_WAIT
+    job, end = f"turn at {site}", time.monotonic() + TURN_WAIT
     while store:
-        token = store.claim(f"turn at {site}", gap + LONGEST_REQUEST)
+        token = _from_table(job, lambda: store.claim(job, gap + LONGEST_REQUEST))
         if token:
             return token
         if time.monotonic() > end:
@@ -297,10 +312,9 @@ def _wait_for_turn(site: str) -> Optional[str]:
     return None
 
 
-def _end_turn(site: str, token: str) -> None:
+def _end_turn(site: str, token: str, store: Any) -> None:
     """The gap between functions runs from when the request ended, not from when it began. The turn
     itself becomes the gap, in one write: given back first, another function could take it in between."""
-    store = _store
     _share(f"The gap at {site}", lambda: store.hold(f"turn at {site}", token, GAPS[site]))
 
 
@@ -313,11 +327,14 @@ def once(job: str, every: float) -> bool:
         if time.monotonic() < _spent.get(job, 0.0):
             return False
         _spent[job] = time.monotonic() + every
-    if not _store or _store.claim(job, every):
-        return True
-    with _lock:
-        _spent.pop(job, None)
-    return False
+    store, ours = _store, False
+    try:
+        ours = not store or bool(_from_table(job, lambda: store.claim(job, every)))
+    finally:
+        if not ours:
+            with _lock:
+                _spent.pop(job, None)
+    return ours
 
 
 def listener() -> str:
@@ -375,9 +392,10 @@ def resting(job: str) -> bool:
     another's go at it (`once`) still counts, unless that one had the station know us by name (`now_known`)."""
     with _lock:
         until = _resting.get(job)
-    if until is None and _store:
-        wait = _store.claimed_for(job)
-        trust = bool(wait and _listener and _store.claimed_for(_known(job)))
+    store = _store
+    if until is None and store:
+        wait = _from_table(job, lambda: store.claimed_for(job))
+        trust = bool(wait and _listener and _from_table(job, lambda: store.claimed_for(_known(job))))
         rest(job, 0 if trust else wait)
         with _lock:
             until = _resting[job]
@@ -391,7 +409,11 @@ def visit(site: str, page: str = "") -> Iterator[None]:
     """Make one request to `site` inside this. Waits for its turn. Raises `Refused`, before anything
     is sent, while the site is being left alone. `page` names what is asked for again and again: of a
     site in `SLOWER` that has refused us, `NotYet` is raised while that page's next look is not due.
-    Both are a `Waiting` where the refusal is one that `go_by` read."""
+    Both are a `Waiting` where the refusal is one that `go_by` read.
+
+    A visit keeps the table it began with. Its answer may come after the round it was made in has ended (`kept_in`),
+    and a refusal has to be kept there all the same, or the next round asks a site that has just said no."""
+    store = _store
     with _lock:
         turn = _turns.setdefault(site, threading.Lock())
     with turn:
@@ -401,24 +423,24 @@ def visit(site: str, page: str = "") -> Iterator[None]:
             raise (Waiting if theirs else Refused)(site, row)
         if row and site in SLOWER:
             if time.time() >= row["until"] + CALM:
-                if _forget(site):
+                if _forget(site, store):
                     print(f"{site} has not refused us for {round(CALM / 3600)} h: it is asked at the usual pace again.",
                           flush=True)
-            elif page and not _due(site, page):
+            elif page and not _due(site, page, store):
                 raise Waiting(site, row, page) if theirs else NotYet(site, page)
-        token = _wait_for_turn(site)
+        token = _wait_for_turn(site, store)
         try:
             yield
         except urllib.error.HTTPError as e:
             if e.code in REFUSALS:
-                _note_refusal(site, e)
+                _note_refusal(site, e, store)
             raise
         else:
-            _note_welcome(site)
+            _note_welcome(site, store)
         finally:
             _asked[site] = time.monotonic()
-            if token and _store:
-                _end_turn(site, token)
+            if token:
+                _end_turn(site, token, store)
 
 
 @contextlib.contextmanager

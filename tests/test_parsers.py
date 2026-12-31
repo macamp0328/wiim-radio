@@ -2,8 +2,10 @@
 Run from the project folder:  python3 -m unittest discover tests
 """
 import io
+import json
 import os
 import sys
+import time
 import unittest
 import xml.dom.minidom
 from datetime import datetime, timezone
@@ -95,6 +97,67 @@ class IcyTests(unittest.TestCase):
         stream.headers = {"icy-metaint": "8"}
         with mock.patch.object(np.urllib.request, "urlopen", return_value=stream):
             self.assertEqual(np.read_icy("https://example.org/stream"), ("It's On - A - B", "isrc=X&duration=00:05:00"))
+
+    def test_a_line_that_names_nothing_is_nothing(self):
+        for order in ("artist-title", "title-artist", "title-by-artist", "title-hyphen-artist", "composer-work"):
+            for text in (" - ", "-", "- - -", " -  - ", ".", "\u2013", "|"):
+                self.assertEqual(np.parse_icy(text, order), {}, (order, text))
+
+    def test_a_line_with_one_of_its_names_missing(self):
+        for order in ("artist-title", "title-artist"):
+            for text in ("Aretha Franklin - ", "Aretha Franklin -", " - Aretha Franklin", "Aretha Franklin -  - "):
+                self.assertEqual(np.parse_icy(text, order), {"title": "Aretha Franklin"}, (order, text))
+        self.assertEqual(np.parse_icy("Haven't You Heard - 12\" Version - Patrice Rushen - ", "title-artist"),
+                         {"title": "Haven't You Heard - 12\" Version", "artist": "Patrice Rushen", "album": ""})
+        self.assertFalse(np.parse_icy("Song -  - Album", "title-artist")["artist"])     # the album is not the artist
+
+    def test_names_that_are_only_signs(self):
+        for name in ("!!!", "?", "@", "+", "*"):
+            self.assertEqual(np.parse_icy(f"{name} - Heart of Hearts"), {"artist": name, "title": "Heart of Hearts"})
+            self.assertEqual(np.parse_icy(f"Heart of Hearts - {name}", "title-artist")["artist"], name)
+
+    def test_the_station_naming_itself_is_no_song(self):
+        """Made up, but for the shape: other stations' streams do it."""
+        for name, text in (("WNXP", "WNXP - Nashville's Music Discovery Station"), ("WNXP", "WNXP 91.1 - Nashville"),
+                           ("WNCU", "Jazz 90.7 - WNCU"), ("WNCU", "WNCU - Jazz and more"), ("WNCU", "WNCU 90.7"),
+                           ("The Drop", "Urban Alternative-The Drop"), ("WNXP", "91.1 - Nashville"), ("WNXP", " - ")):
+            with mock.patch.object(np, "read_icy", return_value=(text, "picture=https://example.org/a.jpg&duration=00:05:00")):
+                self.assertEqual(np.fetch_icy(named(name)), {}, text)
+                self.assertEqual(np.ask_feed(named(name)), {"note": np.NOTHING}, text)
+        with mock.patch.object(np, "read_icy", return_value=("Station ID by WKCR on Jazz Profiles", "")):
+            self.assertEqual(np.ask_feed(named("WKCR"))["title"], "Jazz Profiles")
+
+    def test_an_artist_or_a_song_that_only_looks_like_the_station(self):
+        for name, text, title, artist in (
+                ("WNXP", "!!! - Heart of Hearts", "Heart of Hearts", "!!!"), ("WNXP", "The The - This Is the Day", "This Is the Day", "The The"),
+                ("WNCU", "Drop - The Pharcyde", "Drop", "The Pharcyde"), ("The Drop", "The Drop-Gramatik", "The Drop", "Gramatik"),
+                ("The Drop", "Drop-The Pharcyde", "Drop", "The Pharcyde"), ("WNXP", "Prince - 7", "7", "Prince"),
+                ("WNXP", "1 - The Christmas Song", "The Christmas Song", "1")):
+            with mock.patch.object(np, "read_icy", return_value=(text, "")):
+                info = np.fetch_icy(named(name))
+            self.assertEqual((info["title"], info["artist"]), (title, artist), text)
+        for name, text in (("KUTX", "Heart of Hearts - !!!"), ("WYEP", "!!! - Heart of Hearts"), ("The Current", "Heart of Hearts-!!!")):
+            self.assertEqual(np.parse_stream_song(named(name), text), {"title": "Heart of Hearts", "artist": "!!!"})
+        self.assertEqual(np.parse_stream_song(named("WMSE"), "Milwaukee Sound by WMSE"), {})
+
+    def read(self, said):
+        """What `read_icy` makes of a stream that says these bytes."""
+        size = -(-len(said) // 16)
+        stream = io.BytesIO(b"audio..." + bytes([size]) + said.ljust(size * 16, b"\0"))
+        stream.headers = {"icy-metaint": "8"}
+        with mock.patch.object(np.urllib.request, "urlopen", return_value=stream):
+            return np.read_icy("https://example.org/stream")
+
+    def test_a_stream_in_utf_8_or_in_the_older_spelling(self):
+        name = "Bj\u00f6rk - J\u00f3ga"
+        for coded in ("utf-8", "latin-1", "cp1252"):
+            self.assertEqual(self.read(b"StreamTitle='" + name.encode(coded) + b"';StreamUrl='x=1';"), (name, "x=1"), coded)
+        self.assertEqual(self.read(b"StreamTitle='There\x92s No Place \x81';")[0], "There\u2019s No Place \ufffd")
+        # A title cut short in the middle of a letter loses that letter alone; one that ends in an old one keeps it.
+        self.assertEqual(self.read(b"StreamTitle='" + name.encode()[:-3] + b"';")[0], "Bj\u00f6rk - J")
+        self.assertEqual(self.read(b"StreamTitle='Caf\xe9';")[0], "Caf\u00e9")
+        # One field in the older spelling does not spoil the other.
+        self.assertEqual(self.read("StreamTitle='J\u00f3ga';".encode() + b"StreamUrl='\xf3';"), ("J\u00f3ga", "\u00f3"))
 
     def test_an_advert_marker_is_not_a_song(self):
         self.assertEqual(np.parse_icy("Advert - Advert"), {})
@@ -686,6 +749,52 @@ class ScrapedPageTests(unittest.TestCase):
                 '\\"album\\":null}},{\\"song\\":{\\"title\\":\\"Older\\",\\"art_url\\":null,\\"artist\\":\\"X\\",\\"album\\":\\"Y\\"}}]}}')
         self.assertEqual(np.parse_current(page),
                          {"title": "Dog Leash", "artist": "Megasound", "art": "https://albumart.example/a.jpg", "album": None})
+
+    @staticmethod
+    def current(*plays, key="plays"):
+        """The data as The Current's page holds it: JSON inside a script's string, with & as \\u0026 (30 Dec 2026)."""
+        inside = json.dumps({"data": {key: plays}}, separators=(",", ":"), ensure_ascii=False).replace("&", "\\u0026")
+        return f"<script>self.__next_f.push([1,{json.dumps('20:' + inside, ensure_ascii=False)}])</script>".replace("\\\\u0026", "\\u0026")
+
+    @staticmethod
+    def play(title="Title", artist="Artist", album="Album", **more):
+        return {"play_id": 1, "played_at": "2026-12-18T11:45:54.000-06:00",
+                "song": {"song_id": 7, "title": title, "duration": "4:26", "art_url": None, "artist": artist, "album": album, **more}}
+
+    def test_current_names_are_whole(self):
+        for title, artist in (("Mrs. Robinson", "Simon & Garfunkel"), ('"Heroes"', "David Bowie"), ("Pancho & Lefty", "Willie Nelson"),
+                              ("Last Christmas", 'Eli "Paperboy" Reed'), ("Back\\slash", "AC\\DC"), ("J\u00f3ga", "Bj\u00f6rk"),
+                              ('12" & 7"', 'The "&" Band')):
+            info = np.parse_current(self.current(self.play(title, artist, 'An "Album" & more')))
+            self.assertEqual((info["title"], info["artist"], info["album"]), (title, artist, 'An "Album" & more'))
+            self.assertEqual(info["duration"], 266)
+
+    def test_current_reads_a_page_that_has_lost_a_key_at_once(self):
+        for lost in ("album", "art_url", "artist", "title", "song"):
+            play = self.play()
+            play["song"].pop(lost, None)
+            play.pop(lost, None)
+            page, began = self.current(*[play] * 40), time.monotonic()
+            info = np.parse_current(page)
+            self.assertLess(time.monotonic() - began, 0.3, lost)
+            self.assertEqual(info.get("title"), "Title" if lost in ("album", "art_url") else None, lost)
+        began = time.monotonic()
+        np.parse_current(self.current(*[play] * 5000))
+        self.assertLess(time.monotonic() - began, 1)
+
+    def test_current_with_anything_odd_in_it(self):
+        song = lambda **more: self.play(**more)
+        for page in (self.current(), self.current(None), self.current([]), self.current("x"), self.current({}), self.current({"song": None}),
+                     self.current({"song": [1]}), self.current({"song": "x"}), self.current(song(title=None)), self.current(song(title=7)),
+                     self.current(song(artist=["A"])),
+                     # A talk as it stood there on 30 Dec 2026. The song before it is somebody else's.
+                     self.current(song(title="Nil and Amber talk about artists to watch in 2027", artist=None, album=None), song()),
+                     self.current(song(artist="")), self.current(song(), key="playlist"),
+                     self.current(song())[:-60], '{"plays":[{', '{"plays":[{"song":' + "[" * 100_000, ""):
+            self.assertEqual(np.parse_current(page), {}, page[:200])
+        odd = self.play(album=3, art_url={"a": 1}, duration=[4])
+        odd["played_at"] = {"when": 1}
+        self.assertEqual(np.parse_current(self.current(odd)), {"title": "Title", "artist": "Artist", "art": None, "album": None})
 
     def test_current_layout_changed(self):
         self.assertEqual(np.parse_current("<html>redesigned</html>"), {})

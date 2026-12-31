@@ -4,9 +4,12 @@ import { defineBench } from '../../bench/types';
 import {
   A_FEW,
   christmas,
+  DROPPED,
   FAR_OFF,
+  gone,
   listenerAt,
   listening,
+  NEVER_CAME,
   ON_A_PIN,
   WithSet,
 } from '../map/samples';
@@ -115,6 +118,14 @@ export default defineBench({
     {
       name: 'Santa hats on a few stations',
       render: () => <WithSet make={() => christmas(A_FEW)}>{phone}</WithSet>,
+    },
+    {
+      name: 'A station that never came',
+      render: () => <WithSet make={() => gone(NEVER_CAME)}>{phone}</WithSet>,
+    },
+    {
+      name: 'Signal lost, trying again',
+      render: () => <WithSet make={() => gone(DROPPED)}>{phone}</WithSet>,
     },
     { name: 'Faces at rest', sample: 'house', width: 'wide', render: () => <FaceSheet /> },
     { name: 'Faces singing', sample: 'house', width: 'wide', render: () => <FaceSheet singing /> },

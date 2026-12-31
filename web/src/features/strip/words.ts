@@ -35,8 +35,15 @@ export function endLabel(end: number, now: number, locale?: string): string {
   return `${d.toLocaleDateString(locale ?? [], { weekday: 'short' })} ${when}`;
 }
 
+/**
+ * Programmes with "with" in their own name. The guide does not mark them: `tidy` in onair/schedule.py
+ * leaves out a host whom the title already names, as it does for a show with its host after it.
+ */
+const NAMED_WITH = new Set(['travel with rick steves', 'the middle with jeremy hobson']);
+
 /** A show's name without its host: "El Sonido with Albina Cabrera" is "El Sonido". */
 export function bare(name: string): string {
+  if (NAMED_WITH.has(name.trim().toLowerCase())) return name.trim();
   return name.replace(/\s+with\s+.+$/i, '').trim();
 }
 

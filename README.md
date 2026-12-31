@@ -317,7 +317,8 @@ page say the signal is lost, with **Try again**, and ask whether you just turned
 
 The site is open in every country, but some stations choose where they can be heard. One that never
 starts says **Not reaching you**: it is likely your location or your VPN, or it is just having a bad
-day. A browser cannot tell which, so try another station.
+day. A browser cannot tell which, so try another station. On the map, the guide, the screensaver or over
+a list of songs, a short message says it instead.
 
 A page left open picks up a newer version by itself the next time you come back to it, without a
 word. Never while your phone is playing, or within an hour of a pause, or while you are in the
