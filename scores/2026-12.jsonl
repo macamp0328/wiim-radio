@@ -844,3 +844,28 @@
 {"station": "WNCU 90.7", "kind": "song", "at": 1798689213, "show": "Jazz Network Overnight", "seconds": 156, "right": 118, "counted": true, "stream": -4, "card": 36, "timed": 11}
 {"station": "WNCU 90.7", "kind": "ahead", "at": 1798686978, "seconds": 4.1}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798686969, "seconds": 2389, "right": 2389}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798698202, "show": "KUTX Music Mix", "seconds": 8, "right": 8}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798698210, "show": "KUTX Music Mix", "seconds": 213, "right": 150, "counted": true, "stream": -31, "source": 49, "gap": 25, "card": 60}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798698522, "show": "KUTX Music Mix", "seconds": 139, "right": 119, "counted": true, "stream": -31, "source": -2, "gap": 22, "card": 18}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798698698, "show": "KUTX Music Mix", "seconds": 275, "right": 252, "counted": true, "stream": -31, "source": 1, "gap": 24, "card": 21}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798699005, "show": "KUTX Music Mix", "seconds": 188, "right": 172, "counted": true, "stream": -31, "source": 34, "gap": 19, "card": 14}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798699193, "show": "KUTX Music Mix", "seconds": 210, "right": 180, "counted": true, "stream": -31, "source": 6, "gap": 22, "card": 6}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798699445, "show": "KUTX Music Mix", "seconds": 91, "right": 64, "counted": true, "stream": -31, "source": 14, "gap": 29, "card": 24}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798699557, "show": "KUTX Music Mix", "seconds": 158, "right": 150, "counted": true, "stream": -31, "source": 2, "gap": 17, "card": 2}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798699817, "show": "KUTX Music Mix", "seconds": 146, "right": 146, "counted": true, "stream": -31, "source": -18, "gap": 31, "card": -7}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798700022, "show": "KUTX Music Mix", "seconds": 152, "right": 132, "counted": true, "stream": -31, "source": -3, "gap": 19, "card": 18}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798700191, "show": "KUTX Music Mix", "seconds": 187, "right": 90, "counted": true, "stream": -31, "source": 68, "gap": 20, "card": 58}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798700392, "show": "KUTX Music Mix", "seconds": 152, "right": 30, "counted": true, "stream": -31, "source": -12, "gap": 21, "card": 8}
+{"station": "KUTX 98.9", "kind": "ahead", "at": 1798698168, "seconds": 31.5}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798698161, "show": "Found All The Parts with Dennis Clarke", "seconds": 129, "right": 100}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798698417, "show": "Found All the Parts with Dennis Clarke", "seconds": 174, "right": 150, "counted": true, "stream": -4, "source": 43, "gap": 53, "card": 2}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798698595, "show": "Found All the Parts with Dennis Clarke", "seconds": 159, "right": 140, "counted": true, "stream": -4, "source": 45, "gap": 51, "card": 5, "timed": -11}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798698756, "show": "Found All the Parts with Dennis Clarke", "seconds": 202, "right": 176, "counted": true, "stream": -4, "source": 4, "gap": 32, "card": 24, "timed": 8}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798698961, "show": "Found All the Parts with Dennis Clarke", "seconds": 189, "right": 140, "counted": true, "stream": -4, "source": 39, "gap": 57, "card": 29, "timed": -4}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798699278, "show": "Found All the Parts with Dennis Clarke", "seconds": 219, "right": 206, "counted": true, "stream": -4, "source": 22, "gap": 14, "card": 12}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798699502, "show": "Found All The Parts with Dennis Clarke", "seconds": 267, "right": 210, "counted": true, "stream": -4, "source": 38, "gap": 58, "card": 28, "timed": -5}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798699800, "show": "Found All The Parts with Dennis Clarke", "seconds": 204, "right": 180, "counted": true, "stream": -4, "source": 40, "gap": 56, "card": 0, "timed": -16}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798700012, "show": "Found All the Parts with Dennis Clarke", "seconds": 234, "right": 204, "counted": true, "stream": -4, "source": 8, "gap": 28, "card": 28, "timed": -1}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798700246, "show": "Found All The Parts with Dennis Clarke", "seconds": 240, "right": 234, "counted": true, "stream": -4, "source": 14, "gap": 22, "card": 4, "timed": -12}
+{"station": "WMSE 91.7", "kind": "ahead", "at": 1798698168, "seconds": 4.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798698159, "seconds": 2389, "right": 2389}
