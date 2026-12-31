@@ -904,6 +904,134 @@
   }
 }
 
+/*
+ * A phone's page zoomed far in: the sign, the bar and the keys are a little smaller, and the station's
+ * name has its city's room. The map is drawn smaller, faces and all (--saver-small), and more so while
+ * a station plays, for the song and who is behind it. By the page's width, not by this box's: the bench has
+ * small phones on it.
+ */
+@media (width < 300px) {
+  @container saver (max-aspect-ratio: 5 / 4) {
+    .saver-drift {
+      --saver-small: 0.8;
+      padding-inline: 10px;
+      gap: 5px;
+    }
+
+    .saver-light {
+      zoom: 0.75;
+    }
+
+    .saver-stage {
+      zoom: var(--saver-small);
+    }
+
+    /* These two cover the window, so they stay as large as it. */
+    .saver-sun,
+    .saver-weather {
+      zoom: calc(1 / var(--saver-small));
+    }
+
+    .saver-drift:has(.saver-pill) {
+      --saver-small: 0.68;
+    }
+
+    .saver-drift:has(.saver-pill) .saver-stage {
+      width: min(100%, calc(var(--saver-ratio, 1.3) * 34cqh));
+    }
+
+    .saver-words {
+      --saver-gap: 4px;
+    }
+
+    .saver-words :is(.saver-title[data-size], .saver-hand, .saver-hint) {
+      font-size: 24px;
+    }
+
+    .saver-words .saver-title:is([data-size="longer"], [data-size="longest"]) {
+      font-size: var(--size-title);
+    }
+
+    .saver-lines > p,
+    .saver-lines .saver-who {
+      font-size: 14px;
+    }
+
+    .saver-pill {
+      margin-bottom: 0;
+      padding: 2px 9px 2px 3px;
+    }
+
+    .well.saver-logo[data-tone="white"] {
+      width: 26px;
+      height: 26px;
+    }
+
+    .saver-name {
+      font-size: var(--size-key);
+    }
+
+    .saver-city {
+      display: none;
+    }
+
+    .saver-ticker {
+      height: 40px;
+    }
+
+    .saver-step {
+      font-size: var(--size-key);
+    }
+
+    .saver-also {
+      padding: 0 6px;
+    }
+
+    .key.saver-back {
+      height: 44px;
+      font-size: var(--size-key);
+    }
+  }
+}
+
+@media (width < 230px) {
+  @container saver (max-aspect-ratio: 5 / 4) {
+    .saver-light {
+      zoom: 0.58;
+    }
+
+    .saver-drift:has(.saver-pill) {
+      --saver-small: 0.6;
+    }
+
+    .saver-words :is(.saver-title[data-size], .saver-hand) {
+      font-size: var(--size-title);
+    }
+
+    .saver-words .saver-title:is([data-size="longer"], [data-size="longest"]) {
+      font-size: var(--size-name);
+    }
+  }
+}
+
+/* No room for what comes next: the Guide has it. */
+@media (width < 210px) {
+  @container saver (max-aspect-ratio: 5 / 4) {
+    .saver-drift:has(.saver-pill) {
+      --saver-small: 0.52;
+    }
+
+    .saver .saver-lines > .saver-next {
+      display: none;
+    }
+
+    .saver-lines > p,
+    .saver-lines .saver-who {
+      font-size: var(--size-key-small);
+    }
+  }
+}
+
 /* ---- wide (screen O): the map on the left, the sign, words and clock down the right ------ */
 @container saver (min-aspect-ratio: 5 / 4) {
   /* the words are to the right of the map here, and the sky ends before them */

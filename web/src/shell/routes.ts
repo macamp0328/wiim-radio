@@ -2,7 +2,7 @@
 // edits the shell: it replaces the files in its own folder (src/features/<name>/).
 //
 //   #/                 the deck
-//   #/more  #/status  #/saved  #/map  #/guide  #/screensaver  #/knobs  #/road
+//   #/more  #/status  #/saved  #/map  #/guide  #/screensaver  #/knobs  #/changes  #/road
 //   #/last10           Last 10 of the playing station;  #/last10/<slot>  of one station
 //   #/bench            the bench (every piece in each state), #/bench/<id>, #/bench/all
 
@@ -14,6 +14,7 @@ export const SCREEN_NAMES = [
   'guide',
   'screensaver',
   'knobs',
+  'changes',
   'road',
   'last10',
 ] as const;

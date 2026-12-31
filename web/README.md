@@ -77,6 +77,7 @@ Features, each a folder `src/features/<name>/` and each built by one session:
 | `auth` | The lock of the hosted site | #93 |
 | `figures` | Little figures on the deck | #277 |
 | `knobs` | Round the back: two knobs that bring out three stations | #275 |
+| `changes` | What changed, for a listener. The release writes its list, `entries.json`, from the `For listeners:` words of a fragment ([`changelog.d/README.md`](../changelog.d/README.md)); its version line is from `build.json` (`loadBuild()`). `ChangesRow` is the row in More, with a dot by `changes-seen` in `localStorage` | #573 |
 | `welcome` | The welcome letter, for a first visit to the public site | #571 |
 | `road` | The road trip: a bike on the true roads of the lower 48 | #437 |
 
@@ -97,9 +98,10 @@ all of them now; a feature never edits `src/shell`.
 | `#/saved` | Saved songs |
 | `#/map` | Signal map |
 | `#/guide` | The Guide |
-| `#/road` | The road trip (no key leads there yet) |
+| `#/road` | The road trip (its key is on the signal map) |
 | `#/screensaver` | Screensaver |
 | `#/knobs` | Round the back: the two knobs (the Mac's page only) |
+| `#/changes` | What changed |
 | `#/last10` | Last 10 of the playing station |
 | `#/last10/<slot>` | Last 10 of the station in that slot (the feature gets it as its `slot` prop) |
 | `#/bench`, `#/bench/<id>`, `#/bench/all` | The bench: the list, one piece, every piece |
@@ -511,7 +513,7 @@ has any of this but the words for a server that is away (below).
 `/api`, and opens every route, every sample set and every bench state in headless Chrome, at the
 phone sizes 427x817 (Miles's Pixel 11 Pro with Chrome's bar showing, at both of its resolutions),
 360x640, 360x800, 384x832, 412x780, 412x790 (a Pixel 9), 412x915 and 320x568, at 412x915 zoomed to 130% (so 317 px wide), at 390x844
-zoomed to 175% and 200% (223 and 195 px wide), at 897x295
+zoomed to 150%, 175% and 200% (260, 223 and 195 px wide; every screen but the Mac's knobs, in three sample sets, and the sign-in page), at 897x295
 (Miles's phone on its side), 915x412, at 568x320 and 667x375 (small phones on their side; with the
 bigger station keys too), and at 1180x820, 1440x900 and 1920x1080. The public site's deck is looked at once more at every size as a first visitor sees it, with the welcome letter on it; every other look, here and in `check:hold` and `check:motion`, is of somebody who has had it. Nothing leaves the machine and nothing reaches a speaker. The clock always says 10:48 PM,
 so it gives the same answer at any hour. Run it before a pull request that changes how anything looks.

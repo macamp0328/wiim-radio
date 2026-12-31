@@ -161,6 +161,7 @@ describe('sample server', () => {
       '/api/saved',
       '/api/status',
       '/api/version',
+      '/build.json',
     ]) {
       expect((await server.fetch(path)).status, path).toBe(200);
     }

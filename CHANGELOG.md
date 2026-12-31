@@ -11,6 +11,18 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v256 (31 Dec 2026): Cards that keep their song
+
+- Fixed: WKCR's card no longer loses its piece for half a minute and then shows the same piece again. An old line from another show, which the station's stream gives now and then, put the show's name there. The piece now stays through it, for three minutes at most (#567).
+- Fixed: KUTX's card no longer drops the song that is playing when a new show begins on the hour, up to three minutes before its end (#568).
+- Fixed: The Drop's card no longer shows the programme when the next song has already begun behind a few seconds of the show's name (#568).
+
+## v255 (31 Dec 2026): A page for what changed
+
+- New: **What changed**, a screen behind More (`#/changes`): a short list for listeners, newest first, not this file. One line on it says which version the page is and from what day (#573).
+- New: a small dot on its row in More while there is something on it that this device has not seen. The privacy page says that this is remembered.
+- Changed: a fragment in `changelog.d/` may end with `For listeners:` and a line or two. The release puts them on that page, so nobody writes a second log by hand.
+
 ## v254 (31 Dec 2026): A letter for first-time visitors
 
 - New: the first time you open the public site, a handwritten letter comes up out of the strip and says what this is. A small stick creature disagrees with one line, crosses it out and writes a better one in red. Every station key beside it plays meanwhile. Press "Fair enough" or pull it down and it is gone for good (#571).

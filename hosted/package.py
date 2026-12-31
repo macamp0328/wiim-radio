@@ -90,10 +90,10 @@ def page_id(page: Path, root: Path = ROOT) -> str:
 
 
 def record(page: Path, root: Path = ROOT, api: Optional[str] = None) -> dict:
-    """Write the page's RECORD: the commit, and what each half is made of. `api` is what AWS runs, when that is not
+    """Write the page's RECORD: the version and its date (the page shows them, #573), the commit, and what each half is made of. `api` is what AWS runs, when that is not
     this commit's ("" when nobody knows)."""
     commit = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    found = {"commit": commit, "api": api_id(root) if api is None else api, "source": release.web_source(root),
+    found = {**release.newest_version(root), "commit": commit, "api": api_id(root) if api is None else api, "source": release.web_source(root),
              "page": page_id(page, root)}
     (page / RECORD).write_text(json.dumps(found, indent=1) + "\n", encoding="utf-8")
     return found

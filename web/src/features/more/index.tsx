@@ -11,6 +11,7 @@ import {
   Panel,
   StatusIcon,
 } from '../../theme';
+import { ChangesRow } from '../changes';
 import { FiguresRow } from '../figures';
 import { SizeRow } from '../keys';
 import { KnobIcon } from '../knobs/icons';
@@ -95,6 +96,7 @@ export default function More() {
         sub="Where the stations are"
         href="#/map"
       />
+      <ChangesRow />
       <SizeRow />
       <SoundsRow />
       {/* Only where the station plays on this device: in the house the streamers play. */}

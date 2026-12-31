@@ -51,6 +51,8 @@ function ScreenBody({ name, quiet }: { name: StackedScreen; quiet?: boolean }) {
       return <features.knobs />;
     case 'road':
       return <features.road />;
+    case 'changes':
+      return <features.changes />;
   }
 }
 

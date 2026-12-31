@@ -1,0 +1,74 @@
+/* What changed (#573): cream, ink and hairlines. No colour, and nothing moves. */
+.changes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font: var(--type-talk);
+  line-height: var(--lh-easy);
+}
+
+.changes p,
+.changes h3,
+.changes h4 {
+  margin: 0;
+}
+
+/* The link stands in a sentence: its room for a finger lies over the lines above and below, which take none. */
+.changes-intro a {
+  padding-block: 13px;
+  color: inherit;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.changes-version {
+  min-height: calc(1em * var(--lh-easy));
+}
+
+.changes-day {
+  flex: none;
+}
+
+.changes-date {
+  color: var(--ink-soft);
+  font: var(--type-talk); /* this face has one weight */
+  line-height: var(--lh-easy);
+}
+
+.changes-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changes-list > li {
+  padding-block: var(--space-2);
+}
+
+.changes-list > li + li {
+  border-top: var(--border-hair) solid var(--shade-2);
+}
+
+.changes-list h4 {
+  font: var(--type-name);
+  line-height: var(--lh-easy);
+}
+
+.changes-icon {
+  position: relative;
+  display: flex;
+}
+
+/* On the sheet's corner. The ring of key colour keeps it apart from the lines under it. */
+.changes-dot {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--key-cream);
+  border-radius: 50%;
+  background: var(--ink);
+  box-sizing: content-box;
+}

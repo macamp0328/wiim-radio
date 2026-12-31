@@ -7,3 +7,7 @@
 - New: with nobody in reach the key says "Ride to" the nearest station, and the bike goes there by itself.
 - Its key is on the signal map, beside Screensaver (under it on a small phone), and its back key leads back to the map.
   Its roads come only when you open it, so the page starts as fast as before.
+
+For listeners: Ride from station to station by bike
+Press Road trip on the signal map. Lean your finger and ride; stations rise as you near them.
+Riding never changes what plays. Hear somebody you like? Tap their key.

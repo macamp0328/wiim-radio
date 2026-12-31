@@ -1,3 +1,4 @@
+import { TITLE as WHAT_CHANGED } from '../features/changes/words';
 import type { ScreenName } from './routes';
 
 /** How the shell frames a screen: its heading, and where the back crumb at the bottom goes. */
@@ -30,6 +31,7 @@ export const SCREENS: Record<StackedScreen, ScreenSpec> = {
   knobs: { title: 'Round the back', back: toMore },
   road: { title: 'Road trip', aside: 'Touch the country', casts: true, back: toMap },
   saved: { title: 'Saved songs', back: toMore },
+  changes: { title: WHAT_CHANGED },
 };
 
 /** The screen a route shows stacked over the deck, if any (Last 10 is a sheet, not a screen). */
