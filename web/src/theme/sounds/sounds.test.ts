@@ -19,10 +19,16 @@ const node = () => ({
   gain: { value: 0 },
 });
 
+let made = 0;
+const resumed = vi.fn(() => Promise.resolve());
+const slept = vi.fn(() => Promise.resolve());
 class FakeContext {
+  constructor() {
+    made += 1;
+  }
   destination = {};
-  resume = () => Promise.resolve();
-  suspend = () => Promise.resolve();
+  resume = resumed;
+  suspend = slept;
   createGain = node;
   createBufferSource() {
     const source = {
@@ -53,6 +59,9 @@ const browser = () => {
 
 afterEach(() => {
   forgetSounds();
+  made = 0;
+  resumed.mockClear();
+  slept.mockClear();
   started.length = 0;
   localStorage.clear();
   vi.unstubAllGlobals();
@@ -95,6 +104,39 @@ describe('the player', () => {
     playSound('key');
     await loadSounds();
     expect(started).toHaveLength(0);
+  });
+
+  it('makes the sound output when the page is idle, asleep, and the first press wakes it', async () => {
+    browser();
+    const idle: (() => void)[] = [];
+    vi.stubGlobal('requestIdleCallback', (run: () => void) => idle.push(run));
+    await loadSounds();
+    expect(made).toBe(0);
+    for (const run of idle) run();
+    expect(made).toBe(1);
+    expect(slept).toHaveBeenCalledOnce();
+    expect(resumed).not.toHaveBeenCalled();
+    playSound('key');
+    expect(made).toBe(1);
+    expect(resumed).toHaveBeenCalledOnce();
+    expect(started).toHaveLength(1);
+  });
+
+  it('leaves the output to the first press where the browser has no idle moment, or sounds are off', async () => {
+    browser();
+    vi.stubGlobal('requestIdleCallback', undefined);
+    await loadSounds();
+    expect(made).toBe(0);
+    playSound('key');
+    expect(made).toBe(1);
+    forgetSounds();
+    made = 0;
+    const idle: (() => void)[] = [];
+    vi.stubGlobal('requestIdleCallback', (run: () => void) => idle.push(run));
+    await loadSounds();
+    setSounds(false);
+    for (const run of idle) run();
+    expect(made).toBe(0);
   });
 
   it('off says nothing, and the device remembers', async () => {
