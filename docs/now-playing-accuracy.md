@@ -437,6 +437,44 @@ Not covered: an old line that reaches the open connection while it listens is co
 
 **Before and after do not compare exactly.** The lines logged before this change stand as they are. In WKCR's, the title up at the start of each watch is counted. For the other stations the two differ only where a title stood for longer than one is believed for, either over a reconnection or after an advert or an empty title at the start of one (such a title no longer counts as seen to begin).
 
+### When a card loses a song that still plays
+
+Three stations' cards let go of a song too soon, or too early for the next one (#567, #568). All three were still so after the names were put right on 30 Dec 2026 (#578). Each was replayed through On Air's own code from the recordings of 30 and 31 Dec. The rule was that no finished song may stay up longer for it.
+
+**WKCR: an old line from another show put the programme up.** @@WKCR@@
+
+| WKCR, 30 Dec, 12:20 PM to 31 Dec, 10:55 AM, replayed | Before | After |
+| --- | --- | --- |
+| The same piece came back: the card had lost it | 17 of 17 times, 930 s in all | 0 |
+| Another piece came next: the one before was still up | 0 of 2 | 2 of 2, for 90 and 120 s |
+
+Whether the piece had ended in those two is not known. It stays for three minutes after the stream last named it (`live.STILL_NAMED`), and never past the 15 minutes or the length it had before.
+
+**KUTX: its feed loses the song when the programme changes.** It drops a song by its length, some 20 to 47 seconds before the end by the feed's own times, and that is about right: songs there often end sooner than their length says. But when a new programme begins it names nothing until the next song, though the last one plays on across the hour. That was so at 2 and 9 PM on 30 Dec and at 2 and 10 AM on 31 Dec, with 98 to 190 seconds to come. So a song the feed drops now stays until 45 seconds before its end (`live.DROPPED`).
+
+| KUTX, 41 songs, 30 Dec, 12:52 to 3:52 PM, a look each 30 s | Before | From 45 s before the end | To its full length |
+| --- | --- | --- | --- |
+| Title right | 79.6% | 81.1% | 83.2% |
+| Lost more than 20 s early | 3.8 songs | 2.3 | 0 |
+| Lost more than a minute early | 1 | 0 | 0 |
+| Up more than 20 s after its end | 21.3 songs | 21.5 | 35.5 |
+| A song on the card in real breaks | 25% of the time | 25% | 49% |
+
+Holding it to its full length was the idea in the issue. It only trades one fault for the other, so it was left out. In the 19 hours of cards after that, 28 of 178 songs would have stayed longer: 25 of them by 14 seconds or less, and the three on the hour by 58 to 145. None would have run into the start of the next song. In the stream "You are Listening to" with an album's name comes in turns with the song, and is counted as the song here. The grader takes it for its end.
+
+**The Drop: the next song had begun behind the show's name.** Between two songs its stream names the show, often for 4 to 20 seconds. A new connection is told first what was true 14 seconds ago, so a look could find the show when the next song was on already. The server sends those 14 seconds at once. Tried on 31 Dec: four seconds after a change the old title came first and the new one 0.4 s later. Now a look that finds no song reads on through them, for two seconds at most (`nowplaying.READ_ON`).
+
+| The Drop, 32 songs, 30 Dec, 12:53 to 3:52 PM, a look each 30 s | Before | Reads on | The old song waits one look |
+| --- | --- | --- | --- |
+| Title right | 84.6% | 89.1% | 84.6% |
+| The show up while a song plays | 6.6% | 2.1% | 3.1% |
+| A wrong song up | 8.8% | 8.8% | 12.2% |
+| A song up more than 40 s after its end | 5.2 songs | 5.2 | 18.2 |
+
+Letting the show's line wait was the other idea in the issue. It makes nothing right sooner and keeps finished songs up, so it was left out. A look that finds a song stops there as before, so this costs the station a few seconds of sound between songs and while someone talks. WFMT's looks are 10 seconds behind, so they read on too; that was not measured.
+
+**The other stations** are read as before: none of the three rules reaches them (`falls_back` is WKCR's alone; a start and a length from the station with a measured `delay` and no second source, KUTX's alone; a stream of one's own that is told more than two seconds late, The Drop's and WFMT's).
+
 ### WFMU: its DJs play long pieces
 
 WFMU's stream gives no lengths, so each title left the card after five and a half minutes. On 28 Dec 2026 its stream was listened to from 9:27 AM to 8:30 PM. "In C" was up for 47 minutes, all of it one unbroken piece of music by its sound, and Apple knows no length for it. In those 11 hours 24 songs were up for longer than five and a half minutes, 13 of them in the show from 3 to 6 PM.

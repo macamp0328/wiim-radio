@@ -452,13 +452,48 @@ class OpeningAdvertTests(unittest.TestCase):
         stream = io.BytesIO(body)
         stream.headers = {"icy-metaint": "8"}
         with mock.patch.object(np.urllib.request, "urlopen", return_value=stream) as opened:
-            found = np.read_icy_title("https://example.org/stream", **more)
+            found = np.read_icy("https://example.org/stream", **more)[0]
         self.assertEqual(opened.call_args[0][0].get_header("User-agent"), np.USER_AGENT)    # it says who it is
         return found
 
     def test_the_advert_is_sat_through(self):
         self.assertEqual(self.read(self.ADVERT, b"", b"", b"StreamTitle='A - B';", sit_through=True), "A - B")
         self.assertEqual(self.read(self.ADVERT, b"StreamTitle='A - B';"), "")
+
+    def test_a_look_reads_on_past_a_line_that_names_no_song(self):
+        """The Drop, 31 Dec 2026: what it is told first is 14 seconds old, and the next song came half a second later."""
+        show, song = b"StreamTitle='Radiant Soul Express-DJ Bella Scratch';", b"StreamTitle='PEYOTE-Ambr\xc3\xa9';"
+        no_song = lambda text: "Radiant" in text
+        self.assertEqual(self.read(show, b"", b"", song, no_song=no_song), "PEYOTE-Ambr\u00e9")
+        self.assertEqual(self.read(show, b"", song), "Radiant Soul Express-DJ Bella Scratch")
+        self.assertEqual(self.read(song, b"", show, no_song=no_song), "PEYOTE-Ambr\u00e9")
+        self.assertEqual(self.read(show, show, b"", no_song=no_song), "Radiant Soul Express-DJ Bella Scratch")
+
+    def test_it_reads_on_for_so_long_and_a_fault_there_costs_nothing(self):
+        show, song = b"StreamTitle='Show';", b"StreamTitle='A - B';"
+        with mock.patch.object(np, "READ_ON", -1):
+            self.assertEqual(self.read(show, song, no_song=lambda text: text == "Show"), "Show")
+        block = lambda said: bytes([2]) + said.ljust(32, b"\0")
+        for fault in (TimeoutError(), np.http.client.IncompleteRead(b"")):
+            r = mock.Mock(read=mock.Mock(side_effect=[b"audio...", block(show)[:1], block(show)[1:], fault]))
+            r.headers = {"icy-metaint": "8"}
+            with mock.patch.object(np.urllib.request, "urlopen") as opened:
+                opened.return_value.__enter__.return_value = r
+                self.assertEqual(np.read_icy("https://example.org/x", no_song=lambda text: text == "Show"), ("Show", ""))
+
+    def test_only_where_the_first_title_is_old_and_the_song_says_so(self):
+        for name, far in (("The Drop", True), ("WFMT", True), ("WFMU", False), ("WKCR", False), ("WNCU", False), ("WNXP", False)):
+            with mock.patch.object(np, "read_icy", return_value=("", "")) as read:
+                np.fetch_icy(named(name))
+            self.assertEqual(bool(read.call_args.kwargs.get("no_song")), far, name)
+
+        def read_on(url, timeout=6, sit_through=False, no_song=None):
+            self.assertTrue(no_song("Radiant Soul Express-DJ Bella Scratch") and not no_song("PEYOTE-Ambre"))
+            return "PEYOTE-Ambre", ""
+        with mock.patch.object(np, "read_icy", read_on):
+            self.assertTrue(np.ask_feed(named("The Drop"))["just_in"])
+        with mock.patch.object(np, "read_icy", return_value=("PEYOTE-Ambre", "")):
+            self.assertNotIn("just_in", np.ask_feed(named("The Drop")))
 
     def test_an_advert_without_end_is_a_failed_look(self):
         with mock.patch.object(np, "ADVERT_PATIENCE", -1), self.assertRaises(TimeoutError):

@@ -11,7 +11,9 @@ store of its own (the hosted poller and API). For each station that state is two
              "song": the last song's title and artist, "since": when that song was first heard,
              "sources": what the feed and the stream have named lately, where both are read (`choose`), or for a
                         stream that falls back "guide", the guide's show that it has named too, and "lines", the
-                        songs it has named lately (`_came_back`), and "hidden", those left out by the guide,
+                        songs it has named lately (`_came_back`), and "hidden", those left out by the guide, and
+                        "told", when it last named the piece on the card. "just_in" is the look that came upon
+                        its song only on reading on (`nowplaying.read_icy`),
              "line": when the card's song reached the live end of the stream, and the card before it (`with_timing`)}
     health  {"good": when it last answered, "heard": when it last named something,
              "failing_since": when, "error": why}
@@ -55,6 +57,8 @@ SHORTEST = 120           # seconds: where a feed's times leave the stream's song
 LINES_KEPT = 60          # songs of a stream that falls back to an old one: its last ten hours or so (WKCR)
 LONG_PAST = 60 * 60      # a line first named longer ago is no piece still on: WKCR's longest was 43 min, its old lines 94 and 131
 STILL_NAMED = 180        # a stream that named a piece this lately is taken to name it still: three looks
+DROPPED = 45             # seconds: with more than this of a song still to be heard, a feed that no longer names it has lost it (KUTX,
+                         # #568). Of 90 to 0 tried, the least that leaves no finished song up for longer
 
 
 # ---- the rules, one station at a time ----------------------------------------------
@@ -192,16 +196,44 @@ def remembered(st: Station, previous: Optional[dict], log: List[dict]) -> Option
     return {**(previous or {}), "sources": {"lines": lines, "looks": {}, "first": first}}
 
 
+def _of_the_show_on(was: dict, on: Optional[dict]) -> bool:
+    """Is `was` a piece of the guide's show that is on now, as far as anyone knows?"""
+    return _is_song(was) and (not on or not was.get("show") or nowplaying.words(was["show"]) == nowplaying.words(on["title"]))
+
+
 def _not_told(previous: Optional[dict], heard: dict, on: Optional[dict]) -> bool:
     """Is an answer without a title only a connection that was not told it, with the last piece still on? WKCR gave new
     connections an empty one for a minute or so at a time, 15 times in two hours of 29 Dec 2026, while one that was
     open had the piece all along. In 15 hours of open connections an empty one never came. Not once the guide has
     another show on than the piece's. A line that is no song and names no show gives the same answer, and would keep the
     piece too: in 262 recorded lines of WKCR's there was none."""
-    was = (previous or {}).get("heard") or {}
-    if heard.get("title") or heard.get("note") != nowplaying.NOTHING or not _is_song(was):
+    if heard.get("title") or heard.get("note") != nowplaying.NOTHING:
         return False
-    return not on or not was.get("show") or nowplaying.words(was["show"]) == nowplaying.words(on["title"])
+    return _of_the_show_on((previous or {}).get("heard") or {}, on)
+
+
+def _broken_into(previous: Optional[dict], on: Optional[dict], at: float) -> bool:
+    """Is the last piece still on, now that an old line from another show was left out? Only some new connections are told
+    that line, so the piece most likely plays on. On 30 and 31 Dec 2026 the show took its place 24 times, and 22 times the very
+    same piece was back 20 to 180 seconds later (#567). Not for longer than STILL_NAMED after the stream last named it: by
+    then nothing says that it is on."""
+    before = previous or {}
+    told = (before.get("sources") or {}).get("told") or 0
+    return at - told <= STILL_NAMED and _of_the_show_on(before.get("heard") or {}, on)
+
+
+def _dropped_early(st: Station, previous: Optional[dict], heard: dict, at: float) -> bool:
+    """Has a feed let go of a song that is still being heard? KUTX's names none from the moment its programme changes until
+    the next song, so on the hour it loses the one that plays on across it: four times in 22 hours of 30 and 31 Dec 2026, with 98 to
+    190 seconds to come (#568). Only where the station itself gives start and length, and its times were measured. Up to
+    DROPPED seconds before the end by those the feed is believed: its songs often end sooner than their length says."""
+    was = (previous or {}).get("heard") or {}
+    if _is_song(heard) or not _is_song(was) or heard.get("note") not in (None, nowplaying.NOTHING):
+        return False
+    if st.trait("timing") != "start_and_length" or not _times_known(st):
+        return False
+    began, length = was.get("started"), was.get("duration")
+    return bool(began and length) and at < began + length - DROPPED
 
 
 def _was_hidden(previous: Optional[dict], heard: dict, said: dict, agreed: Optional[dict]) -> Tuple[bool, dict]:
@@ -221,22 +253,23 @@ def _was_hidden(previous: Optional[dict], heard: dict, said: dict, agreed: Optio
 
 def _not_an_old_line(st: Station, previous: Optional[dict], heard: dict, on: Optional[dict],
                      at: float) -> Tuple[dict, Optional[dict]]:
-    """`choose` for a station with one source. Where its stream falls back to old lines, one from another show leaves
-    the guide's show on the card, and one from this show the piece before it: that is most likely still on. So does
-    no line at all (`_not_told`)."""
-    if st.trait("falls_back") != traits.YES:
-        return heard, None
+    """`choose` for a station whose stream falls back to old lines. One of those leaves the piece before it on the card:
+    that is most likely still on. One from another show does so for a few minutes only (`_broken_into`), and then the guide's
+    show comes. No line at all leaves the piece too (`_not_told`)."""
     if _not_told(previous, heard, on):
         return previous["heard"], previous.get("sources")
     said, agreed = _of_this_show(previous, heard, on, at)
     left_out, hidden = _was_hidden(previous, heard, said, agreed)
     if left_out:
+        if _broken_into(previous, on, at):
+            return previous["heard"], {**previous["sources"], **hidden}
         said = {"note": nowplaying.NOTHING}
     old, named = _came_back(previous, said, at)
     if old:
         was = (previous or {}).get("heard") or {}
         said = was if _is_song(was) else {"note": nowplaying.NOTHING}
-    kept = {**((previous or {}).get("sources") or {}), **(agreed or {}), **named, **hidden}
+    told = {"told": at} if _is_song(said) and not old else {}
+    kept = {**((previous or {}).get("sources") or {}), **(agreed or {}), **named, **hidden, **told}
     return said, kept or None
 
 
@@ -256,8 +289,13 @@ def choose(st: Station, previous: Optional[dict], answer: dict, at: float,
     heard = dict(answer)
     song = heard.pop("stream", None)
     heard.pop("feed_error", None)               # for `settle_health`
-    if not nowplaying.reads_both(st):
+    just_in = heard.pop("just_in", None)        # for `with_timing`
+    if st.trait("falls_back") == traits.YES:
         return _not_an_old_line(st, previous, heard, on, at)
+    if not nowplaying.reads_both(st):
+        if _dropped_early(st, previous, heard, at):
+            return previous["heard"], None
+        return heard, {"just_in": at} if just_in else None
     entry = previous or {}
     before = entry.get("sources") or {}
     was = entry.get("heard") or {}
@@ -506,7 +544,12 @@ def with_timing(st: Station, previous: Optional[dict], entry: dict, at: float, l
             between = [stream["from"] - lag, stream["at"] - lag]
     elif st.feed == "icy" and not nowplaying.reads_both(st):
         last = max(was.get("at") or 0, looked or 0)
-        between = line.get("between") if same else [last - lag, at - lag] if last and not was.get("stale") else None
+        if same:
+            between = line.get("between")
+        elif (entry.get("sources") or {}).get("just_in") == at:
+            between = [at - lag, at]                    # it came after what a look is told first (`nowplaying.read_icy`)
+        else:
+            between = [last - lag, at - lag] if last and not was.get("stale") else None
     if between and between[1] - between[0] > WIDEST:
         between = None
     reached = None
