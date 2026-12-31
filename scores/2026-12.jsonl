@@ -869,3 +869,19 @@
 {"station": "WMSE 91.7", "kind": "song", "at": 1798700246, "show": "Found All The Parts with Dennis Clarke", "seconds": 240, "right": 234, "counted": true, "stream": -4, "source": 14, "gap": 22, "card": 4, "timed": -12}
 {"station": "WMSE 91.7", "kind": "ahead", "at": 1798698168, "seconds": 4.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798698159, "seconds": 2389, "right": 2389}
+{"station": "WFMU 91.1", "kind": "song", "at": 1798708489, "show": "A Brief History of WFMU", "seconds": 2398, "right": 2398}
+{"station": "WFMU 91.1", "kind": "ahead", "at": 1798708496, "seconds": 2.0}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798708505, "show": "WXPN Overnight", "seconds": 164, "right": 160}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798708669, "show": "WXPN Overnight", "seconds": 274, "right": 254, "counted": true, "stream": -10, "source": -1, "gap": 17, "card": 19}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798708944, "show": "WXPN Overnight", "seconds": 115, "right": 108, "counted": true, "stream": -10, "source": 5, "gap": 18, "card": 5}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798709059, "show": "WXPN Overnight", "seconds": 206, "right": 196, "counted": true, "stream": -10, "source": 9, "gap": 17, "card": 9}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798709266, "show": "WXPN Overnight", "seconds": 331, "right": 306, "counted": true, "stream": -10, "source": 3, "gap": 18, "card": 23}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798709597, "show": "WXPN Overnight", "seconds": 169, "right": 156, "counted": true, "stream": -10, "source": 11, "gap": 18, "card": 11}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798709786, "show": "WXPN Overnight", "seconds": 201, "right": 198, "counted": true, "stream": -10, "source": 2, "gap": 18, "card": 2}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798709988, "show": "WXPN Overnight", "seconds": 143, "right": 122, "counted": true, "stream": -10, "source": 0, "gap": 18, "card": 20}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798710132, "show": "WXPN Overnight", "seconds": 171, "right": 152, "counted": true, "stream": -10, "source": -3, "gap": 18, "card": 17}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798710303, "show": "WXPN Overnight", "seconds": 234, "right": 226, "counted": true, "stream": -10, "source": 6, "gap": 20, "card": 6}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798710537, "show": "WXPN Overnight", "seconds": 182, "right": 170, "counted": true, "stream": -10, "source": 11, "gap": 18, "card": 11}
+{"station": "WXPN 88.5", "kind": "song", "at": 1798710720, "show": "WXPN Overnight", "seconds": 168, "right": 158, "counted": true, "stream": -10, "source": 8, "gap": 18, "card": 8}
+{"station": "WXPN 88.5", "kind": "ahead", "at": 1798708498, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798708488, "seconds": 2389, "right": 2389}
