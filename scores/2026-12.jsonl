@@ -928,3 +928,5 @@
 {"station": "The Drop 104.7", "kind": "song", "at": 1798732342, "show": "", "seconds": 67, "right": 58}
 {"station": "The Drop 104.7", "kind": "ahead", "at": 1798730019, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798730010, "seconds": 2389, "right": 2389}
+{"station": "The Current", "kind": "ahead", "at": 1798740944, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798740934, "seconds": 2389, "right": 2389}
