@@ -23,6 +23,7 @@ describe('client', () => {
     await c.saved();
     await c.status();
     await c.version();
+    await c.build();
     await c.play(4, 'KEXP 90.3');
     await c.stop();
     await c.syncSaved();
@@ -34,6 +35,7 @@ describe('client', () => {
       'GET /api/saved',
       'GET /api/status',
       'GET /api/version',
+      'GET /build.json',
       'POST /api/play/4',
       'POST /api/stop',
       'POST /api/saved/sync',

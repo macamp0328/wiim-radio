@@ -120,6 +120,7 @@ const FILLING = [
   '#/map',
   '#/knobs',
   '#/stations',
+  '#/changes',
 ];
 const FLOWS = [
   // A slow first load, one slow thing at a time.

@@ -11,6 +11,12 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v255 (31 Dec 2026): A page for what changed
+
+- New: **What changed**, a screen behind More (`#/changes`): a short list for listeners, newest first, not this file. One line on it says which version the page is and from what day (#573).
+- New: a small dot on its row in More while there is something on it that this device has not seen. The privacy page says that this is remembered.
+- Changed: a fragment in `changelog.d/` may end with `For listeners:` and a line or two. The release puts them on that page, so nobody writes a second log by hand.
+
 ## v254 (31 Dec 2026): A letter for first-time visitors
 
 - New: the first time you open the public site, a handwritten letter comes up out of the strip and says what this is. A small stick creature disagrees with one line, crosses it out and writes a better one in red. Every station key beside it plays meanwhile. Press "Fair enough" or pull it down and it is gone for good (#571).

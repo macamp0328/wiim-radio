@@ -72,7 +72,7 @@ export async function serve(dist, port = 0) {
   const server = createServer(async (req, res) => {
     const name = (req.headers.host ?? '').split('.')[0];
     const path = new URL(req.url, 'http://x').pathname;
-    if (path.startsWith('/api/')) {
+    if (path.startsWith('/api/') || path === '/build.json') {
       let body = '';
       for await (const chunk of req) body += chunk;
       if (name.startsWith('away') && !back.has(name)) {

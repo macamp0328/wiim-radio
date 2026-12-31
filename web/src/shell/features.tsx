@@ -4,6 +4,7 @@
 // folder and keeps its export names; nothing here changes. The contract is in web/README.md.
 import Auth from '../features/auth';
 import BottomKeys from '../features/bottom-keys';
+import Changes from '../features/changes';
 import Figures from '../features/figures';
 import Guide from '../features/guide';
 import Keys from '../features/keys';
@@ -40,6 +41,7 @@ export const features = {
   saved: Saved,
   knobs: Knobs,
   stations: Stations,
+  changes: Changes,
   figures: Figures,
   welcome: Welcome,
 };

@@ -32,6 +32,7 @@ describe('Stop over what covers the deck (#237)', () => {
 
   it.each([
     '#/more',
+    '#/changes',
     '#/status',
     '#/saved',
     '#/stations',
@@ -51,6 +52,7 @@ describe('Stop over what covers the deck (#237)', () => {
 
   it.each([
     ['#/more', 0],
+    ['#/changes', 0],
     ['#/status', 0],
     ['#/saved', 0],
     ['#/stations', 0],

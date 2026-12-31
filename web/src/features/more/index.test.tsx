@@ -40,6 +40,7 @@ describe('the More screen in the house', () => {
       '#/screensaver',
       '#/map',
       '#/stations',
+      '#/changes',
       '#/status',
       '#/saved',
     ]);
@@ -214,6 +215,7 @@ describe('the More screen before the first answer', () => {
       '#/screensaver',
       '#/map',
       '#/stations',
+      '#/changes',
       '#/status',
       '#/saved',
     ]);
@@ -223,7 +225,14 @@ describe('the More screen before the first answer', () => {
 describe('the More screen on the public site', () => {
   it('has a row for Status, and none for the streamers or saved songs', () => {
     showOn('hosted');
-    expect(hrefs()).toEqual(['#/screensaver', '#/map', '#/stations', '#/status', '/privacy']);
+    expect(hrefs()).toEqual([
+      '#/screensaver',
+      '#/map',
+      '#/stations',
+      '#/changes',
+      '#/status',
+      '/privacy',
+    ]);
     expect(link(/^Status/)).toHaveTextContent('StatusHow each station is answering');
     expect(screen.queryByRole('region', { name: 'Streamers' })).toBeNull();
     expect(document.body.textContent).not.toMatch(

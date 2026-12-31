@@ -1,3 +1,4 @@
+import { TITLE as WHAT_CHANGED } from '../features/changes/words';
 import { TITLE as THE_STATIONS } from '../features/stations/words';
 import type { ScreenName } from './routes';
 
@@ -29,6 +30,7 @@ export const SCREENS: Record<StackedScreen, ScreenSpec> = {
   knobs: { title: 'Round the back', back: toMore },
   saved: { title: 'Saved songs', back: toMore },
   stations: { title: THE_STATIONS, casts: true },
+  changes: { title: WHAT_CHANGED },
 };
 
 /** The screen a route shows stacked over the deck, if any (Last 10 is a sheet, not a screen). */

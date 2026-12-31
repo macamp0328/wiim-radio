@@ -72,8 +72,9 @@ def built_files(folder: Path) -> Dict[str, str]:
     return found
 
 
-def install(dist: Path, folder: Path, source: str, commit: str = "") -> int:
+def install(dist: Path, folder: Path, source: str, commit: str = "", version: Optional[Dict[str, str]] = None) -> int:
     """Replace what is in `folder` with the build in `dist` and write its stamp. Returns the file count.
+    `version` is the newest version of the change log and its date, which the page shows on "What changed" (#573).
     Refuses (ValueError) a `dist` with no entry page, before touching `folder`."""
     if not (dist / ENTRY).is_file():
         raise ValueError(f"{dist} has no {ENTRY}: the build did not produce a page")
@@ -91,7 +92,7 @@ def install(dist: Path, folder: Path, source: str, commit: str = "") -> int:
         else:
             shutil.copy2(item, folder / item.name)
     files = built_files(folder)
-    stamp = {"source": source, "commit": commit, "files": files}
+    stamp = {**(version or {}), "source": source, "commit": commit, "files": files}
     (folder / STAMP).write_text(json.dumps(stamp, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     return len(files)
 
