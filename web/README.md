@@ -510,7 +510,7 @@ has any of this but the words for a server that is away (below).
 `/api`, and opens every route, every sample set and every bench state in headless Chrome, at the
 phone sizes 427x817 (Miles's Pixel 11 Pro with Chrome's bar showing, at both of its resolutions),
 360x640, 360x800, 384x832, 412x780, 412x790 (a Pixel 9), 412x915 and 320x568, at 412x915 zoomed to 130% (so 317 px wide), at 390x844
-zoomed to 175% and 200% (223 and 195 px wide), at 897x295
+zoomed to 150%, 175% and 200% (260, 223 and 195 px wide; every screen but the Mac's knobs, in three sample sets, and the sign-in page), at 897x295
 (Miles's phone on its side), 915x412, at 568x320 and 667x375 (small phones on their side; with the
 bigger station keys too), and at 1180x820, 1440x900 and 1920x1080. The public site's deck is looked at once more at every size as a first visitor sees it, with the welcome letter on it; every other look, here and in `check:hold` and `check:motion`, is of somebody who has had it. Nothing leaves the machine and nothing reaches a speaker. The clock always says 10:48 PM,
 so it gives the same answer at any hour. Run it before a pull request that changes how anything looks.

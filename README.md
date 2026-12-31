@@ -127,7 +127,7 @@ The front is a deck, like a portable radio:
   down on any keys that are still scrolling. This phone or
   computer remembers the choice. With "reduce motion" on, it is a plain list.
 - The browser's own zoom works too: far in, the stations stand two to a row and then one, so that every name
-  is whole.
+  is whole, and the other screens fit too.
 
 The deck is the same on every screen. A laptop, or a phone or tablet turned on its side, adds a
 narrow column on the right: the **Guide**, the next three hours of every station, each show a bar as
