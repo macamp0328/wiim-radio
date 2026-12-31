@@ -132,9 +132,9 @@
     return m;
   }
 
-  /** How much larger or smaller than its own px an element is drawn (`scale`, `transform`). */
+  /** How much larger or smaller than its own px an element is drawn (`zoom`, `scale`, `transform`). */
   function drawnAt(el) {
-    let by = 1;
+    let by = el.currentCSSZoom ?? 1;
     for (let at = el; at; at = at.parentElement) {
       const s = cs(at);
       if (s.transform !== 'none') {

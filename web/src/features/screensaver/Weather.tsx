@@ -31,9 +31,11 @@ function useWindowOf() {
     const all = stage?.closest<HTMLElement>('.saver-drift');
     if (!mine || !stage || !all) return;
     const lay = () => {
+      // The map is drawn smaller on a page zoomed far in (screensaver.css), and counts in its own px.
+      const zoom = stage.currentCSSZoom ?? 1;
       Object.assign(mine.style, {
-        left: `${-stage.offsetLeft}px`,
-        top: `${-stage.offsetTop}px`,
+        left: `${-stage.offsetLeft * zoom}px`,
+        top: `${-stage.offsetTop * zoom}px`,
         width: `${all.clientWidth}px`,
         height: `${all.clientHeight}px`,
       });

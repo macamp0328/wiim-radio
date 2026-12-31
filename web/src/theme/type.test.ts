@@ -21,6 +21,9 @@ const ALLOWED: Record<string, RegExp> = {
   'letter-spacing': /^(var\(--ls-[a-z-]+\)|inherit|normal)$/,
 };
 
+const ZOOMED =
+  'A page zoomed to 150% and more (under 300 px wide): the browser draws every px that much larger, so a word that must fit is fewer of them';
+
 // "file | selector | declaration", by why it is not one of the styles.
 const EXCEPTIONS: Record<string, string[]> = {
   "The password's dots, at the heading's size": [
@@ -114,7 +117,7 @@ const EXCEPTIONS: Record<string, string[]> = {
     'tv/tv.css | .tv-loading | font-size: 6vh',
     'tv/tv.css | .tv-loading | font-family: system-ui, sans-serif',
   ],
-  'A page zoomed to 150% and more (under 300 px wide): the browser draws every px that much larger, so a word that must fit is fewer of them':
+  [ZOOMED]:
     [
       'shell/shell.css | .shell-header .key | font-size: 11px',
       'features/bottom-keys/bottom-keys.css | .bottom-keys > .key | font-size: min(var(--size-key-small), 5.4vw / var(--up))',
@@ -124,6 +127,8 @@ const EXCEPTIONS: Record<string, string[]> = {
       'features/strip/strip.css | .panel.strip[data-saver] :is(.strip-idle, .strip-quiet) | font-size: 14px',
       'features/strip/strip.css | .strip-key > span | font-size: 11px',
       'features/strip/strip.css | .strip-key > span | font-size: 10px',
+      'features/screensaver/screensaver.css | .saver-words :is(.saver-title[data-size], .saver-hand, .saver-hint) | font-size: 24px',
+      'features/screensaver/screensaver.css | .saver-lines > p, .saver-lines .saver-who | font-size: 14px',
     ],
   'The music note, in the device font': [
     'features/screensaver/screensaver.css | .saver-note | font: 700 20px / 1 system-ui',
@@ -221,7 +226,9 @@ describe('lettering', () => {
   it('lets no exception in display letters go under 17 px', () => {
     // the rules listed above that are set in display letters, by the class that is only theirs
     const display = /\.(saver-(clock span|count|hint|lines > p|ticker|also)|stkey-(where|song))/;
+    // (On a page zoomed to 150% and more the browser draws 14 px as 21 and more.)
     const small = listed
+      .filter((line) => !EXCEPTIONS[ZOOMED]?.includes(line))
       .filter((line) => display.test(line) && /\| font(-size)?: /.test(line))
       .filter((line) => {
         const said = line.slice(line.lastIndexOf(': ') + 2);

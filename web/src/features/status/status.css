@@ -278,3 +278,28 @@ p.status-either {
   font: var(--type-readout);
   white-space: nowrap;
 }
+
+/* A page zoomed far in: what a feed says is under its station's name, and an address under its speaker's
+   where the two do not fit side by side. */
+@media (width < 300px) {
+  .status-who,
+  .status-feed-row {
+    flex-wrap: wrap;
+  }
+
+  .status-feed-row {
+    row-gap: 0;
+    padding-block: 6px;
+  }
+
+  .status-feed-name {
+    flex: 1;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .status-feed-words {
+    flex-basis: 100%;
+    order: 1;
+  }
+}

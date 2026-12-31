@@ -82,7 +82,7 @@ const SMALL = '360x640';
 const SET_SIZES = ['phone', '427x817', SMALL];
 const SIDEWAYS = ['568x320', '667x375'];
 const ZOOMED = {
-  pages: ['#/', '#/more', '#/guide', '#/last10'],
+  pages: ['#/', '#/more', '#/guide', '#/last10', '#/map', '#/screensaver', '#/saved', '#/status'],
   sets: ['house', 'hosted', 'stopped'],
 };
 // What moves when something happens or comes late.
@@ -177,7 +177,11 @@ const jobs = [];
 for (const size of sizes) {
   if (size.zoomed) {
     for (const page of ZOOMED.pages)
-      for (const set of ZOOMED.sets) jobs.push({ kind: 'look', page, set, size });
+      for (const set of ZOOMED.sets) {
+        if (set === 'hosted' && page === '#/saved') continue; // not on the public site yet
+        jobs.push({ kind: 'look', page, set, size });
+      }
+    jobs.push({ kind: 'look', page: '#/', set: 'locked', size });
     jobs.push({ kind: 'look', page: '#/', set: 'hosted', size, first: true, note: 'first visit' });
     continue;
   }

@@ -305,6 +305,48 @@
   font-size: var(--size-name);
 }
 
+/*
+ * A page zoomed far in: the map is laid out as on the smallest phone, with room for every face and
+ * name, and drawn that much smaller. So it is larger than unzoomed, but not by as much as the words.
+ */
+@media (width < 300px) {
+  .map-room {
+    zoom: 0.8;
+  }
+
+  /* The strip's last line is the show and when it ends: whole, on two. */
+  .map-strip .panel.strip:not([data-state="stopped"], [data-state="quiet"]) {
+    height: auto;
+    min-height: var(--strip-open);
+  }
+
+  .map-strip .strip-foot {
+    padding-bottom: 3px;
+    white-space: normal;
+  }
+}
+
+@media (width < 245px) {
+  .map-room {
+    zoom: 0.66;
+  }
+}
+
+@media (width < 210px) {
+  .map-room {
+    zoom: 0.56;
+  }
+
+  .map-strip .panel.strip[data-tone="strip"] {
+    --box: 40px;
+    padding-inline: 9px;
+  }
+
+  .map-strip :is(.strip-name, .strip-title) {
+    font-size: var(--size-key);
+  }
+}
+
 @keyframes map-hunt {
   to {
     rotate: 360deg;
