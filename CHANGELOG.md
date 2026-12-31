@@ -11,6 +11,11 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v257 (31 Dec 2026): The last screens can be read on a page zoomed far in
+
+- Fixed: at a browser zoom of 150% and more on a phone, the signal map keeps every station's face and name in its frame. The screensaver's clock no longer lies on the ON AIR sign, and the song and who is choosing it fit under the map. At 200% the line about what comes next gives way; the Guide has it.
+- Fixed: at the same zoom, Saved songs and Status no longer write a word one letter to a line, and the password field is wide enough to type in (#580).
+
 ## v256 (31 Dec 2026): Cards that keep their song
 
 - Fixed: WKCR's card no longer loses its piece for half a minute and then shows the same piece again. An old line from another show, which the station's stream gives now and then, put the show's name there. The piece now stays through it, for three minutes at most (#567).
