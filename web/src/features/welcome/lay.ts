@@ -10,8 +10,11 @@ export type Layout = 'upright' | 'side' | 'wide';
 const OVER = 44;
 /** The paper goes on this far behind what it comes out of (welcome.css, `.welcome-sheet`). */
 export const BEHIND = 14;
-/** However small the phone, this much of the letter shows: two lines, the correction and the way out. */
-const LEAST = 240;
+/**
+ * However small the phone, this much of the letter shows: the headline, the whole correction and the way
+ * out. A line less once a station plays: the strip is taller then, and the keys are to show too.
+ */
+const LEAST = { quiet: 266, live: 240 };
 /** From the top of the page, for the creature's head: a phone on its side has no more to give. */
 const HEAD_ROOM = 36;
 
@@ -49,7 +52,7 @@ export function mouth(room: ParentNode, layout: Layout, live: boolean): Mouth | 
       top,
       width: strip.width - 10,
       height: foot - top,
-      most: Math.min(foot - tray.top, Math.max(LEAST, under)) + BEHIND,
+      most: Math.min(foot - tray.top, Math.max(live ? LEAST.live : LEAST.quiet, under)) + BEHIND,
     };
   }
   const column = box(room.querySelector('.shell-side'));

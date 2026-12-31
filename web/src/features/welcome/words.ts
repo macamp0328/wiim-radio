@@ -1,8 +1,9 @@
 // Every word of the welcome that a listener reads or hears, in one place, so that they are easy to swap.
 //
-// THESE ARE A DRAFT. They are set C of docs/design/drawings/562-welcome/copy.md (30 Dec 2026), and Miles
-// has not approved them yet. Still his to say (part 7 of that file): how much spite and so what the
-// creature crosses out, whether the letter says "I" and is signed, and whether it names a company.
+// Miles approved these words on 31 Dec 2026, with this headline. They are set C of
+// docs/design/drawings/562-welcome/copy.md but for that: "we didn't make a radio, we are simply providing
+// a more pleasant front door". So nothing here says that On Air made a radio, and nothing names spite ("too on
+// the nose"): the crossing-out is the only edge. A new word is his to approve.
 // The page's description (`web/index.html`) uses the same plain sentence: change the two together.
 // (Its number is typed, and tests/test_stations.py holds it to the lineup.)
 
@@ -19,7 +20,7 @@ export const counted = (stations: number): string => NUMBERS[stations] ?? String
 /** The name of the piece, for a screen reader. */
 export const NAME = 'Welcome';
 
-export const HEAD = 'I made a radio out of spite.';
+export const HEAD = 'Radio was already on. I made it a front door.';
 
 /** The sentence that lost its nerve: how it begins, what the creature crosses out, what it writes instead. */
 export const POLITE = {
@@ -40,7 +41,7 @@ export const SIGNED: string | null = null;
 /** The button. It closes the letter and plays nothing. */
 export const CLOSE = 'Fair enough';
 
-/** The two ways off the letter. (The draft has longer ones: "The stations, and why these" and "What I keep fixing".) */
+/** The two ways off the letter. (Set C has longer ones: "The stations, and why these" and "What I keep fixing".) */
 export const LINKS = { stations: 'The stations', changes: 'What changed' } as const;
 
 /** What the creature does, said once to a screen reader, as a picture's text: as it moves, and standing still. */

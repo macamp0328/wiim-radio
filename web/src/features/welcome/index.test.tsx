@@ -331,7 +331,7 @@ describe('the words', () => {
       el.remove();
     }
     expect(quoted.textContent?.trim()).toMatch(/^\S+ live stations\. Touch one\./);
-    expect(quoted.textContent).not.toMatch(/spite|solution/);
+    expect(quoted.textContent).not.toMatch(/front door|solution/);
   });
 
   it('lead somewhere: to their own page once it is built, and to More until then', async () => {

@@ -777,8 +777,11 @@ The same page, where there is no house.
   the empty strip and makes room for it once a station plays; in a wide window it waits below while the column shows
   another screen; with "Little figures" off it comes without its creature, the words already right. Both links lead to More until
   the stations page (#572) and the changes page (#573) are there.
-- **Still waiting for him:** the words, all of them a draft (`features/welcome/words.ts`), and so what is crossed out; whether
-  the letter says "I" and is signed; whether it names a company. The page's description for search engines has the same plain sentence.
+- **The words** (`features/welcome/words.ts`): Miles approved them on 31 Dec 2026, what is crossed out too, with this headline:
+  "Radio was already on. I made it a front door." His reason: "we didn't make a radio, we are simply providing a more pleasant
+  front door", so nothing says that On Air made a radio. Nothing names spite either ("too on the nose"): what the creature
+  crosses out is the only edge. It is not signed and names no company. The page's description for search engines has the same
+  plain sentence.
 
 ## How it is being built
 
