@@ -241,3 +241,15 @@
     background: var(--faceplate);
   }
 }
+
+/* A page zoomed far in: the key stands over the words, which have the row's width. */
+@media (width < 230px) {
+  .stations-head {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .stations-words {
+    flex-basis: 100%;
+  }
+}
