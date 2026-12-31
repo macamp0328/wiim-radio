@@ -4,7 +4,9 @@ Run from the project folder:  python3 -m unittest discover tests
 import io
 import json
 import os
+import socket
 import sys
+import threading
 import time
 import unittest
 import xml.dom.minidom
@@ -480,6 +482,25 @@ class OpeningAdvertTests(unittest.TestCase):
             with mock.patch.object(np.urllib.request, "urlopen") as opened:
                 opened.return_value.__enter__.return_value = r
                 self.assertEqual(np.read_icy("https://example.org/x", no_song=lambda text: text == "Show"), ("Show", ""))
+
+    def test_a_server_that_stalls_is_not_waited_for(self):
+        """On a real connection: it says the show, and then nothing more while it stays open."""
+        said = b"audio..." + bytes([1]) + b"StreamTitle='A';"
+        over = threading.Event()
+        with socket.create_server(("127.0.0.1", 0)) as server:
+            def serve():
+                with server.accept()[0] as line:
+                    line.recv(4096)
+                    line.sendall(b"HTTP/1.0 200 OK\r\nicy-metaint: 8\r\n\r\n" + said)
+                    over.wait(10)
+            threading.Thread(target=serve, daemon=True).start()
+            began = time.monotonic()
+            with mock.patch.object(np, "READ_ON", 0.2):
+                found = np.read_icy(f"http://127.0.0.1:{server.getsockname()[1]}/", timeout=5, no_song=lambda text: text == "A")
+            took = time.monotonic() - began
+            over.set()
+        self.assertEqual(found, ("A", ""))
+        self.assertLess(took, 3)
 
     def test_only_where_the_first_title_is_old_and_the_song_says_so(self):
         for name, far in (("The Drop", True), ("WFMT", True), ("WFMU", False), ("WKCR", False), ("WNCU", False), ("WNXP", False)):

@@ -162,11 +162,20 @@ def _title_and_url(said: bytes) -> Tuple[str, str]:
     return _stream_text(title), _stream_text(beside)
 
 
+def _wait_at_most(r, seconds: float) -> None:
+    """Let an open answer keep silent for so long and no longer. Python has no open way to its socket."""
+    sock = getattr(getattr(getattr(r, "fp", None), "raw", None), "_sock", None)
+    if sock is not None:
+        sock.settimeout(seconds)
+
+
 def _read_on(r, interval: int, no_song: Callable[[str], bool]) -> Optional[Tuple[str, str]]:
-    """The next title in an open stream that names a song, if one comes within READ_ON seconds."""
+    """The next title in an open stream that names a song, if one comes within READ_ON seconds. A server that stalls
+    is not waited for longer: the poller's second look has 4 seconds for all of it, and would lose what it has."""
     end = time.monotonic() + READ_ON
     try:
-        while time.monotonic() < end:
+        while (left := end - time.monotonic()) > 0:
+            _wait_at_most(r, left)
             said = _next_text(r, interval)
             if said is None:
                 break
