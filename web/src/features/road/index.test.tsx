@@ -2,11 +2,15 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createSampleStore,
+  type Look,
   OnAirProvider,
   type SampleSet,
   type SampleSetName,
   type SampleStoreOptions,
+  type Station,
+  sampleSet,
 } from '../../api';
+import { airOf } from '../screensaver/air';
 import RoadTrip from './index';
 import { left } from './kept';
 import { spotOf } from './places';
@@ -26,6 +30,14 @@ async function show(set: SampleSetName | SampleSet = 'hosted', options: SampleSt
     </OnAirProvider>,
   );
   return { ...s, ...view, map: await screen.findByRole('application') };
+}
+/** The Drop joined after the sample was recorded, and `air.ts` has no figure for its reach. */
+function withTheDrop(): SampleSet {
+  const set = sampleSet('hosted');
+  const [like] = set.now.stations as [Station];
+  const look = { ...(like.look as Look), lat: 39.74, lon: -104.99 };
+  set.now.stations.push({ ...like, slot: 18, name: 'The Drop 104.7', city: 'Denver', look });
+  return set;
 }
 const big = (c: HTMLElement) => c.querySelector('.road-tune') as HTMLElement;
 const parked = (lat: number, lon: number) => {
@@ -71,6 +83,15 @@ describe('the road trip', () => {
     parked(47.6, -122.3);
     const { container } = await show('house');
     expect(big(container)).toHaveTextContent('Tune KEXP');
+  });
+
+  it('has a key with its face for a station whose reach nobody has looked up', async () => {
+    parked(39.8, -104.95);
+    const { container } = await show(withTheDrop());
+    expect(airOf('The Drop 104.7').km).toBeUndefined();
+    expect(big(container)).toHaveTextContent('Tune The Drop');
+    expect(big(container)).toHaveTextContent('Denver');
+    expect(big(container).querySelector('.saver-face svg')).toBeInTheDocument();
   });
 
   it('names every station of the page to a screen reader', async () => {

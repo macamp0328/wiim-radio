@@ -135,6 +135,8 @@ function Ride({ from }: { from?: Bike }) {
     };
     const frame = (time: number) => {
       asked = 0;
+      // Whoever asked for this picture, the wait for the next begins again.
+      window.clearTimeout(timer);
       if (dpr !== Math.min(3, window.devicePixelRatio || 1)) size();
       const next = trip.step(time);
       tell();

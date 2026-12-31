@@ -1,5 +1,8 @@
 // Three ways into the road trip, drawn on the real page at 427 px (Miles's phone): img/way-in-*.png.
 //   cd web && node ../docs/design/drawings/437-road-trip/source/ways.mjs
+// The README shows them as .webp, so turn each into one and delete the .png, or the old pictures stay:
+//   cd ../docs/design/drawings/437-road-trip/img
+//   for n in a b c; do cwebp -q 82 way-in-$n.png -o way-in-$n-427.webp && rm way-in-$n.png; done
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { startLive, wait } from '../../../../../web/scripts/design-check/live.mjs';
