@@ -98,6 +98,7 @@ export default function Light({ warming, still }: LightProps) {
       {/* A second switch warms the sign again from cold. */}
       <div key={`sign ${tuning.run}`} className="light-sign" aria-hidden="true">
         <i className="light-tube" data-pulse={pulse?.kind} />
+        <i className="light-glow" data-pulse={pulse?.kind} />
         <span className="light-letters" ref={letters}>
           <span>O</span>
           <span>N</span>

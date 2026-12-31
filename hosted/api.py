@@ -33,8 +33,10 @@ PASSWORD_HASH, COOKIE_KEY, DOOR and, if song links are to be made, YOUTUBE_API_K
 **Share and the quota.** A YouTube key has 100 searches a day (their own allowance since 1 June 2026,
 apart from the 10,000 units everything else shares), and the site is public. So a song is searched for
 only when a station has really played it (it is in the song log or on the card), no more than
-SEARCHES_A_DAY times a day, and every answer is kept for everyone. A kept video older than 30 days is
-asked about by its id before it is sent on (1 unit, no search: onair/youtube.py).
+SEARCHES_A_DAY times a day, and every answer is kept for everyone. A search that fails still counts, since
+YouTube charges for those too, and its song is left alone for a few minutes (youtube.FAILED_CACHE_TTL); only one
+that never reached YouTube is given back. A kept video older than 30 days is asked about by its id before
+it is sent on (1 unit, no search: onair/youtube.py).
 """
 import base64
 import hmac
@@ -69,6 +71,7 @@ MAX_BODY = 4096          # bytes; a share is a station, a title and an artist
 MAX_FIELD = 500          # characters of any one of them
 SEARCHES_A_DAY = 60      # of the 100 that a day allows
 SHARE_LOOKS_BACK = 30    # songs of a station's log that can still be shared
+LINKS_AT_ONCE = 10       # Shares a warm instance looks up between two reads of the stations
 
 # what the Mac does and this site has no way to
 HOUSE_ONLY = re.compile(r"/api/(play/\d{1,3}|stop|presets/apply)")
@@ -117,16 +120,24 @@ class Api:
         self.gate = gate
         self._secret = (secret or "").encode("utf-8")
         self.yt = youtube.YouTubeClient(credentials=_ServerKey(api_key), cache=store.videos, opener=opener,
-                                        may_search=self._may_search)
+                                        may_search=self._may_search, not_searched=self._not_searched)
         self.started = clock()
         self.built = _built()
         self._slots = listeners.names(self.stations)
         self.ears = listeners.Listeners(store, clock, self._slots, gate.name)
         self._kept: Dict[str, Tuple[float, Any]] = {}
+        self._logs: Dict[Tuple[str, str], List[dict]] = {}      # both start afresh with each read of the stations
+        self._links = 0
+
+    def _today(self) -> str:
+        """The day of YouTube's quota, which starts afresh at midnight Pacific."""
+        return datetime.fromtimestamp(self.clock(), ZoneInfo("America/Los_Angeles")).strftime("%Y-%m-%d")
 
     def _may_search(self) -> bool:
-        day = datetime.fromtimestamp(self.clock(), ZoneInfo("America/Los_Angeles"))    # when the quota resets
-        return self.store.take("search", day.strftime("%Y-%m-%d"), SEARCHES_A_DAY)
+        return self.store.take("search", self._today(), SEARCHES_A_DAY)
+
+    def _not_searched(self) -> None:
+        self.store.give_back("search", self._today())
 
     # ---- what is read from the store ---------------------------------------------
     def _recall(self, key: str, seconds: float, read: Callable[[], Any]) -> Any:
@@ -148,7 +159,19 @@ class Api:
         held = self._kept.get("now")
         if held and self.clock() - held[0] >= (self._next_look(held[1], held[0]) or NOW_KEPT):
             self._kept.pop("now", None)     # newer cards came since it was read, and pages ask just then
-        return self._recall("now", NOW_KEPT, self.store.stations)
+        return self._recall("now", NOW_KEPT, self._read_stations)
+
+    def _read_stations(self) -> Dict[str, dict]:
+        self._logs, self._links = {}, 0
+        return self.store.stations()
+
+    def _log(self, station: str, kind: str = history.SONG, limit: int = SHARE_LOOKS_BACK) -> List[dict]:
+        """The end of a station's log, oldest first, kept for as long as the cards are and never older than them."""
+        self._kept_stations()
+        logs = self._logs
+        if (station, kind) not in logs:
+            logs[station, kind] = self.store.recent_plays(station, kind, limit=limit)
+        return logs[station, kind]
 
     def _guide(self) -> schedule.Guide:
         return self._recall("guide", GUIDE_KEPT,
@@ -208,8 +231,8 @@ class Api:
     def history(self, slot: int) -> dict:
         st = self.station(slot)
         # songs, or for a station that reports none its programmes: newest first, as on the Mac
-        lines = self.store.recent_plays(st.name) or self.store.recent_plays(st.name, history.PROGRAMME)
-        return {"slot": st.slot, "name": st.name, "entries": lines[::-1]}
+        lines = self._log(st.name) or self._log(st.name, history.PROGRAMME, history.PER_STATION)
+        return {"slot": st.slot, "name": st.name, "entries": lines[-history.PER_STATION:][::-1]}
 
     def guide(self) -> dict:
         return live.guide_payload(self._guide(), self.clock())
@@ -236,6 +259,8 @@ class Api:
         fields = {key: body.get(key) or "" for key in ("station", "title", "artist")}
         if not all(isinstance(value, str) and len(value) <= MAX_FIELD for value in fields.values()):
             raise Refused(400, "Station, title and artist must be short text")
+        if any("\ud800" <= letter <= "\udfff" for value in fields.values() for letter in value):
+            raise Refused(400, "Station, title and artist must be text")        # half a letter: no UTF-8 can hold it
         station, title, artist = (value.strip() for value in fields.values())
         if not station or not title:
             raise Refused(400, "Station and title are required")
@@ -243,6 +268,9 @@ class Api:
             raise Refused(400, "No such station")
         key = normalize_song_key(title, artist)
         played = self._played(station, key)
+        self._links += 1
+        if self._links > LINKS_AT_ONCE:     # the page shares the song without a link then
+            raise Refused(429, "Too many songs at once. Try again in a few seconds")
         if played:                          # the log's own spelling, not the caller's
             title, artist = played.get("title", ""), played.get("artist", "")
         # an unplayed song gets only a kept answer that is sure, and no search even if its video is gone
@@ -254,7 +282,8 @@ class Api:
         except youtube.YouTubeError as e:
             if e.code == "not_configured":
                 return 200, {"ok": False, "needs_setup": True, "error": "Song links are not set up on this site yet"}
-            poller._fault("A song could not be looked up", e)
+            if not e.kept:                  # said once, not for every Share while the song is left alone
+                poller._fault("A song could not be looked up", e)
             if e.code == "quota_exceeded":
                 return 200, {"ok": False, "error": "No more song links today. Try again tomorrow."}
             return 502, {"ok": False, "error": "Could not look that song up just now"}
@@ -262,8 +291,7 @@ class Api:
     def _played(self, station: str, key: str) -> Optional[dict]:
         """The line of the station's log, or its card, that is this song. None when there is none."""
         card = (((self._kept_stations().get(station) or {}).get("entry") or {}).get("info")) or {}
-        lines: List[dict] = self.store.recent_plays(station, limit=SHARE_LOOKS_BACK)
-        for line in [card, *reversed(lines)]:
+        for line in [card, *reversed(self._log(station))]:
             if (line.get("title") and line.get("kind") != history.PROGRAMME
                     and normalize_song_key(line["title"], line.get("artist", "")) == key):
                 return line

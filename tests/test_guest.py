@@ -181,6 +181,46 @@ class GuestTests(unittest.TestCase):
             self.visit()
         self.assertEqual(down.call_count, 5)            # three turns ended, a refusal and a welcome
 
+    def test_an_answer_that_comes_after_the_round_is_kept_in_the_table_all_the_same(self):
+        table = mock.Mock(refusals=mock.Mock(return_value={}), claim=mock.Mock(return_value="token"))
+        for site, code in ((SPINITRON, 429), ("example.org", 403), ("example.org", None)):
+            table.reset_mock()
+            with guest.kept_in(table):
+                if not code:
+                    guest._refused[site] = {"at": 0, "until": 0, "times": 1, "code": 403}
+                late = guest.visit(site)
+                late.__enter__()
+            self.assertIsNone(guest._store)             # the round is over, and only now the site answers
+            if code:
+                e = urllib.error.HTTPError("https://example.org", code, "no", {}, None)
+                self.assertFalse(late.__exit__(type(e), e, None))      # and the reader is told so
+                self.assertEqual([call.args[0] for call in table.put_refusal.call_args_list], [site])
+                self.assertEqual(table.put_refusal.call_args.args[1]["code"], code)
+            else:
+                late.__exit__(None, None, None)
+                table.put_refusal.assert_called_once_with(site, None)
+            self.assertEqual(table.hold.called, site == SPINITRON)     # and the turn there becomes the gap
+
+    def test_a_table_that_fails_before_a_request_is_a_look_passed_up(self):
+        down = mock.Mock(side_effect=RuntimeError("arn:of:a:role"))
+        table = mock.Mock(refusals=mock.Mock(return_value={}), claim=down, claimed_for=down)
+        refused = {"at": self.clock.now - 700, "until": self.clock.now - 100, "times": 1, "code": 429}
+
+        def turn():
+            with guest.visit(SPINITRON, "KXLU"):
+                self.fail("asked without a turn")
+
+        def slowed():
+            guest._refused[SPINITRON] = refused
+            turn()
+        with guest.kept_in(table, "one-name"):
+            for ask in (turn, slowed, lambda: guest.once("advert at x", 1800), lambda: guest.resting("advert at x")):
+                with self.assertRaises(np.PASSED_UP) as told:
+                    ask()
+                self.assertNotIn("arn", str(told.exception))
+        self.assertEqual(self.out.getvalue().count("RuntimeError: arn:of:a:role"), 4)      # said in our own log
+        self.assertEqual((guest._spent, guest._resting, guest._asked), ({}, {}, {}))        # and nothing counts as done
+
     def test_hosted_functions_share_the_one_go(self):
         table = mock.Mock(refusals=mock.Mock(return_value={}), claim=mock.Mock(side_effect=["token", None]))
         with guest.kept_in(table):

@@ -2,10 +2,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SenderEvent } from './castMachine';
 import { CAST_CHANNEL, readPhoneMessage, readTvState } from './castMessages';
-import { CAST_SCRIPT, type CastWindow, createGoogleSender, HEED_MS, PROOF_MS } from './castSender';
+import {
+  CAST_SCRIPT,
+  type CastWindow,
+  createGoogleSender,
+  HEED_MS,
+  JOIN_MS,
+  PROOF_MS,
+} from './castSender';
 
 afterEach(() => {
   for (const script of document.querySelectorAll('script')) script.remove();
+  vi.restoreAllMocks();
 });
 
 const STATE = {
@@ -18,6 +26,12 @@ const STATE = {
   acks: {},
   others: false,
 };
+
+/** The line that came with the tap is no longer a new one. */
+function later(ms = JOIN_MS): void {
+  const now = Date.now() + ms;
+  vi.spyOn(Date, 'now').mockReturnValue(now);
+}
 
 /** A window before and after Google's script has run in it. */
 function setUp() {
@@ -191,14 +205,31 @@ describe("Google's script", () => {
     expect(g.log.filter((l) => l === 'list')).toHaveLength(2);
   });
 
-  it('is asked for to find the TV again', () => {
-    const g = setUp();
-    g.sender.rejoin(1, 's1');
-    expect(g.scripts()).toHaveLength(1);
-    g.arrive();
-    expect(g.log).toContain('by id s1');
-    g.resume();
-    expect(g.said[0]).toEqual({ type: 'connected', attempt: 1, tv: 'Den TV', session: 's1' });
+  it('finds the TV again by itself, and only where it does not is the TV asked for by its id', () => {
+    const at = vi.spyOn(Date, 'now').mockReturnValue(1000);
+    const look = () => {
+      const g = setUp();
+      at.mockReturnValue(1000);
+      g.sender.rejoin(1, 's1');
+      expect(g.scripts().length).toBeGreaterThan(0);
+      g.arrive();
+      g.sender.rejoin(1, 's1', true);
+      expect(g.log.filter((l) => l.startsWith('by id'))).toEqual([]);
+      expect(g.log[0]).toContain('"resumeSavedSession":false'); // that would be a second line too
+      return g;
+    };
+    const found = look();
+    found.resume();
+    expect(found.said[0]).toEqual({ type: 'connected', attempt: 1, tv: 'Den TV', session: 's1' });
+    at.mockReturnValue(1000 + JOIN_MS);
+    found.sender.rejoin(1, 's1', true);
+    expect(found.log.filter((l) => l.startsWith('by id'))).toEqual([]);
+    const not = look();
+    at.mockReturnValue(1000 + JOIN_MS);
+    not.sender.rejoin(1, 's1', true);
+    not.sender.rejoin(1, 's1', true);
+    expect(not.log.filter((l) => l.startsWith('by id'))).toEqual(['by id s1']);
+    at.mockRestore();
   });
 
   it('blocked, says so, and the next tap loads it again', () => {
@@ -275,6 +306,7 @@ describe('a session', () => {
     const lost = await connected();
     lost.end('disconnected');
     expect(lost.types().at(-1)).toBe('lost 1');
+    later();
     lost.sender.rejoin(1, 's1');
     expect(lost.log.at(-1)).toBe('by id s1');
     // Until it is found nothing can be said to it, and then it can be told to stop.
@@ -315,26 +347,45 @@ describe('a session', () => {
     expect(g.log.some((l) => l.startsWith('by id'))).toBe(false);
   });
 
-  it('still there but not answering is asked for afresh', async () => {
+  it('that is slow to answer keeps its one line: beside a second, Android would bring no answer at all', async () => {
     const g = await connected();
+    later();
+    for (const again of [false, true, true, true]) {
+      g.sender.send({ type: 'hello', v: 1, client: 'me' });
+      g.sender.rejoin(1, 's1', again);
+    }
+    expect(g.log.some((l) => l.startsWith('by id'))).toBe(false);
+    g.session.say(STATE);
+    expect(g.types().at(-1)).toBe('said 1');
+  });
+
+  it('with a closed line is asked for afresh, and the new one is found though nobody reports it', async () => {
+    const g = await connected();
+    later();
+    g.line.closed = true;
+    g.sender.send({ type: 'hello', v: 1, client: 'me' });
     g.sender.rejoin(1, 's1');
-    g.sender.rejoin(1, 's1', true);
-    expect(g.log.at(-1)).toBe('by id s1');
-    // The framework may not report the new one: the next look finds it, and it is heard.
+    g.sender.rejoin(1, 's1', true); // it is on its way
+    expect(g.log.filter((l) => l.startsWith('by id'))).toEqual(['by id s1']);
+    g.line.closed = false;
     const fresh = g.quietly();
+    later(2 * JOIN_MS);
     g.sender.rejoin(1, 's1', true);
+    expect(g.log.filter((l) => l.startsWith('by id'))).toHaveLength(1);
     fresh.say(STATE);
     expect(g.types().slice(-2)).toEqual(['connected 1', 'said 1']);
   });
 
   it('with a closed line throws nothing, and is asked for afresh at once', async () => {
     const g = await connected();
+    later();
     g.line.closed = true;
     g.sender.send({ type: 'hello', v: 1, client: 'me' });
     g.sender.rejoin(1, 's1');
     expect(g.log.at(-1)).toBe('by id s1');
     // The very same one may come back to life: it is spoken to again, and heard.
     g.line.closed = false;
+    g.sender.send({ type: 'hello', v: 1, client: 'me' });
     g.sender.rejoin(1, 's1', true);
     expect(g.types().at(-1)).toBe('connected 1');
     g.session.say(STATE);
@@ -452,7 +503,8 @@ describe('a session', () => {
     g.sender.rejoin(1, 's1', true);
     g.sender.rejoin(1, 's1', true);
     g.arrive();
-    expect(g.log.filter((l) => l.startsWith('by id'))).toEqual(['by id s1']);
+    expect(g.log.filter((l) => l.startsWith('options'))).toHaveLength(1);
+    expect(g.log.filter((l) => l.startsWith('by id'))).toEqual([]);
   });
 });
 
@@ -482,6 +534,9 @@ describe('the messages', () => {
   it("of a phone's are read, and nothing else", () => {
     const want = { type: 'want', v: 1, client: 'me', n: 3, name: null };
     expect(readPhoneMessage(want)).toEqual(want);
+    // As a Stop comes from Chrome on Android, which leaves out what is null.
+    const { name: _, ...bare } = want;
+    expect(readPhoneMessage(JSON.stringify(bare))).toEqual(want);
     for (const message of [{ ...want, name: '' }, { ...want, client: '' }, { type: 'hello' }]) {
       expect(readPhoneMessage(message)).toBeNull();
     }

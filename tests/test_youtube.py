@@ -370,6 +370,18 @@ class YouTubeClientTests(unittest.TestCase):
             client.find_video("SAULT", "Puppet")
         self.assertEqual(self._on_file()["result"]["video_id"], "kept")
 
+    def test_a_failed_search_is_left_alone_only_where_searches_are_rationed(self):
+        self._write_config({"youtube": {"api_key": "k"}})
+        for rationed, asked in ((None, 2), (lambda: True, 1)):
+            opener = FakeOpener(lambda req: json_resp({"error": {"message": "Backend Error"}}, status=500))
+            client = youtube.YouTubeClient(self.config_path, self.cache_path, opener=opener, may_search=rationed)
+            for _ in range(2):
+                with self.assertRaises(youtube.YouTubeError) as ctx:
+                    client.find_video("SAULT", "Puppet")
+                self.assertEqual(ctx.exception.code, "api_error")
+            self.assertEqual(self._asked(opener), ["search"] * asked)
+        self.assertIsNone(client.find_video("SAULT", "Puppet", search=False))
+
     def test_many_ids_are_asked_about_fifty_at_a_time(self):
         self._write_config({"youtube": {"api_key": "k"}})
         ids = [f"v{n:03d}" for n in range(120)]

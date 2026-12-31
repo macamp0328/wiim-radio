@@ -38,6 +38,9 @@ export function withDate(text: string, address: string, now = new Date()): strin
  * What only a build made with VITE_ONAIR_HOSTED=1 has: the files Cloudflare Pages reads (`web/hosted/`:
  * headers, routes, the page for a wrong address), the files programs look for (robots.txt, ads.txt, `.well-known/`), the
  * privacy page, and the site's full address in the page's link card. The Mac's build has none of it.
+ *
+ * It has no preload of `/api/now` (tried 30 Dec 2026): Chrome uses it for the page's own request, which would bring the
+ * songs a little sooner on a slow line, but Safari's engine asks a second time, and each ask costs the site one.
  */
 export function hostedFiles(env: Record<string, string | undefined> = process.env): Plugin {
   return {

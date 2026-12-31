@@ -11,7 +11,7 @@ store of its own (the hosted poller and API). For each station that state is two
              "song": the last song's title and artist, "since": when that song was first heard,
              "sources": what the feed and the stream have named lately, where both are read (`choose`), or for a
                         stream that falls back "guide", the guide's show that it has named too, and "lines", the
-                        songs it has named lately (`_came_back`),
+                        songs it has named lately (`_came_back`), and "hidden", those left out by the guide,
              "line": when the card's song reached the live end of the stream, and the card before it (`with_timing`)}
     health  {"good": when it last answered, "heard": when it last named something,
              "failing_since": when, "error": why}
@@ -204,6 +204,21 @@ def _not_told(previous: Optional[dict], heard: dict, on: Optional[dict]) -> bool
     return not on or not was.get("show") or nowplaying.words(was["show"]) == nowplaying.words(on["title"])
 
 
+def _was_hidden(previous: Optional[dict], heard: dict, said: dict, agreed: Optional[dict]) -> Tuple[bool, dict]:
+    """Has the song `heard` been left out before as a line from another show? Then it is an old one after that show too:
+    the guide goes on to the next, and the line has not become any newer. And what to remember: "hidden", the lines
+    left out so (`said`, from `_of_this_show`), each as one number, the newest last. They are not counted among the
+    "lines" of `_came_back`: an old line gathers more looks than the piece it breaks into, which would then be taken
+    for the old one. A line from the very show that is on (`agreed`) is for `_came_back` to judge: the show may only
+    have come before its time."""
+    hidden = list(((previous or {}).get("sources") or {}).get("hidden") or [])
+    if _is_song(heard) and not agreed:
+        line = _line_of(heard)
+        if line in hidden or not _is_song(said):
+            return True, {"hidden": [*(one for one in hidden if one != line), line][-LINES_KEPT:]}
+    return False, {}
+
+
 def _not_an_old_line(st: Station, previous: Optional[dict], heard: dict, on: Optional[dict],
                      at: float) -> Tuple[dict, Optional[dict]]:
     """`choose` for a station with one source. Where its stream falls back to old lines, one from another show leaves
@@ -214,11 +229,14 @@ def _not_an_old_line(st: Station, previous: Optional[dict], heard: dict, on: Opt
     if _not_told(previous, heard, on):
         return previous["heard"], previous.get("sources")
     said, agreed = _of_this_show(previous, heard, on, at)
+    left_out, hidden = _was_hidden(previous, heard, said, agreed)
+    if left_out:
+        said = {"note": nowplaying.NOTHING}
     old, named = _came_back(previous, said, at)
     if old:
         was = (previous or {}).get("heard") or {}
         said = was if _is_song(was) else {"note": nowplaying.NOTHING}
-    kept = {**((previous or {}).get("sources") or {}), **(agreed or {}), **named}
+    kept = {**((previous or {}).get("sources") or {}), **(agreed or {}), **named, **hidden}
     return said, kept or None
 
 

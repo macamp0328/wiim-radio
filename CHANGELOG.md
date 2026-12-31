@@ -11,6 +11,42 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v252 (31 Dec 2026): The page is lighter on the phone, and the first tap answers at once
+
+- Changed: the ON AIR light glows as before, with far less work for the phone while a station plays. That should be kinder to the battery.
+- Fixed: the very first tap on a key no longer waits while the browser sets up its sound. In browsers that allow it, such as Chrome on Android, that now happens in a quiet moment after the page has opened. On an iPhone it is as before.
+- Fixed: the Guide opens more smoothly. It no longer works out how to write a time again for every show.
+
+## v251 (31 Dec 2026): A station that will not play says so on every screen
+
+- New: when a station fails while the map, the guide, the screensaver or a list of songs covers the deck, a short message says so: "KEXP is not reaching you. Try another station". Before, only the deck said it, underneath. The map and the screensaver go on saying it until you pick another.
+- Fixed: coming back to the page on a phone that allows no sound without a tap no longer downloads the station's stream in silence.
+- Fixed: an address that was cut short in a message (one that ends in "%") opened an empty page. It now opens the deck, or the list of songs.
+- Fixed: "Travel with Rick Steves" and "The Middle with Jeremy Hobson" keep their whole name on the now-playing strip.
+- Fixed: an answer from the server that is not a list of stations now says "Could not reach On Air" and is asked for again, where the page stayed empty.
+
+## v250 (30 Dec 2026): Truer names on the cards, and sooner
+
+- Fixed: The Current's names with an & or quotation marks in them are whole again: "Pancho & Lefty", David Bowie's "Heroes". They came out cut short or with codes in them, on the card, in the last 10 and in saved songs. The same goes for its hosts and shows. A talk listed there is no longer given to the artist of the song before it.
+- Fixed: if The Current ever changes its page, that can no longer hold up every other station for half a minute.
+- Fixed: WNXP, WNCU and The Drop naming themselves in their stream is not taken for a song. And bands with names such as "!!!" and "The The" are no longer dropped on the stations that had this rule already.
+- Fixed: codes that some stations send in names, such as "&amp;" for &, and apostrophes that went missing, are put right on every station.
+- Fixed: on WKCR an old line from another show, left out all through one show, no longer goes on the card and in the last 10 when the next show begins.
+- Changed: on the public site each station's card is written as soon as that station answers. One slow station held back all the others, so a new song could show about 25 seconds late.
+- Fixed: a fault of On Air's own table is no longer shown on the status page as a station's fault.
+- Fixed: a site that says no just after a round has ended is now left alone as it asked, and not asked again a minute later.
+
+## v249 (30 Dec 2026): Casting: Stop stops the TV, and the phone keeps up with it
+
+- Fixed: **Stop** stops the TV when casting from an Android phone. Chrome on Android drops empty values from messages, so the TV was sent a Stop it could not read (#334).
+- Fixed: after a reload, or a while in another app, the phone hears the TV again. It used to stay on "tuning" while the TV had long changed the station, and then lose the TV (#334).
+
+## v248 (30 Dec 2026): Share and Last 10 answer from memory for a few seconds
+
+- Changed: on the public site, Share and Last 10 use what the site read a moment ago, as the cards already do, so they answer sooner and the table is read less. A new song still shows in Last 10 as soon as it is on the card.
+- Fixed: when YouTube fails to look a song up, the site leaves that song alone for five minutes. The day's searches are then still there for other songs.
+- Changed: `/orchestrate` lists Fable 5.2 for the hard parts of a run.
+
 ## v247 (30 Dec 2026): WFMT's story says where to give
 
 - Added: the story of WFMT now ends with a link to the station's own giving page. Miles opened it by hand, along with those of WFMU, WWOZ, WYEP, WMSE, WXPN and The Drop, where On Air's tools could not tell for sure that the page was the right one (#173).

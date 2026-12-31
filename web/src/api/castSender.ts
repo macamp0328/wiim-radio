@@ -5,10 +5,10 @@
 // Nothing is asked of Google until `choose` (the listener's tap) or `rejoin` (this tab was casting a
 // moment ago): making a sender loads nothing.
 //
-// Choosing a TV and speaking to it work on a real one. Still from Google's documents and its script
-// alone, not seen on a phone: that a reloaded page may join
-// its session again by id, what a second phone finds, and `SessionStatus` telling a line that dropped
-// from a session that ended. The machine has a way out where any of them turns out otherwise.
+// Choosing a TV and speaking to it work on a real one. How a page finds its session again on Android is
+// from Chromium's source and Google's script, run against each other (#334). Still from the documents
+// alone: what a second phone finds, and `SessionStatus` telling a line that dropped from a session that
+// ended. The machine has a way out where any of them turns out otherwise.
 import type { SenderEvent } from './castMachine';
 import { CAST_CHANNEL, type PhoneMessage, readTvState } from './castMessages';
 
@@ -16,8 +16,8 @@ export interface CastSender {
   /** Load Google's script if it is not there, then open Chrome's list of TVs. */
   choose(attempt: number): void;
   /**
-   * Find the TV again: the session in hand, or the one with this id. `again`: that did not do it, so
-   * a new line is asked for, beside the one in hand.
+   * Find the TV again: the session in hand, or the one with this id. `again`: that has not done it yet. A new line is
+   * asked for only where there is none, or the one in hand is closed.
    */
   rejoin(attempt: number, session: string | null, again?: boolean): void;
   /** Say something to the TV. It may never arrive. */
@@ -88,6 +88,9 @@ export const PROOF_MS = 3000;
 /** Less than this asked of it may be lost in the TV's own steps (a SHIELD has 15). */
 const HEED_LEAST = 0.1;
 
+/** A line that was asked for has this long to be there. */
+export const JOIN_MS = 2500;
+
 export const CAST_SCRIPT =
   'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
 
@@ -116,6 +119,12 @@ export function createGoogleSender(
   let held: { attempt: number; session: GoogleSession } | null = null;
   /** The session in hand would not take a word: its line is gone, whatever it says itself. */
   let dead = false;
+  /**
+   * When a line was last asked for. Never two at once, and never a second beside one that is open: Android brings the
+   * TV's words to the first line only, and Google's script then listens to the last. The page would still be heard by
+   * the TV, and hear nothing back.
+   */
+  let joinedAt = Number.NEGATIVE_INFINITY;
   /** The volume last asked for, while Google is still at the one before. */
   let turning: { next: number | null } | null = null;
   /**
@@ -151,7 +160,9 @@ export function createGoogleSender(
     made.setOptions({
       receiverApplicationId: app,
       autoJoinPolicy: cast.AutoJoinPolicy.ORIGIN_SCOPED,
+      resumeSavedSession: false, // that would be a second line
     });
+    joinedAt = Date.now(); // with the options, Google's script looks for the session of this browser by itself
     made.addEventListener(framework.CastContextEventType.SESSION_STATE_CHANGED, (event) => {
       const states = framework.SessionState;
       if (event.sessionState === states.SESSION_RESUMED) take(asked);
@@ -187,8 +198,8 @@ export function createGoogleSender(
       );
       turning = null;
     }
+    if (held?.session !== session) dead = false;
     held = { attempt, session };
-    dead = false;
     noDoubt(); // what was asked before this may have gone with the old line
     emit({ type: 'connected', attempt, tv: nameOf(session), session: session.getSessionId() });
     tellVolume();
@@ -247,6 +258,7 @@ export function createGoogleSender(
     // What does not arrive is said again until the TV answers.
     try {
       held?.session.sendMessage(CAST_CHANNEL, message).catch(() => {});
+      dead = false;
     } catch {
       dead = true; // a closed line throws at once
     }
@@ -338,20 +350,19 @@ export function createGoogleSender(
     },
     rejoin(attempt, session, again = false) {
       asked = attempt;
-      // On Android the line can go while the browser is in the background, with no word of it: then
-      // the session is still in hand, and speaking to it is in vain. Google's framework does not
-      // always report a new one either, so it is looked for here too. A line may also come back by
-      // itself, so the one in hand is spoken to again as well.
-      const current = context?.getCurrentSession();
-      if (current) {
-        const doubtful = current === held?.session && (again || dead);
+      // Chrome closes the line of a page that it froze in the background, with no word of it: the session is still in
+      // hand, and speaking to it throws. Google's framework does not always report a new one either, so it is looked
+      // for here too. A line that is open and quiet is only slow: it is spoken to again, and kept.
+      if (context?.getCurrentSession()) {
         take(attempt);
-        if (!doubtful) return;
+        if (!dead) return;
       }
       // Not while the script is still on its way from the try before.
       if (!session || (again && waiting.length)) return;
       load((there) => {
-        if (there && attempt === asked) win.chrome?.cast?.requestSessionById?.(session);
+        if (!there || attempt !== asked || Date.now() - joinedAt < JOIN_MS) return;
+        joinedAt = Date.now();
+        win.chrome?.cast?.requestSessionById?.(session);
       });
     },
     send,
