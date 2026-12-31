@@ -22,6 +22,7 @@ import { build } from 'vite';
 import { SCREEN_NAMES } from '../src/shell/routes.ts';
 import { joinChrome, startChrome } from './design-check/chrome.mjs';
 import { KNOWN, ON_PURPOSE } from './design-check/known-faults.mjs';
+import { BEEN_HERE } from './design-check/live.mjs';
 import { CLOCK_OFFSET_MS, SAMPLE_SET_NAMES, serve, TIME_ZONE } from './design-check/server.mjs';
 import { valuesReport } from './design-check/values.mjs';
 
@@ -187,6 +188,7 @@ for (const size of sizes) {
   if (size.zoomed) {
     for (const page of ZOOMED.pages)
       for (const set of ZOOMED.sets) jobs.push({ kind: 'look', page, set, size });
+    jobs.push({ kind: 'look', page: '#/', set: 'hosted', size, first: true, note: 'first visit' });
     continue;
   }
   for (const page of BENCHES) jobs.push({ kind: 'look', page, set: 'house', size });
@@ -204,6 +206,8 @@ for (const size of sizes) {
     for (const page of ['#/', '#/last10', '#/screensaver'])
       jobs.push({ kind: 'look', page, set: 'house', size, motion: true, note: 'with motion' });
   }
+  // Somebody who has never been here: the public site with the welcome letter on it (#571), at every size.
+  jobs.push({ kind: 'look', page: '#/', set: 'hosted', size, first: true, note: 'first visit' });
   // Sideways and small, the tray is at its tightest, so the bigger keys are looked at there too.
   // (Still, as a plain row: on the dial the keys that lean away are measured as if they were cut.)
   if (SIDEWAYS.includes(size.name))
@@ -276,8 +280,19 @@ async function open(tab, job, name) {
 }
 
 async function look(tab, job, n) {
-  await open(tab, job, `${job.keys === 'big' ? 'bigkeys' : 'look'}${n}--${job.set}`);
+  const visitor = job.first ? 'first' : job.keys === 'big' ? 'bigkeys' : 'look';
+  await open(tab, job, `${visitor}${n}--${job.set}`);
   const place = `${job.page}${job.set === 'house' ? '' : ` ${job.set}`}${job.note ? ` ${job.note}` : ''}`;
+  // Its creature is a chunk of its own, so it comes a moment after the paper. (Zoomed far in it may
+  // stay away, and the words are written then.)
+  const greeted = `(async () => {
+    const end = Date.now() + 8000;
+    const there = () => Boolean(document.querySelector('.welcome .fig, .welcome-words[data-written]'));
+    while (!there() && Date.now() < end) await new Promise((r) => setTimeout(r, 50));
+    return there();
+  })()`;
+  if (job.first && !(await tab.evaluate(greeted)))
+    throw new Error('the welcome letter did not come, so this look says nothing');
   const found = await tab.evaluate(
     `window.__design.look({ inset: ${job.size.inset}, tap: ${40 / (job.size.zoomed ?? 1)} })`,
   );
@@ -463,9 +478,12 @@ try {
       await tab.send('Page.addScriptToEvaluateOnNewDocument', {
         source: `window.__clockOffset = ${CLOCK_OFFSET_MS};
           if (location.hostname.startsWith('bigkeys')) localStorage.setItem('key-size', 'big');
+          // The welcome letter comes to a first visitor only, with its creature standing on it.
+          const first = location.hostname.startsWith('first');
+          if (!first) ${BEEN_HERE};
           // The little figures (#277) walk about, so a page with them on never comes to rest. They are
           // off everywhere but More, where their row's words are measured; no figure is on that screen.
-          if (location.hash === '#/more') localStorage.removeItem('figures');
+          if (first || location.hash === '#/more') localStorage.removeItem('figures');
           else localStorage.setItem('figures', 'off');
           ${inPage}`,
       });

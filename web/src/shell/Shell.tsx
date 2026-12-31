@@ -174,6 +174,8 @@ function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
       <Deck lock={lock} covered={covered} />
       {/* The little figures (#277): a layer of their own, which decides by itself whether to be there. */}
       <features.figures />
+      {/* A letter for somebody who has never been here (#571), on the public site: the same. */}
+      <features.welcome wide={wide} />
       <features.auth lock={lock} />
       {wide ? (
         <aside

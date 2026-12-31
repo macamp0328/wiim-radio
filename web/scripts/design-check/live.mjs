@@ -21,6 +21,9 @@ const LONG = 500;
 /** Few at a time: these are measured in real time. */
 const AT_ONCE = 8;
 
+/** This device has had the welcome letter (SEEN_KEY in features/welcome/seen.ts). */
+export const BEEN_HERE = `localStorage.setItem('welcome-closed', '2026-12-30')`;
+
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** The press the check meant could not be made: not a fault in the page. */
@@ -82,10 +85,13 @@ export async function startLive({ web, prefix: own, look }) {
     }
   }
 
-  /** `init`: a script of the check's own, in the page before anything else. */
+  /**
+   * `init`: a script of the check's own, in the page before anything else. `first`: somebody who has
+   * never been here, so the public site brings its welcome letter (#571).
+   */
   async function open(
     size,
-    { set = 'house', prefix = own, calm = false, hash = '#/', init, ready } = {},
+    { set = 'house', prefix = own, calm = false, hash = '#/', init, ready, first = false } = {},
   ) {
     const tab = await chrome.tab();
     await tab.send('Emulation.setDeviceMetricsOverride', {
@@ -98,6 +104,7 @@ export async function startLive({ web, prefix: own, look }) {
     await tab.send('Emulation.setEmulatedMedia', {
       features: [{ name: 'prefers-reduced-motion', value: calm ? 'reduce' : 'no-preference' }],
     });
+    if (!first) await tab.send('Page.addScriptToEvaluateOnNewDocument', { source: BEEN_HERE });
     if (init) await tab.send('Page.addScriptToEvaluateOnNewDocument', { source: init });
     await tab.send('Page.addScriptToEvaluateOnNewDocument', { source });
     const host = `${prefix}${names++}--${set}`;

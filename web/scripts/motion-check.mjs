@@ -252,9 +252,138 @@ async function withFigure(size, watched = GANG) {
 }
 const DECK = ['.strip', '.strip-title', '.strip-box', '.light-tube', '.keys-grid', '.shell-light'];
 
+/** Somebody who has never been here: the welcome letter comes up (#571). It is watched from the start. */
+const LETTER = '.welcome-sheet';
+const MOUTH = '.welcome-mouth';
+async function greeted(size) {
+  const watched = [LETTER, MOUTH, '.shell-strip', '.keys-grid', '.shell-light', '.bk-stop'];
+  const init = `${SPEAKER}; window.__watched = ${JSON.stringify(watched)}`;
+  const tab = await open(size, { set: 'hosted', first: true, init });
+  await until(tab, 'the letter', `Boolean(document.querySelector('${LETTER}'))`);
+  return tab;
+}
+const top = (part) => part.y - part.h / 2;
+const foot = (part) => part.y + part.h / 2;
+/** The frames with the letter on them. It is drawn before it comes up and after it has gone down, out of sight. */
+function lettered(seen, whole = true) {
+  const has = seen.filter((f) => f.parts[LETTER]?.shows);
+  same(has.length > 5, 'the letter was hardly there, so this says nothing');
+  const out = (f) => top(f.parts[LETTER]) >= foot(f.parts[MOUTH]) - 1;
+  if (whole) same(out(has[0]), 'it was there in one frame, and did not come up');
+  return { has, out };
+}
+/** Down, or it would have been on the next frame: it is at its fastest as it goes. */
+function wentDown({ has, out }) {
+  const [was, last] = has.slice(-2);
+  const step = ((top(last.parts[LETTER]) - top(was.parts[LETTER])) / (last.t - was.t)) * 25;
+  const left = foot(last.parts[MOUTH]) - top(last.parts[LETTER]);
+  same(out(last) || left < step, `it was gone with ${left.toFixed(0)} px of it still to be seen`);
+}
+/** It lies still where it belongs, and Stop can be pressed. */
+const letterRests = async (tab) => {
+  await until(
+    tab,
+    'the letter to lie still',
+    `!document.querySelector('${LETTER}').getAnimations().length`,
+  );
+  await wait(80);
+};
+const letterGone = (tab) =>
+  until(tab, 'the letter to be off the page', `!document.querySelector('.welcome')`);
+const stopIsFree = (tab) =>
+  tab.evaluate(`(() => {
+    const r = document.querySelector('.bk-stop').getBoundingClientRect();
+    return Boolean(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('.bk-stop'));
+  })()`);
+
 const at = (sizes, scene) => Object.assign(scene, { at: sizes });
 
 const SCENES = {
+  'the welcome letter comes up, and goes down by its button': async (size) => {
+    const tab = await greeted(size);
+    const before = await strewn(tab);
+    await letterRests(tab);
+    const up = await frames(tab);
+    const { has: rising } = lettered(up);
+    clean(rising, 'on its way up', LETTER);
+    clean(rising, 'the deck beside it', '.shell-strip', '.keys-grid', '.shell-light');
+    same(await stopIsFree(tab), 'it lies on Stop');
+    await wait(400); // the creature is on it
+    await click(tab, '.welcome-close');
+    await letterGone(tab);
+    const going = lettered(await frames(tab), false);
+    clean(going.has, 'on its way down', LETTER);
+    wentDown(going);
+    await tidy(tab, before);
+  },
+
+  'the welcome letter follows a finger: back up when let go early, and down': async (size) => {
+    const tab = await greeted(size);
+    const before = await strewn(tab);
+    await letterRests(tab);
+    await wait(300);
+    await frames(tab);
+    // At the foot of the paper, between the links and the button: that never scrolls.
+    const [x, y] = await tab.evaluate(`(() => {
+      const r = document.querySelector('.welcome-foot').getBoundingClientRect();
+      return [r.left + 9, r.top + 12];
+    })()`);
+    const f = finger(tab);
+    const pull = async (far) => {
+      await f.down(x, y);
+      for (let by = 6; by <= far; by += 6) await f.move(x, y + by);
+      await wait(120); // it is held there: no throw
+      await f.move(x, y + far);
+      await f.up(x, y + far);
+    };
+    const rest = top((await tab.evaluate(`(${LOOK})()`)).parts[LETTER]);
+    await pull(48);
+    await wait(500);
+    const back = (await frames(tab)).filter((one) => one.parts[LETTER]);
+    const low = Math.max(...back.map((one) => top(one.parts[LETTER])));
+    same(low > rest + 30, `the finger took it ${(low - rest).toFixed(0)} px down`);
+    clean(back, 'back up', LETTER);
+    same(Math.abs(top(back.at(-1).parts[LETTER]) - rest) < 1, 'it is not where it was');
+    await tidy(tab, before);
+    await pull(size.h < 400 ? 90 : 120);
+    await letterGone(tab);
+    const going = lettered(await frames(tab), false);
+    clean(going.has, 'on its way down', LETTER);
+    wentDown(going);
+    await tidy(tab, before);
+  },
+
+  'a station pressed while the welcome letter comes up plays, and the letter rides on the strip':
+    async (size) => {
+      const tab = await greeted(size);
+      await wait(120);
+      const [x, y] = await spot(tab, '.stkey[data-station]');
+      const f = finger(tab);
+      await f.down(x, y);
+      await wait(60);
+      await f.up(x, y);
+      await until(
+        tab,
+        'the station',
+        `document.querySelector('.strip').dataset.state === 'playing' && !document.querySelector('.tune')`,
+      );
+      await wait(900);
+      const seen = await frames(tab);
+      const { has } = lettered(seen);
+      same(seen.at(-1).parts[LETTER]?.shows, 'the letter went away');
+      clean(has, 'as the station starts', LETTER);
+      same(await stopIsFree(tab), 'it lies on Stop');
+      if (!upright(size)) return;
+      // A frame is looked at before the letter is laid for it, so it is held against the strip of the one before.
+      for (let i = 1; i < has.length; i++) {
+        const [mouth, strip] = [has[i].parts[MOUTH], has[i - 1].parts['.shell-strip']];
+        const off = Math.abs(foot(mouth) - 2 - top(strip));
+        same(off < 1.5, `it was ${off.toFixed(1)} px off the strip`);
+      }
+      const rode = top(has[0].parts['.shell-strip']) - top(has.at(-1).parts['.shell-strip']);
+      same(rode > 40, `the strip grew by ${rode.toFixed(0)} px, so this says nothing`);
+    },
+
   // Its limit once went with the screen's "covered", and a long list grew on the first frame home.
   'Last 10 keeps its height all the way home': at(upright, async (size) => {
     const tab = await open(size);
