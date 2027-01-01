@@ -491,6 +491,78 @@ class Rounds(unittest.TestCase):
         self.assertEqual(self.round()["failed"], [])
         self.assertEqual(self.titles(), ["Back"])           # the late answer was never written
 
+    def test_a_slow_station_holds_back_no_other_card(self):
+        turn = Station(3, "Turn FM", "City", "tag", "q", "https://example.org/3", "spinitron")
+        waited, written, put = [], [], self.store.put_station
+
+        def ask(st):
+            if st is self.one:                              # it answers only once the others' cards are in the table
+                end = time.monotonic() + 5
+                while time.monotonic() < end and not (self.store.station("Two FM") and self.store.station("Turn FM")):
+                    time.sleep(0.01)
+                waited.append(time.monotonic() < end)
+                raise TimeoutError("timed out")
+            return song("On time")
+
+        with mock.patch.object(self.store, "put_station", lambda **k: written.append(k["name"]) or put(**k)):
+            done = poller.poll(self.store, [self.one, self.two, turn], clock=lambda: self.now, ask=ask)
+        self.assertEqual(waited, [True])
+        self.assertEqual((done["failed"], done["unwritten"], done["logged"]), (["One FM"], [], 2))
+        self.assertEqual(sorted(written), ["One FM", "Turn FM", "Two FM"])      # each card once, as before
+        self.assertEqual(written[-1], "One FM")
+
+    def test_answers_come_first_and_those_that_are_not_back_last(self):
+        hang = threading.Event()
+        self.addCleanup(hang.set)
+        jobs = {"hangs": lambda: hang.wait(5), "fails": lambda: 1 / 0, "well": lambda: 7}
+        for _ in range(2):                                  # the second time it is still out, and not started again
+            came = list(poller.as_they_come(jobs, 0.2))
+            self.assertEqual(came[-1][0], "hangs")
+            self.assertIsInstance(came[-1][1][1], TimeoutError)
+            answers = dict(came)
+            self.assertEqual((len(came), answers["well"], type(answers["fails"][1])), (3, (7, None), ZeroDivisionError))
+
+    def test_one_that_has_answered_is_asked_again_at_once(self):
+        class Lingers(poller.queue.Queue):          # the thread that answers is not quite done when its answer is taken
+            def put(self, *said):
+                super().put(*said)
+                time.sleep(0.05)
+        turn = Station(3, "Turn FM", "City", "tag", "q", "https://example.org/3", "spinitron")
+        with mock.patch.object(poller.queue, "Queue", Lingers):
+            for _ in range(3):
+                self.assertEqual(poller.gather({"One FM": lambda: 7}, 5), {"One FM": (7, None)})
+                self.assertEqual(list(poller.in_turn([turn], lambda st: 7, time.monotonic() + 30)), [(turn, (7, None))])
+
+    def test_a_fault_of_our_own_table_is_never_the_station_s(self):
+        turn = Station(3, "Turn FM", "City", "tag", "q", "https://example.org/3", "spinitron", "TURN")
+        asked = []
+
+        def ask(st):
+            with guest.visit("spinitron.com", "TURN"):
+                asked.append(st.name)
+                return song("Puppet")
+
+        def round_():
+            self.now += 60
+            return poller.poll(self.store, [turn], clock=lambda: self.now, ask=ask)
+
+        with mock.patch.object(guest, "_asked", {}), mock.patch.object(guest, "GAPS", {"spinitron.com": 0.01}):
+            round_()
+            before = self.store.station("Turn FM")
+            real = self.store.table.put_if_free
+
+            def full(pk, *rest):
+                if "turn at" in pk:
+                    raise RuntimeError("An error occurred (ProvisionedThroughputExceededException)")
+                return real(pk, *rest)
+            with mock.patch.object(self.store.table, "put_if_free", full):
+                done = round_()
+        self.assertEqual((asked, done["failed"], done["unwritten"]), (["Turn FM"], [], []))
+        after = self.store.station("Turn FM")
+        self.assertEqual({**after["health"], "asked": 0}, {**before["health"], "asked": 0})
+        self.assertEqual((after["entry"]["info"], after["entry"]["stale"]), (before["entry"]["info"], False))
+        self.assertIn("ProvisionedThroughputExceededException", self.out.getvalue())
+
     def test_a_round_that_overlaps_another_does_nothing(self):
         self.says["One FM"] = song("Puppet")
         token = self.store.claim(poller.POLLER, poller.LEASE_SECONDS)
@@ -563,7 +635,10 @@ class Rounds(unittest.TestCase):
             written, put = [], self.store.put_station
             with mock.patch.object(self.store, "put_station", lambda **k: written.append(k["name"]) or put(**k)):
                 self.again({"One FM": old})
-        self.assertEqual(written.count("One FM"), 1)            # the second look had no news
+            self.assertEqual(written.count("One FM"), 1)        # the second look had no news
+            self.assertEqual(self.entry()["info"]["title"], "Fugue")    # most likely it plays on (#567)
+            for _ in range(4):
+                self.round()
         self.assertEqual(self.titles(), ["Fugue"])
         self.assertEqual(self.entry()["info"]["title"], "Bachfest")
 

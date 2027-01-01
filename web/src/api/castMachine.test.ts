@@ -20,6 +20,7 @@ import {
   pictureOf,
   REPEAT_MS,
   SCRIPT_MS,
+  type TvVolume,
   WAKE_MS,
 } from './castMachine';
 import type { TvState, TvStatus } from './castMessages';
@@ -403,7 +404,7 @@ describe('every event in every state', () => {
 });
 
 describe('how loud the TV is (#395)', () => {
-  const level = (level: number | null): CastEvent => ({ type: 'volume', attempt: 1, level });
+  const level = (level: TvVolume): CastEvent => ({ type: 'volume', attempt: 1, level });
   const turn = (level: number): CastEvent => ({ type: 'turn', level });
 
   it('is what the TV says, and what the listener asks of it at once', () => {
@@ -422,6 +423,7 @@ describe('how loud the TV is (#395)', () => {
     const lost = run(on, level(0.3), { type: 'lost', attempt: 1 }).state;
     expect(run(lost, turn(0.9)).did).toEqual([]);
     expect(run(on, level(null), turn(0.9)).did).toEqual([]);
+    expect(run(on, level('fixed'), turn(0.9)).did).toEqual([]);
   });
 
   it('is forgotten with the cast', () => {

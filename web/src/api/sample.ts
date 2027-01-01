@@ -433,6 +433,8 @@ export function createSampleServer(options: SampleServerOptions): SampleServer {
       if (path === '/api/guide') return json(guideAnswer());
       if (path === '/api/status') return json(statusAnswer());
       if (path === '/api/version') return json({ ...recordedVersion, started: startedAt - 1200 });
+      if (path === '/build.json')
+        return json({ commit: recordedVersion.commit, version: 'v243', date: '2026-12-30' });
       return json({ ok: false }, 404);
     }
     let body: Record<string, unknown> = {};

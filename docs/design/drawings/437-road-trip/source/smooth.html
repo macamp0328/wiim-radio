@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Road trip: is it smooth on this phone?</title>
+<style>
+/*FONTS*/
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #f6efe0; color: #2a1a2e; font: 400 19px/1.2 VT323, monospace; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.panel { position: fixed; left: 12px; right: 12px; background: #fff8e6; border: 3px solid #2a1a2e; border-radius: 14px; padding: 10px 14px; pointer-events: none; }
+#top { top: 12px; }
+#verdict { font: 400 30px/1.1 "Bagel Fat One", sans-serif; margin: 0 0 4px; min-height: 33px; }
+#numbers { min-height: 69px; }
+#keys { position: fixed; left: 12px; right: 12px; bottom: 16px; display: flex; gap: 8px; }
+button { flex: 1; min-height: 52px; background: #fff8e6; color: inherit; border: 3px solid #2a1a2e; border-radius: 12px; font: 400 15px/1.1 "Bagel Fat One", sans-serif; touch-action: manipulation; }
+button[aria-pressed=true] { background: #d9c79f; }
+</style>
+</head>
+<body>
+<canvas id="map" aria-label="The real roads of the lower 48. Drag to slide them about."></canvas>
+<div class="panel" id="top"><p id="verdict">Drag the map about</p><div id="numbers">Keep going for a while, slow and fast, up past Washington to New York.</div></div>
+<div id="keys"><button id="far">Whole country</button><button id="less" aria-pressed="false">Fewer roads while moving</button><button id="again">Start again</button></div>
+<script>
+/*LAND*/
+const began = performance.now();
+const land = makeLand(PACK);
+const canvas = document.getElementById('map');
+const ctx = canvas.getContext('2d', { alpha: false });
+const el = (id) => document.getElementById(id);
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let wide = 0, high = 0, dpr = 1;
+const CHAPEL_HILL = /*HOME*/;
+const view = { ...CHAPEL_HILL, z: 1 };
+let close = true, less = false, dirty = true, held = null, speed = { x: 0, y: 0 }, zoom = null, last = 0, moved = false;
+
+// Every frame drawn while the map was moving: how long after the one before it came.
+let gaps = [], work = [];
+const nearZ = () => wide / 201; // 125 miles across the screen
+const farZ = () => wide / 4720;
+
+function size() {
+  wide = innerWidth; high = innerHeight; dpr = Math.min(3, devicePixelRatio || 1);
+  canvas.width = Math.round(wide * dpr); canvas.height = Math.round(high * dpr);
+  view.z = close ? nearZ() : farZ(); dirty = true;
+}
+function frame(now) {
+  const gap = now - last;
+  const wasMoving = moved;
+  last = now;
+  if (zoom) {
+    const t = Math.min(1, (now - zoom.at) / 550), e = t * t * (3 - 2 * t);
+    view.z = zoom.from.z * (zoom.to.z / zoom.from.z) ** e;
+    // The place under the middle travels with the scale, so the dive goes in there and nowhere else.
+    const k = zoom.from.z === zoom.to.z ? e : (1 / zoom.from.z - 1 / view.z) / (1 / zoom.from.z - 1 / zoom.to.z);
+    view.x = zoom.from.x + (zoom.to.x - zoom.from.x) * k; view.y = zoom.from.y + (zoom.to.y - zoom.from.y) * k;
+    if (t === 1) zoom = null;
+    dirty = true;
+  } else if (!held && Math.hypot(speed.x, speed.y) > 0.02 && gap < 200) {
+    view.x -= (speed.x * gap) / view.z; view.y -= (speed.y * gap) / view.z;
+    const slow = Math.exp(-gap / 325);
+    speed.x *= slow; speed.y *= slow; dirty = true;
+  }
+  moved = dirty;
+  if (dirty) {
+    view.x = Math.max(0, Math.min(4602, view.x)); view.y = Math.max(0, Math.min(2908, view.y));
+    const start = performance.now();
+    land.draw(ctx, view, wide, high, dpr, { less });
+    work.push(performance.now() - start);
+    if (wasMoving && gap < 1000) gaps.push(gap);
+    dirty = false;
+  } else if (wasMoving && less) land.draw(ctx, view, wide, high, dpr, {});
+  requestAnimationFrame(frame);
+}
+function tell() {
+  if (gaps.length < 30) return;
+  const sorted = [...gaps].sort((a, b) => a - b);
+  const sum = gaps.reduce((a, b) => a + b, 0);
+  const slowest = sorted.at(-1);
+  // Smooth: 19 frames of 20 within 20 ms (50 a second or better), and hardly any (1 in 200) over 50 ms.
+  const inTime = gaps.filter((g) => g <= 20.5).length / gaps.length;
+  const stuck = gaps.filter((g) => g > 50).length;
+  const good = inTime >= 0.95 && stuck <= Math.max(1, gaps.length / 200);
+  const enough = gaps.length >= 150;
+  el('verdict').textContent = !enough ? 'Keep dragging...' : good ? 'Smooth' : 'Not smooth';
+  const w = [...work].sort((a, b) => a - b);
+  el('numbers').innerHTML = `<b>${Math.round((1000 * gaps.length) / sum)}</b> frames a second. Slowest frame: <b>${Math.round(slowest)}</b> ms.<br>${Math.round(inTime * 100)}% in time, ${stuck} stuck, of ${gaps.length}. Drawing: ${w[w.length >> 1].toFixed(1)} ms. ${wide} by ${high} at ${dpr.toFixed(2)}.${less ? ' Fewer roads.' : ''}`;
+  window.result = { fps: (1000 * gaps.length) / sum, slowest, inTime, stuck, frames: gaps.length, draw: w[w.length >> 1], drawWorst: w.at(-1), good };
+}
+setInterval(tell, 300);
+const again = () => { gaps = []; work = []; window.result = null; el('verdict').textContent = 'Drag the map about'; el('numbers').textContent = 'Keep going for a while, slow and fast, up past Washington to New York.'; };
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (held) return;
+  canvas.setPointerCapture(e.pointerId);
+  held = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp }; speed = { x: 0, y: 0 };
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== held?.id) return;
+  const dx = e.clientX - held.x, dy = e.clientY - held.y, dt = Math.max(1, e.timeStamp - held.at);
+  view.x -= dx / view.z; view.y -= dy / view.z;
+  speed = { x: speed.x * 0.6 + (dx / dt) * 0.4, y: speed.y * 0.6 + (dy / dt) * 0.4 };
+  held = { ...held, x: e.clientX, y: e.clientY, at: e.timeStamp }; dirty = true;
+});
+const drop = (e) => { if (e.pointerId !== held?.id) return; if (still || e.timeStamp - held.at > 80) speed = { x: 0, y: 0 }; held = null; };
+canvas.addEventListener('pointerup', drop);
+canvas.addEventListener('pointercancel', drop);
+el('far').onclick = () => {
+  close = !close; el('far').textContent = close ? 'Whole country' : 'Close up'; speed = { x: 0, y: 0 };
+  const to = close ? { ...CHAPEL_HILL, z: nearZ() } : { x: 2301, y: 1454, z: farZ() };
+  if (still) Object.assign(view, to); else zoom = { from: { ...view }, to, at: performance.now() };
+  dirty = true;
+};
+el('less').onclick = () => { less = !less; el('less').setAttribute('aria-pressed', less); again(); dirty = true; };
+el('again').onclick = again;
+addEventListener('resize', size);
+size();
+document.fonts.ready.then(() => { dirty = true; });
+requestAnimationFrame(frame);
+window.ready = performance.now() - began;
+</script>
+</body>
+</html>

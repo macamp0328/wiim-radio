@@ -16,6 +16,7 @@ import {
   isCatching,
   isRemote,
   pictureOf,
+  type TvVolume,
 } from './castMachine';
 import type { TvStatus } from './castMessages';
 import { castNews } from './castWords';
@@ -39,6 +40,7 @@ import { buildSharePayload, copyText, nativeShare, publicShare, type SharePayloa
 import { hostedBuild, siteAddress } from './site';
 import type {
   ApplyResult,
+  BuildAnswer,
   Device,
   GuideAnswer,
   HistoryAnswer,
@@ -166,6 +168,8 @@ export interface Actions {
   loadGuide(): Promise<void>;
   loadStatus(): Promise<void>;
   loadVersion(): Promise<void>;
+  /** What the build of this page says of itself: its version and day. */
+  loadBuild(): Promise<void>;
   /** The last songs of any station, not only the playing one. */
   loadHistory(slot: number): Promise<void>;
   /**
@@ -212,8 +216,8 @@ export interface CastView {
   name: string | null;
   /** Why the last cast ended or never began, until the next tap. */
   note: CastNote | null;
-  /** While the TV has the sound: how loud it is, 0 to 1. Null when a phone does not know or cannot change it. */
-  volume: number | null;
+  /** While the TV has the sound: how loud it is, 0 to 1. `fixed`: not for a phone to change. Null: not known. */
+  volume: TvVolume;
 }
 
 export interface OnAir {
@@ -274,6 +278,7 @@ export interface OnAir {
   guide: Resource<GuideAnswer>;
   status: Resource<StatusAnswer>;
   version: Resource<VersionAnswer>;
+  build: Resource<BuildAnswer>;
   /** What each station played before, by slot, for the slots asked for with `loadHistory`. */
   history: Readonly<Record<number, Resource<HistoryAnswer> | undefined>>;
   /** Is this song already saved? Matches by `songKey`, so spelling and "feat." do not matter. */
@@ -330,6 +335,7 @@ interface State {
   guide: Resource<GuideAnswer>;
   status: Resource<StatusAnswer>;
   version: Resource<VersionAnswer>;
+  build: Resource<BuildAnswer>;
   history: Record<number, Resource<HistoryAnswer>>;
   toast: Toast | null;
   /** Your local NPR station (#38): chosen once for this page, so that no key changes under a finger. */
@@ -396,6 +402,7 @@ export function createStore(options: StoreOptions): Store {
     guide: seed?.guide ? loaded(seed.guide, seed.now.now) : empty(),
     status: seed?.status ? loaded(seed.status, seed.now.now) : empty(),
     version: empty(),
+    build: empty(),
     history: Object.fromEntries(
       Object.entries(seed?.history ?? {}).map(([slot, h]) => [
         Number(slot),
@@ -544,6 +551,7 @@ export function createStore(options: StoreOptions): Store {
       guide: s.guide,
       status: s.status,
       version: s.version,
+      build: s.build,
       history: s.history,
       isSaved: (title, artist) => s.savedKeys.has(songKey(title, artist)),
       isSaving: (title, artist) => s.savingKeys.has(songKey(title, artist)),
@@ -720,7 +728,8 @@ export function createStore(options: StoreOptions): Store {
       });
       return;
     }
-    if (!result.ok) {
+    // An answer that is no lineup, from something in between, is no answer.
+    if (!result.ok || !Array.isArray(result.data?.stations)) {
       const failures = state.failures + 1;
       // One missed answer is a blip. Two in a row, or none ever, is "not reachable".
       set({ failures, connection: failures >= 2 || !state.now ? 'down' : state.connection });
@@ -797,7 +806,7 @@ export function createStore(options: StoreOptions): Store {
     return askSeq[id];
   };
 
-  async function fetchInto<K extends 'saved' | 'guide' | 'status' | 'version', T>(
+  async function fetchInto<K extends 'saved' | 'guide' | 'status' | 'version' | 'build', T>(
     key: K,
     get: () => Promise<Result<T>>,
     onData?: (data: T) => Partial<State>,
@@ -833,6 +842,7 @@ export function createStore(options: StoreOptions): Store {
   };
   const loadStatus = () => fetchInto('status', client.status);
   const loadVersion = () => fetchInto('version', client.version);
+  const loadBuild = () => fetchInto('build', client.build);
 
   function holdLocal(name: string): void {
     const station = LOCAL_STATIONS.find((s) => localName(s) === name);
@@ -977,6 +987,7 @@ export function createStore(options: StoreOptions): Store {
   const back = createComeBack(options, {
     remember,
     play: (station) => sound(station),
+    letGo: () => audio.stop(),
     now: () => ({
       now: state.now,
       locked: state.locked,
@@ -1438,6 +1449,7 @@ export function createStore(options: StoreOptions): Store {
     loadGuide,
     loadStatus,
     loadVersion,
+    loadBuild,
     loadHistory,
     holdLocal,
     save,

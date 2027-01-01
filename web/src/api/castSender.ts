@@ -5,10 +5,10 @@
 // Nothing is asked of Google until `choose` (the listener's tap) or `rejoin` (this tab was casting a
 // moment ago): making a sender loads nothing.
 //
-// Choosing a TV and speaking to it work on a real one. Still from Google's documents and its script
-// alone, not seen on a phone: that a reloaded page may join
-// its session again by id, what a second phone finds, and `SessionStatus` telling a line that dropped
-// from a session that ended. The machine has a way out where any of them turns out otherwise.
+// Choosing a TV and speaking to it work on a real one. How a page finds its session again on Android is
+// from Chromium's source and Google's script, run against each other (#334). Still from the documents
+// alone: what a second phone finds, and `SessionStatus` telling a line that dropped from a session that
+// ended. The machine has a way out where any of them turns out otherwise.
 import type { SenderEvent } from './castMachine';
 import { CAST_CHANNEL, type PhoneMessage, readTvState } from './castMessages';
 
@@ -16,8 +16,8 @@ export interface CastSender {
   /** Load Google's script if it is not there, then open Chrome's list of TVs. */
   choose(attempt: number): void;
   /**
-   * Find the TV again: the session in hand, or the one with this id. `again`: that did not do it, so
-   * a new line is asked for, beside the one in hand.
+   * Find the TV again: the session in hand, or the one with this id. `again`: that has not done it yet. A new line is
+   * asked for only where there is none, or the one in hand is closed.
    */
   rejoin(attempt: number, session: string | null, again?: boolean): void;
   /** Say something to the TV. It may never arrive. */
@@ -81,8 +81,20 @@ export interface CastWindow {
   };
 }
 
+/** A TV that was asked for another volume has this long to show it, */
+export const HEED_MS = 2000;
+/** and this long to say a word after that. One that says nothing may never have been asked. */
+export const PROOF_MS = 3000;
+/** Less than this asked of it may be lost in the TV's own steps (a SHIELD has 15). */
+const HEED_LEAST = 0.1;
+
+/** A line that was asked for has this long to be there. */
+export const JOIN_MS = 2500;
+
 export const CAST_SCRIPT =
   'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
+
+const near = (a: number, b: number): boolean => Math.abs(a - b) < 0.01;
 
 const nameOf = (session: GoogleSession): string | null =>
   session.getCastDevice()?.friendlyName || null;
@@ -107,8 +119,24 @@ export function createGoogleSender(
   let held: { attempt: number; session: GoogleSession } | null = null;
   /** The session in hand would not take a word: its line is gone, whatever it says itself. */
   let dead = false;
+  /**
+   * When a line was last asked for. Never two at once, and never a second beside one that is open: Android brings the
+   * TV's words to the first line only, and Google's script then listens to the last. The page would still be heard by
+   * the TV, and hear nothing back.
+   */
+  let joinedAt = Number.NEGATIVE_INFINITY;
   /** The volume last asked for, while Google is still at the one before. */
   let turning: { next: number | null } | null = null;
+  /**
+   * The session whose TV says that it can be turned, and does not turn (#395): a SHIELD does so when its sound goes to
+   * a stereo at a fixed level. `at` is where it stays. One that moves after all is believed again.
+   */
+  let deaf: { id: string; at: number } | null = null;
+  let heedTimer: ReturnType<typeof setTimeout> | undefined;
+  /** It has not turned from `before`. Its next word says that the line is good, and so that it will not. */
+  let doubt: { before: number; until: number } | null = null;
+  /** This phone's "how are you", to ask for that word. */
+  let hello: PhoneMessage | null = null;
 
   function scriptIs(there: boolean): void {
     const then = waiting;
@@ -132,7 +160,9 @@ export function createGoogleSender(
     made.setOptions({
       receiverApplicationId: app,
       autoJoinPolicy: cast.AutoJoinPolicy.ORIGIN_SCOPED,
+      resumeSavedSession: false, // that would be a second line
     });
+    joinedAt = Date.now(); // with the options, Google's script looks for the session of this browser by itself
     made.addEventListener(framework.CastContextEventType.SESSION_STATE_CHANGED, (event) => {
       const states = framework.SessionState;
       if (event.sessionState === states.SESSION_RESUMED) take(asked);
@@ -156,6 +186,7 @@ export function createGoogleSender(
         const state = readTvState(text);
         if (state && held?.session === session) {
           emit({ type: 'said', attempt: held.attempt, state });
+          judge(session);
         }
       });
       // Whoever turned it: this page, another phone, or the TV's own remote.
@@ -167,8 +198,9 @@ export function createGoogleSender(
       );
       turning = null;
     }
+    if (held?.session !== session) dead = false;
     held = { attempt, session };
-    dead = false;
+    noDoubt(); // what was asked before this may have gone with the old line
     emit({ type: 'connected', attempt, tv: nameOf(session), session: session.getSessionId() });
     tellVolume();
   }
@@ -179,23 +211,78 @@ export function createGoogleSender(
     const { attempt, session } = held;
     const fixed = win.chrome?.cast?.VolumeControlType?.FIXED ?? 'fixed';
     const mine = session.getCastDevice()?.volume?.controlType !== fixed;
-    const level = session.isMute() ? 0 : session.getVolume();
-    emit({ type: 'volume', attempt, level: mine && typeof level === 'number' ? level : null });
+    const real = session.getVolume();
+    if (deaf && (deaf.id !== session.getSessionId() || (real !== null && !near(real, deaf.at)))) {
+      deaf = null;
+    }
+    const level = session.isMute() ? 0 : real;
+    emit({ type: 'volume', attempt, level: mine && !deaf ? (level ?? null) : 'fixed' });
+  }
+
+  function noDoubt(): void {
+    clearTimeout(heedTimer);
+    doubt = null;
+  }
+
+  /**
+   * It was asked for `level` at `at`, when it was at `before`. Did it do anything? How the asking ended does not tell:
+   * Chrome on Android hears nothing of a TV that will not turn, and says after 3 seconds that it failed, which is what
+   * it says of a lost line too.
+   */
+  function heeded(session: GoogleSession, before: number | null, level: number, at: number): void {
+    if (before === null || Math.abs(level - before) < HEED_LEAST) return;
+    heedTimer = setTimeout(
+      () => {
+        const now = session.getVolume();
+        if (held?.session !== session || now === null || !near(now, before)) return;
+        doubt = { before, until: Date.now() + PROOF_MS };
+        if (hello) send(hello);
+      },
+      Math.max(0, at + HEED_MS - Date.now()),
+    );
+  }
+
+  /** The TV has said a word. */
+  function judge(session: GoogleSession): void {
+    if (!doubt) return;
+    const { before, until } = doubt;
+    doubt = null;
+    const now = session.getVolume();
+    if (Date.now() > until || now === null || !near(now, before)) return;
+    deaf = { id: session.getSessionId(), at: now };
+    tellVolume();
+  }
+
+  function send(message: PhoneMessage): void {
+    if (message.type === 'hello') hello = message;
+    // What does not arrive is said again until the TV answers.
+    try {
+      held?.session.sendMessage(CAST_CHANNEL, message).catch(() => {});
+      dead = false;
+    } catch {
+      dead = true; // a closed line throws at once
+    }
   }
 
   /** One at a time, and then only the latest: a finger asks for more than a TV can take. */
   async function turnTo(level: number): Promise<void> {
     if (!held) return;
+    noDoubt(); // up and back down again is no proof
     if (turning) {
       turning.next = level;
       return;
     }
     const { session } = held;
     const mine = { next: level as number | null };
+    const before = session.getVolume();
+    let last = level;
+    let at = Date.now();
     turning = mine;
     while (mine.next !== null && turning === mine && held?.session === session) {
       const now = mine.next;
       mine.next = null;
+      last = now;
+      at = Date.now();
       try {
         // In this order: a muted TV keeps its old level underneath, which may be a loud one.
         await session.setVolume(now);
@@ -207,6 +294,7 @@ export function createGoogleSender(
     if (turning !== mine) return;
     turning = null;
     tellVolume();
+    if (held?.session === session) heeded(session, before, last, at);
   }
 
   function over(): void {
@@ -262,30 +350,22 @@ export function createGoogleSender(
     },
     rejoin(attempt, session, again = false) {
       asked = attempt;
-      // On Android the line can go while the browser is in the background, with no word of it: then
-      // the session is still in hand, and speaking to it is in vain. Google's framework does not
-      // always report a new one either, so it is looked for here too. A line may also come back by
-      // itself, so the one in hand is spoken to again as well.
-      const current = context?.getCurrentSession();
-      if (current) {
-        const doubtful = current === held?.session && (again || dead);
+      // Chrome closes the line of a page that it froze in the background, with no word of it: the session is still in
+      // hand, and speaking to it throws. Google's framework does not always report a new one either, so it is looked
+      // for here too. A line that is open and quiet is only slow: it is spoken to again, and kept.
+      if (context?.getCurrentSession()) {
         take(attempt);
-        if (!doubtful) return;
+        if (!dead) return;
       }
       // Not while the script is still on its way from the try before.
       if (!session || (again && waiting.length)) return;
       load((there) => {
-        if (there && attempt === asked) win.chrome?.cast?.requestSessionById?.(session);
+        if (!there || attempt !== asked || Date.now() - joinedAt < JOIN_MS) return;
+        joinedAt = Date.now();
+        win.chrome?.cast?.requestSessionById?.(session);
       });
     },
-    send(message) {
-      // What does not arrive is said again until the TV answers.
-      try {
-        held?.session.sendMessage(CAST_CHANNEL, message).catch(() => {});
-      } catch {
-        dead = true; // a closed line throws at once
-      }
-    },
+    send,
     turn: (level) => void turnTo(level),
     leave(attempt, close) {
       if (attempt === asked) {

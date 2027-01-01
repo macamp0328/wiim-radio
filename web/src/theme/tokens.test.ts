@@ -31,6 +31,7 @@ const HELD = [
     'more',
     'status',
     'saved',
+    'welcome',
   ].map((name) => `features/${name}/${name}.css`),
   'features/strip/cover.css',
 ];

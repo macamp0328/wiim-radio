@@ -124,7 +124,7 @@ class Repo(unittest.TestCase):
 
     def test_a_release_commit_goes_up_with_the_merge_under_it(self):
         merge = self.commit("Merge", **{"onair/a.py": "2", "changelog.d/x.md": "x"})
-        release = self.commit("Release v2", **{"CHANGELOG.md": "v2"})
+        release = self.commit("Release v2", **{"CHANGELOG.md": "v2", "web/src/features/changes/entries.json": "[1]"})
         built = self.commit("Build web/", **{"house/static/next/index.html": "x"})
         self.assertEqual(autodeploy.newest({merge}, self.work), built)
         self.assertEqual(autodeploy.newest(None, self.work), merge)
@@ -133,6 +133,15 @@ class Repo(unittest.TestCase):
         self.commit("Release v3", **{"CHANGELOG.md": "v3!"})
         self.assertEqual(autodeploy.newest({merge}, self.work), built)
         self.assertEqual(autodeploy.newest(None, self.work), untested)
+
+    def test_words_for_listeners_put_right_by_hand_wait_for_their_checks(self):
+        merge = self.commit("Merge", **{"onair/a.py": "2"})
+        words = self.commit("Merge: a word put right", **{"web/src/features/changes/entries.json": "[2]", "changelog.d/x.md": "x"})
+        self.assertEqual(autodeploy.newest({merge}, self.work), merge)
+        self.assertEqual(autodeploy.newest(None, self.work), words)
+        released = self.commit("Release v2", **{"CHANGELOG.md": "v2"})
+        self.assertEqual(autodeploy.newest({merge}, self.work), merge)
+        self.assertEqual(autodeploy.newest({merge, words}, self.work), released)
 
     def test_a_rehearsal_goes_up_though_nothing_changed(self):
         found, _ = self.run_steps([ran(self.first)], self.go_live(), rehearse=True)

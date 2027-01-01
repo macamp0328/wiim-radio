@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   clock,
   describeDevice,
@@ -95,6 +95,11 @@ describe('safeHref', () => {
     expect(safeHref('javascript:alert(1)')).toBeNull();
     expect(safeHref('data:text/html;base64,AAAA')).toBeNull();
     expect(safeHref('//example.org/x')).toBeNull();
+    // A logo the page holds (public/logos/): that one shape of a relative address, and no other.
+    expect(safeHref('logos/kutx.webp')).toBe('logos/kutx.webp');
+    expect(safeHref('logos/../api/now')).toBeNull();
+    expect(safeHref('/logos/kutx.webp')).toBeNull();
+    expect(safeHref('api/play/1')).toBeNull();
     expect(safeHref('')).toBeNull();
     expect(safeHref(undefined)).toBeNull();
     expect(safeHref(7)).toBeNull();
@@ -191,6 +196,30 @@ describe('time wording', () => {
     expect(plain(thenLine({ up_next: next }, opts))).toBe('At 5:00 PM: Rick McNulty');
     expect(thenLine({}, opts)).toBe('');
     expect(thenLine({ on_now: { start: 1, title: 'x', open: true } }, opts)).toBe('');
+  });
+});
+
+describe('what puts times into words', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('is made once for all the times of a list, and again once the page comes back into view', () => {
+    const made = vi.spyOn(Intl, 'DateTimeFormat');
+    const list = () => {
+      for (let hour = 0; hour < 24; hour++) {
+        clock(at(2026, 12, 22, hour, 30), { locale: 'en-CA', now: NOW }); // the weekday and the time
+      }
+    };
+    list();
+    expect(made).toHaveBeenCalledTimes(2);
+    list();
+    expect(made).toHaveBeenCalledTimes(2);
+    document.dispatchEvent(new Event('visibilitychange')); // the phone may be in another time zone by now
+    list();
+    expect(made).toHaveBeenCalledTimes(4);
+  });
+
+  it('says so when a time is none', () => {
+    expect(clock(Number.NaN, { locale: 'en-US', now: NOW })).toContain('Invalid Date');
   });
 });
 

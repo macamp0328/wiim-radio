@@ -618,6 +618,14 @@ class CurrentTests(unittest.TestCase):
                                         ("20 11:00", "20 12:00", "The Current's In The Studio")])
         self.assertEqual([s.get("host") for s in shows], ["Bill DeVille", None, None])     # "more info on ..." is not a host
 
+    def test_names_with_quotes_and_signs_in_them(self):
+        coded = lambda name: json.dumps(name, ensure_ascii=False)[1:-1].replace("&", "\\u0026")
+        for host, title in (('Mac "Mike" Wilson', "Morning Show"), ("Jill & Brian", 'The "Local" Show & more'), ("AC\\DC", "Jos\u00e9")):
+            page = '{"hostName":"%s","showName":"%s","id":5,"startTime":"2026-12-20T10:00:00-06:00","endTime":"2026-12-20T15:00:00-06:00"}' % (
+                coded(host), coded(title))
+            shows = schedule.parse_current_schedule(page.replace("\\", "\\\\").replace('"', '\\"').replace("\\\\u0026", "\\u0026"))
+            self.assertEqual([(s["host"], s["title"]) for s in shows], [(host, title)])
+
     def test_page_that_has_changed(self):
         self.assertEqual(schedule.parse_current_schedule("<html>Schedule</html>"), [])
 

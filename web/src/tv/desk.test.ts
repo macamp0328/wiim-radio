@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readTvState } from '../api/castMessages';
-import { IDLE_MS, MOST_PHONES, NO_LINEUP_MS, UNKNOWN_MS, UNUSED_MS } from './desk';
+import { IDLE_MS, MOST_NOTES, MOST_PHONES, NO_LINEUP_MS, UNKNOWN_MS, UNUSED_MS } from './desk';
 import { type TestTv, type TestTvOptions, testTv } from './testTv';
 import { tvLook } from './words';
 
@@ -348,4 +348,27 @@ it('tells what its streams did to whoever asks, who takes no part by it', async 
   expect(t.link.reports).toEqual([{ lines: [], to: 'the bench' }]);
   expect(t.link.told).toHaveLength(before);
   expect(t.desk.get().status).toBe('silent');
+});
+
+it('keeps in its diary what the phones asked for and how many there are, and never who', async () => {
+  const t = await tv();
+  t.phones(1);
+  t.phones(1);
+  t.say({ type: 'want', v: 1, client: 'secret-name', n: 1, name: 'KEXP 90.3' });
+  t.say({ type: 'want', v: 1, client: 'secret-name', n: 1, name: 'KEXP 90.3' }); // said again: no news
+  t.say({ type: 'want', v: 1, client: 'secret-name', n: 2, name: null });
+  t.phones(0);
+  t.say({ type: 'trail' }, 'the bench');
+  const lines = t.link.reports[0]?.lines ?? [];
+  expect(lines.map((l) => l.slice(15))).toEqual([
+    'phones 1',
+    'asked for KEXP 90.3',
+    'asked to stop',
+    'phones 0',
+  ]);
+  for (let n = 3; n < 3 + 2 * MOST_NOTES; n++) {
+    t.say({ type: 'want', v: 1, client: 'secret-name', n, name: null });
+  }
+  t.say({ type: 'trail' }, 'the bench');
+  expect(t.link.reports[1]?.lines).toHaveLength(MOST_NOTES);
 });

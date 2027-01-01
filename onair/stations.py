@@ -14,6 +14,12 @@ names). The streamers never get it: `url` is what the presets hold and what
 `BY_URL` knows a playing streamer by, so changing `url` would leave every streamer looking out of date.
 Ask with `st.page_url`, and hand that to a page only.
 
+`web_logo` is the picture a web page draws instead of `logo`, for a station whose `logo` is on an outside
+company's server (TuneIn, Apple, SecureNet), which would see every visitor before they play anything (#556). It is a
+small copy of the same picture that the page holds itself, in `web/public/logos/`, named as the page finds it
+("logos/kutx.webp"). The presets keep `logo`: changing it would leave every streamer looking out of date.
+Ask with `st.page_logo`.
+
 `traits` holds the ways a station differs from the others; the list of traits, what each means
 and its default are in onair/traits.py, and `python3 -m onair.traits` prints the whole grid. A station states
 only where it differs. Ask with `st.trait("delay")`; never test a station's name.
@@ -65,6 +71,7 @@ class Station:
     bundles: Tuple[str, ...] = ()                                         # shared sets of traits, from traits.BUNDLES
     web_url: str = ""                                                     # for a web page, where `url` will not do
     web_quality: str = ""                                                 # its bitrate and codec, where they differ
+    web_logo: str = ""                                                    # for a web page: our own copy of `logo`
 
     @property
     def page_url(self) -> str:
@@ -75,6 +82,11 @@ class Station:
     def page_quality(self) -> str:
         """The bitrate and codec of what `page_url` plays."""
         return self.web_quality or self.quality
+
+    @property
+    def page_logo(self) -> str:
+        """The picture for a web page to draw: an address, or a file of the page's own. See `web_logo` above."""
+        return self.web_logo or self.logo
 
     @property
     def is_preset(self) -> bool:
@@ -165,7 +177,8 @@ STATIONS: List[Station] = [
                     "delay": _delay(63, "5 songs, 60 to 82 s"),
                     "stream_text": Seen("song", LOOKED), "stream_text_order": "title-artist",
                     "marks_breaks": Seen(YES, LOOKED, how='said "this station will continue after this break"'),
-                    "opens_with_advert": _advert(0)}),
+                    "opens_with_advert": _advert(0)},
+            web_logo="logos/kutx.webp"),
     Station(2, "WFMU 91.1", "Jersey City", "Freeform", "256k AAC",
             "https://stream0.wfmu.org/freeform-best-available", "icy", "",
             "https://cdn-profiles.tunein.com/s28808/images/logod.jpg",
@@ -175,7 +188,8 @@ STATIONS: List[Station] = [
                     # talk its text says so, and in 11 hours no song's title was left standing over talk for more than 5 minutes.
                     "longest_piece": 60,
                     "stream_text": Seen("song", ADDED, how='also "Your DJ speaks over ..." while the DJ talks'), "stream_text_order": "title-by-artist",
-                    "opens_with_advert": _counted()}),
+                    "opens_with_advert": _counted()},
+            web_logo="logos/wfmu.webp"),
     Station(3, "KEXP 90.3", "Seattle", "Indie / eclectic", "160k AAC",
             "https://kexp.streamguys1.com/kexp160.aac", "kexp", "",
             "https://www.kexp.org/apple-touch-icon.png",
@@ -219,7 +233,8 @@ STATIONS: List[Station] = [
                     # stood for 7 minutes or more, by the lengths of the works at Apple: past 15 minutes one was over more often than on.
                     "longest_piece": 15,
                     "stream_text": Seen("song", ADDED), "stream_text_order": "title-by-artist",
-                    "opens_with_advert": _counted()}),
+                    "opens_with_advert": _counted()},
+            web_logo="logos/wkcr.webp"),
     Station(9, "WUNC 91.5", "Chapel Hill", "NPR news", "128k AAC",
             "https://wunc-ice.streamguys1.com/wunc-128-aac", "cadence", "2b05b6ee-036c-4249-ad97-a17145b59856",
             "https://www.wunc.org/apple-touch-icon.png", bundles=("npr_cadence",),
@@ -254,14 +269,16 @@ STATIONS: List[Station] = [
             "https://cdnrf.securenetsystems.net/file_radio/stations_large/KIMOHD2/v5/favicon.png",
             traits={**_look(43, 0.78, "beat", 1.6, 46.59, -112.04, "America/Denver", 104.5, own_signal=YES), "loudness": _loudness(-11.2, 5), "platform": "SecureNet Systems", "timing": "start_only", "guide": "one_programme", "art_first": "lookup",
                     "stream_text": Seen("empty", "2026-12-20", how="StreamTitle was empty on two looks; now playing comes from SecureNet XML"),
-                    "opens_with_advert": _counted()}),
+                    "opens_with_advert": _counted()},
+            web_logo="logos/dave-fm.webp"),
     Station(14, "WMSE 91.7", "Milwaukee", "Eclectic", "128k MP3",
             "https://wmse.streamguys1.com/wmselivemp3", "spinitron", "WMSE",
             "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/6a/a8/3e/6aa83e66-0c42-e78e-0f04-1871c67a3555/AppIcon-0-0-1x_U007epad-0-1-85-220.png/512x512bb.jpg",
             traits={**_look(280, 0.68, "beat", 1.8, 43.04, -87.91, "America/Chicago", 91.7, own_signal=YES), "loudness": _loudness(-9.9, 6), "starts_behind": _behind(4), "look_lag": _lag(2), "platform": "Spinitron", "feed_zone": "America/Chicago", "timing": "start_only", "guide": "wmse", "scraped": YES,
                     "stream_text": Seen("song", "2026-12-24", how='"song by artist", and the show\'s name between songs'),
                     "stream_text_order": "title-by-artist-alone", "titles_from": "stream",
-                    "opens_with_advert": _counted()}),
+                    "opens_with_advert": _counted()},
+            web_logo="logos/wmse.webp"),
     Station(15, "WXPN 88.5", "Philadelphia", "AAA", "128k MP3",
             "https://wxpnhi.xpn.org/xpnhi", "wxpn", "",
             "https://xpn.org/wp-content/themes/astra-child/assets/images/wxpnSq150.jpg",
@@ -280,7 +297,8 @@ STATIONS: List[Station] = [
                     "opens_with_advert": _counted(4)},
             # The house gets the lossless stream (16-bit, 44.1 kHz, about 425k to 500k). A page gets the 320k AAC:
             # FLAC in Ogg does not play in every browser and uses more of a phone's data.
-            web_url="https://stream.kalx.berkeley.edu:8443/kalx-320.aac", web_quality="320k AAC"),
+            web_url="https://stream.kalx.berkeley.edu:8443/kalx-320.aac", web_quality="320k AAC",
+            web_logo="logos/kalx.webp"),
     Station(17, "WNXP 91.1", "Nashville", "Indie / AAA", "96k AAC",
             "https://wpln.streamguys1.com/wnxpfm.aac", "icy", "",
             "https://wnxp.org/wp-content/uploads/2025/08/cropped-WNXP-logo-full-color-scaled-1-192x192.png",
@@ -300,7 +318,8 @@ STATIONS: List[Station] = [
                     # "Super Soni*Dos-La Molly" comes between songs (26 Dec 2026, #481): her show's promo
                     "show_hosts": (("La Molly", "Super Sonido"),),
                     "opens_with_advert": _counted(on="2026-12-26"),
-                    "art_first": "lookup"}),    # its pictures: 5 of 12 the song's sleeve, the rest another or maybe a photo, 25 Dec 2026
+                    "art_first": "lookup"},    # its pictures: 5 of 12 the song's sleeve, the rest another or maybe a photo, 25 Dec 2026
+            web_logo="logos/the-drop.webp"),
 ]
 
 # Stations that were on the air here and have left. Each keeps its whole entry, what was measured included, so

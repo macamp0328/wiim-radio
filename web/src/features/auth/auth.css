@@ -237,3 +237,18 @@
   flex: none;
   min-width: 74px;
 }
+
+/* A page zoomed far in: the key stands under the field, which has the whole width to type in. */
+@media (width < 300px) {
+  .lock-line {
+    flex-direction: column;
+  }
+
+  .lock-field {
+    flex: none;
+  }
+
+  .lock .key.lock-go {
+    width: 100%;
+  }
+}

@@ -35,6 +35,6 @@ All read on 25 Dec 2026. **The Drop's own site turns AI programs away in its `ro
 | KUVO, Rocky Mountain Public Media and Rocky Mountain PBS | <https://en.wikipedia.org/wiki/KUVO> |
 | Commercial free, requests, Nikki Swarn, hosts, Gospel Jamz and Kyle Speller, local independent artists, the food drive | <https://www.cbsnews.com/colorado/news/the-drop-1047-radio-station-denver-hip-hop-r-b/> (22 Feb 2021) |
 | Member-supported, the giving link for The Drop | The parent: <https://www.rmpm.org/> |
-| Federal funding lost, now community funded | <https://donate.rmpbs.org/rmpbs/donate> (the organisation's giving page; it does not name The Drop) |
+| Federal funding lost, now community funded | <https://donate.rmpbs.org/rmpbs/donate> (the organisation's giving page; it does not name The Drop). Miles opened it by hand on 30 Dec 2026: it looked right |
 
 **Left out because it could not be confirmed:** today's hosts and hours, who chooses the songs, listener numbers, The Drop's own share of any budget, and the station's claim to be one of six of its kind. No list of people to meet is given, because the only one read is from 2021.

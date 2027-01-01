@@ -51,9 +51,10 @@
   gap: calc(var(--keys-row-gap, 20px) + var(--row-spare, 0px)) var(--keys-col-gap, 7px);
   min-height: 0;
   margin: 0;
-  padding: var(--tray-top) 8px 30px;
+  /* at the foot, also the room under a paper that lies over the tray (room.ts) */
+  padding: var(--tray-top) 8px calc(30px + var(--paper-room, 0px));
   /* a key scrolled to by Tab keeps its focus ring inside the tray */
-  scroll-padding-block: var(--tray-top) 24px;
+  scroll-padding-block: var(--tray-top) calc(24px + var(--paper-over, 0px));
   list-style: none;
   isolation: isolate;
   overflow-x: clip;
@@ -90,6 +91,20 @@
     --song-h: calc(2px + 4 * var(--s));
     --song-lines: 3;
     --cut-5: calc(37.2px + 4 * var(--s));
+  }
+}
+
+/* A page zoomed far in is a narrow one, and three across would leave a name two letters: fewer keys to
+   a row, down to one. */
+@media (width < 300px) {
+  .shell[data-wide="false"] .keys-tray {
+    --keys-across: 2;
+  }
+}
+
+@media (width < 230px) {
+  .shell[data-wide="false"] .keys-tray {
+    --keys-across: 1;
   }
 }
 
@@ -410,7 +425,7 @@
   /* On one line where that fits at full size, else on two, a little smaller, and always as small as
      it takes not to break inside a word. --ems-one is the width of the whole name, --ems of the
      longer of its two lines (what.ts); the room is the key less the logo and the gap. */
-  --name-room: calc(100cqi - var(--logo) - 4px);
+  --name-room: calc(100cqi - var(--logo) - var(--name-gap, 4px));
   --one-line: calc(
     (var(--name-room) - var(--ems-one, 3) * var(--name-one, var(--size-key))) *
     1000
@@ -703,6 +718,14 @@
 
 .keys-tray[data-size="big"] .stkey-top {
   gap: 10px;
+}
+
+/* The narrowest pages, zoomed far in: the logo gives the name its room. */
+@media (width < 260px) {
+  .keys-tray[data-size="big"] .key.stkey {
+    --logo-most: 30px;
+    --name-gap: 10px;
+  }
 }
 
 /* The shortest of them has two lines in its song box: the song, and that its feed is late. */

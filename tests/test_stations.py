@@ -21,6 +21,16 @@ from lineup import named                        # noqa: E402
 
 
 class LineupTests(unittest.TestCase):
+    def test_the_page_says_how_many_stations_there_are(self):
+        # What a search engine and a shared link say (#571). It is typed there: the page counts for itself.
+        words = {15: "Fifteen", 16: "Sixteen", 17: "Seventeen", 18: "Eighteen", 19: "Nineteen", 20: "Twenty",
+                 21: "Twenty-one", 22: "Twenty-two", 23: "Twenty-three", 24: "Twenty-four"}
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "web", "index.html"), encoding="utf-8") as page:
+            said = re.findall(r'(?:name|property)="(?:og:)?description" content="(\S+) live stations', page.read())
+        count = len(STATIONS)
+        self.assertEqual(said, [words.get(count, str(count))] * 2, "web/index.html has the number twice")
+
     def test_slots_and_streams_are_unique(self):
         self.assertEqual(len(BY_SLOT), len(STATIONS))
         self.assertEqual(len(BY_URL), len(STATIONS))

@@ -1,11 +1,19 @@
 // Google's Cast script behind the small interface (#334), with a pretend window in Google's place.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SenderEvent } from './castMachine';
 import { CAST_CHANNEL, readPhoneMessage, readTvState } from './castMessages';
-import { CAST_SCRIPT, type CastWindow, createGoogleSender } from './castSender';
+import {
+  CAST_SCRIPT,
+  type CastWindow,
+  createGoogleSender,
+  HEED_MS,
+  JOIN_MS,
+  PROOF_MS,
+} from './castSender';
 
 afterEach(() => {
   for (const script of document.querySelectorAll('script')) script.remove();
+  vi.restoreAllMocks();
 });
 
 const STATE = {
@@ -19,6 +27,12 @@ const STATE = {
   others: false,
 };
 
+/** The line that came with the tap is no longer a new one. */
+function later(ms = JOIN_MS): void {
+  const now = Date.now() + ms;
+  vi.spyOn(Date, 'now').mockReturnValue(now);
+}
+
 /** A window before and after Google's script has run in it. */
 function setUp() {
   const active = { isActive: true };
@@ -28,6 +42,8 @@ function setUp() {
   let changed: (event: { sessionState: string }) => void = () => {};
   let picked: (receiver: { friendlyName?: string } | null, action: string) => void = () => {};
   let session: ReturnType<typeof makeSession> | null = null;
+  let settle: (level: number) => void = () => {};
+  let giveUp: () => void = () => {};
   /** The volumes the TV has still to answer for. */
   const answers: (() => void)[] = [];
   let answer: { yes: () => void; no: (why: string) => void } | undefined;
@@ -48,7 +64,12 @@ function setUp() {
       isMute: () => made.mute,
       setVolume: (level: number) => {
         log.push(`volume ${level}`);
-        return new Promise<void>((done) => {
+        return new Promise<void>((done, fail) => {
+          giveUp = () => fail('timeout');
+          settle = (at) => {
+            made.turned(at);
+            done();
+          };
           answers.push(() => {
             made.turned(level);
             done();
@@ -109,6 +130,10 @@ function setUp() {
     types: () => said.filter((e) => e.type !== 'volume').map((e) => `${e.type} ${e.attempt}`),
     volumes: () => said.flatMap((e) => (e.type === 'volume' ? [e.level] : [])),
     answers,
+    /** The TV answers with where it is now, whatever it was asked for. */
+    answered: (level: number) => settle(level),
+    /** It did not turn, or never heard of it. */
+    unanswered: () => giveUp(),
     log,
     active,
     line,
@@ -180,14 +205,31 @@ describe("Google's script", () => {
     expect(g.log.filter((l) => l === 'list')).toHaveLength(2);
   });
 
-  it('is asked for to find the TV again', () => {
-    const g = setUp();
-    g.sender.rejoin(1, 's1');
-    expect(g.scripts()).toHaveLength(1);
-    g.arrive();
-    expect(g.log).toContain('by id s1');
-    g.resume();
-    expect(g.said[0]).toEqual({ type: 'connected', attempt: 1, tv: 'Den TV', session: 's1' });
+  it('finds the TV again by itself, and only where it does not is the TV asked for by its id', () => {
+    const at = vi.spyOn(Date, 'now').mockReturnValue(1000);
+    const look = () => {
+      const g = setUp();
+      at.mockReturnValue(1000);
+      g.sender.rejoin(1, 's1');
+      expect(g.scripts().length).toBeGreaterThan(0);
+      g.arrive();
+      g.sender.rejoin(1, 's1', true);
+      expect(g.log.filter((l) => l.startsWith('by id'))).toEqual([]);
+      expect(g.log[0]).toContain('"resumeSavedSession":false'); // that would be a second line too
+      return g;
+    };
+    const found = look();
+    found.resume();
+    expect(found.said[0]).toEqual({ type: 'connected', attempt: 1, tv: 'Den TV', session: 's1' });
+    at.mockReturnValue(1000 + JOIN_MS);
+    found.sender.rejoin(1, 's1', true);
+    expect(found.log.filter((l) => l.startsWith('by id'))).toEqual([]);
+    const not = look();
+    at.mockReturnValue(1000 + JOIN_MS);
+    not.sender.rejoin(1, 's1', true);
+    not.sender.rejoin(1, 's1', true);
+    expect(not.log.filter((l) => l.startsWith('by id'))).toEqual(['by id s1']);
+    at.mockRestore();
   });
 
   it('blocked, says so, and the next tap loads it again', () => {
@@ -264,6 +306,7 @@ describe('a session', () => {
     const lost = await connected();
     lost.end('disconnected');
     expect(lost.types().at(-1)).toBe('lost 1');
+    later();
     lost.sender.rejoin(1, 's1');
     expect(lost.log.at(-1)).toBe('by id s1');
     // Until it is found nothing can be said to it, and then it can be told to stop.
@@ -304,26 +347,45 @@ describe('a session', () => {
     expect(g.log.some((l) => l.startsWith('by id'))).toBe(false);
   });
 
-  it('still there but not answering is asked for afresh', async () => {
+  it('that is slow to answer keeps its one line: beside a second, Android would bring no answer at all', async () => {
     const g = await connected();
+    later();
+    for (const again of [false, true, true, true]) {
+      g.sender.send({ type: 'hello', v: 1, client: 'me' });
+      g.sender.rejoin(1, 's1', again);
+    }
+    expect(g.log.some((l) => l.startsWith('by id'))).toBe(false);
+    g.session.say(STATE);
+    expect(g.types().at(-1)).toBe('said 1');
+  });
+
+  it('with a closed line is asked for afresh, and the new one is found though nobody reports it', async () => {
+    const g = await connected();
+    later();
+    g.line.closed = true;
+    g.sender.send({ type: 'hello', v: 1, client: 'me' });
     g.sender.rejoin(1, 's1');
-    g.sender.rejoin(1, 's1', true);
-    expect(g.log.at(-1)).toBe('by id s1');
-    // The framework may not report the new one: the next look finds it, and it is heard.
+    g.sender.rejoin(1, 's1', true); // it is on its way
+    expect(g.log.filter((l) => l.startsWith('by id'))).toEqual(['by id s1']);
+    g.line.closed = false;
     const fresh = g.quietly();
+    later(2 * JOIN_MS);
     g.sender.rejoin(1, 's1', true);
+    expect(g.log.filter((l) => l.startsWith('by id'))).toHaveLength(1);
     fresh.say(STATE);
     expect(g.types().slice(-2)).toEqual(['connected 1', 'said 1']);
   });
 
   it('with a closed line throws nothing, and is asked for afresh at once', async () => {
     const g = await connected();
+    later();
     g.line.closed = true;
     g.sender.send({ type: 'hello', v: 1, client: 'me' });
     g.sender.rejoin(1, 's1');
     expect(g.log.at(-1)).toBe('by id s1');
     // The very same one may come back to life: it is spoken to again, and heard.
     g.line.closed = false;
+    g.sender.send({ type: 'hello', v: 1, client: 'me' });
     g.sender.rejoin(1, 's1', true);
     expect(g.types().at(-1)).toBe('connected 1');
     g.session.say(STATE);
@@ -339,11 +401,72 @@ describe('a session', () => {
     expect(g.log.some((l) => l.startsWith('volume'))).toBe(false);
   });
 
-  it('says nothing of a volume that a phone cannot change', async () => {
+  it('says so where a phone cannot change it', async () => {
     const g = await connected();
     g.session.control = 'fixed';
     g.session.turned(1);
-    expect(g.volumes().at(-1)).toBeNull();
+    expect(g.volumes().at(-1)).toBe('fixed');
+  });
+
+  describe('where the TV says it can be turned', () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+
+    async function turnable() {
+      const g = await connected();
+      g.sender.send({ type: 'hello', v: 1, client: 'me' });
+      /** Asked for `level`, it is at `then`. Chrome on Android calls it a failure when nothing moved. */
+      const ask = async (level: number, then: number) => {
+        g.sender.turn(level);
+        if (g.session.volume === then) g.unanswered();
+        else g.answered(then);
+        await vi.advanceTimersByTimeAsync(HEED_MS);
+      };
+      const level = () => g.volumes().at(-1);
+      return { ...g, ask, level, hellos: () => g.log.filter((l) => l.includes('hello')).length };
+    }
+
+    it('and does not turn, it is not for a phone, until it moves after all', async () => {
+      const g = await turnable();
+      await g.ask(0.8, 0.4);
+      expect(g.level()).toBe(0.4); // so far it may be the line
+      expect(g.hellos()).toBe(2); // so it is asked for a word
+      g.session.say(STATE);
+      expect(g.level()).toBe('fixed');
+      g.session.turned(0.4);
+      expect(g.level()).toBe('fixed');
+      g.session.turned(0.5);
+      expect(g.level()).toBe(0.5);
+    });
+
+    it('and the line is gone, it is still for a phone', async () => {
+      const g = await turnable();
+      await g.ask(0.8, 0.4);
+      await vi.advanceTimersByTimeAsync(PROOF_MS + 1);
+      g.session.say(STATE); // back again, and what was asked never came there
+      expect(g.level()).toBe(0.4);
+      await g.ask(0.8, 0.4);
+      g.sender.rejoin(1, 's1');
+      g.session.say(STATE);
+      expect(g.level()).toBe(0.4);
+    });
+
+    it('and turns, or was asked for next to nothing, or up and straight back, it is too', async () => {
+      const g = await turnable();
+      await g.ask(0.8, 0.8);
+      g.session.say(STATE);
+      expect(g.level()).toBe(0.8);
+      await g.ask(0.75, 0.8);
+      g.session.say(STATE);
+      expect(g.level()).toBe(0.8);
+      g.sender.turn(0.5);
+      g.answered(0.5);
+      await vi.advanceTimersByTimeAsync(HEED_MS / 2);
+      await g.ask(0.8, 0.8);
+      g.session.say(STATE);
+      expect(g.level()).toBe(0.8);
+      expect(g.hellos()).toBe(1);
+    });
   });
 
   it('is turned one step at a time, and then to the last one asked for', async () => {
@@ -380,7 +503,8 @@ describe('a session', () => {
     g.sender.rejoin(1, 's1', true);
     g.sender.rejoin(1, 's1', true);
     g.arrive();
-    expect(g.log.filter((l) => l.startsWith('by id'))).toEqual(['by id s1']);
+    expect(g.log.filter((l) => l.startsWith('options'))).toHaveLength(1);
+    expect(g.log.filter((l) => l.startsWith('by id'))).toEqual([]);
   });
 });
 
@@ -410,6 +534,9 @@ describe('the messages', () => {
   it("of a phone's are read, and nothing else", () => {
     const want = { type: 'want', v: 1, client: 'me', n: 3, name: null };
     expect(readPhoneMessage(want)).toEqual(want);
+    // As a Stop comes from Chrome on Android, which leaves out what is null.
+    const { name: _, ...bare } = want;
+    expect(readPhoneMessage(JSON.stringify(bare))).toEqual(want);
     for (const message of [{ ...want, name: '' }, { ...want, client: '' }, { type: 'hello' }]) {
       expect(readPhoneMessage(message)).toBeNull();
     }

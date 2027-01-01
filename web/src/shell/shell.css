@@ -70,6 +70,23 @@
   margin-left: auto;
 }
 
+/* A page zoomed far in: the sign is a little smaller, and its keys stand clear of it. */
+@media (width < 230px) {
+  .shell-header {
+    gap: 4px;
+  }
+
+  .shell-light {
+    flex: none;
+    width: 134px;
+    zoom: 0.6;
+  }
+
+  .shell-header .key {
+    font-size: 11px;
+  }
+}
+
 .shell-deck {
   display: flex;
   flex: 1;

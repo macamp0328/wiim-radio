@@ -362,6 +362,153 @@ class DashboardStateTests(unittest.TestCase):
         self.assertEqual(slow_calls, 1)
 
 
+class ScriptedStreamer(wiim.WiiM):
+    """A streamer that does as `does` says at each question: "answers", "slow" (answers after a moment), "fails",
+    or "hangs" until `free` is set."""
+
+    def __init__(self, ip, name, model="WiiM_Pro"):
+        super().__init__(ip, name, model)
+        self.does, self.free, self.asked, self.playing = "answers", threading.Event(), 0, "play"
+
+    def status(self):
+        self.asked += 1
+        if self.does == "hangs":
+            self.free.wait(5)
+        if self.does == "slow":
+            time.sleep(0.03)
+        elif self.does != "answers":
+            raise wiim.WiiMError("no answer")
+        return {"state": self.playing, "title": "Song", "artist": "Band", "volume": "50", "muted": False, "grouped": False}
+
+    def current_uri(self):
+        return ""
+
+    def leader_ip(self):
+        return None
+
+    def stop(self):
+        self.playing = "stop"
+
+
+class MissedLookTests(unittest.TestCase):
+    """One slow answer is not a streamer switched off (#548)."""
+
+    def setUp(self):
+        self.pro = ScriptedStreamer("10.0.0.1", "BeatBaton")
+        self.addCleanup(self.pro.free.set)
+        self.devices = dashboard.Devices()
+        self.devices.items = {self.pro.ip: self.pro}
+        for patch in (mock.patch.object(wiim, "read_config", lambda path: {}),
+                      mock.patch.object(dashboard, "STATE_WAIT", 0.1)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def look(self, does=None):
+        if does:
+            self.pro.does = does
+        row, = self.devices.states()
+        return row
+
+    def settle(self, does="answers"):
+        """Let the question that is still out come to its end, and be heard as its own callback would."""
+        self.pro.does = does
+        self.pro.free.set()
+        for key, (ask, put) in list(self.devices._inflight.items()):
+            ask.exception(timeout=5)
+            self.devices._note(key, ask, put)
+        self.pro.free.clear()
+
+    def test_one_late_answer_changes_nothing_on_the_page(self):
+        before = self.look()
+        self.assertTrue(before["ok"])
+        self.assertEqual(self.look("hangs"), before)
+        self.settle()                                # it answers, after the page stopped waiting
+        self.assertEqual(self.devices._silent, set())
+        self.pro.playing = "stop"                    # and the next real answer is taken as it comes
+        self.assertEqual(self.look("answers")["state"], "stop")
+
+    def test_the_third_missed_look_in_a_row_shows_it_as_off(self):
+        before = self.look()
+        self.assertEqual([self.look("fails"), self.look()], [before, before])
+        self.assertFalse(self.look()["ok"])
+        self.assertFalse(self.look()["ok"])
+
+    def test_looks_that_share_one_question_count_it_once(self):
+        before = self.look()
+        self.assertEqual([self.look("hangs") for _ in range(6)], [before] * 6)    # several phones at once
+        self.assertEqual(self.pro.asked, 2)
+
+    def test_a_streamer_really_off_is_soon_shown_so_and_then_holds_no_page(self):
+        self.look()
+        with mock.patch.object(dashboard, "SHOWN_SECONDS", 0.3):
+            self.assertTrue(self.look("hangs")["ok"])
+            time.sleep(0.35)
+            self.assertFalse(self.look()["ok"])                 # time is up, after one missed question only
+            started = time.monotonic()
+            self.assertFalse(self.look()["ok"])
+            self.assertLess(time.monotonic() - started, 0.09)   # shown as off: not waited for
+
+    def test_after_one_failed_look_and_a_long_gap_a_healthy_streamer_is_on(self):
+        before = self.look()
+        with mock.patch.object(dashboard, "SHOWN_SECONDS", 0.05):
+            self.assertEqual(self.look("fails"), before)
+            time.sleep(0.1)                  # as a quiet page: longer than SHOWN_SECONDS to its next look
+            self.assertEqual(self.look("slow"), before)     # waited for, so this look has its answer
+            self.assertEqual(self.devices._silent, set())
+
+    def test_after_two_failed_looks_the_third_waits_for_its_own_answer(self):
+        before = self.look()
+        self.look("fails")
+        self.look()
+        self.assertEqual(self.look("slow"), before)
+        self.assertEqual(self.devices._last[("10.0.0.1", "10.0.0.1")].misses, 0)
+
+    def test_back_on_it_is_shown_at_once_and_forgiven_again(self):
+        self.look()
+        for _ in range(3):
+            gone = self.look("fails")
+        self.assertFalse(gone["ok"])
+        self.look("answers")                 # not waited for, but the answer is taken as it comes
+        self.settle()
+        before = self.look()
+        self.assertTrue(before["ok"])
+        self.assertEqual(self.look("fails"), before)
+
+    def test_off_since_the_start_is_off_at_once(self):
+        first = self.look("fails")                   # waited for, so why it did not answer is said
+        self.assertEqual((first["ok"], first["error"]), (False, "no answer"))
+        self.pro.does = "hangs"
+        self.assertFalse(self.look()["ok"])
+
+    def test_after_a_pause_in_the_looks_one_miss_leaves_it_on_but_not_what_it_played(self):
+        self.look()
+        time.sleep(0.1)
+        with mock.patch.object(dashboard, "SHOWN_OLDEST", 0.05):
+            row = self.look("fails")
+        self.assertEqual((row["ok"], row["volume"]), (True, "50"))
+        self.assertFalse(set(dashboard.PLAYBACK) & set(row))
+
+    def test_after_our_own_stop_what_it_was_playing_is_not_said(self):
+        self.assertEqual(self.look()["state"], "play")
+        self.devices.stop_everywhere()
+        row = self.look("fails")
+        self.assertEqual((row["ok"], row["volume"]), (True, "50"))
+        self.assertFalse({"state", "slot", "title", "artist"} & set(row))
+
+    def test_only_the_pages_rows_are_made_from_what_is_remembered(self):
+        # Nothing that plays, joins, regroups or writes may go by a remembered answer. `states` has them,
+        # and only the rows for the pages call it: a new caller has to be looked at, and named here.
+        root = Path(dashboard.__file__).resolve().parent
+        calls = {(path.name, node.name)
+                 for path in root.glob("*.py")
+                 for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+                 if isinstance(node, ast.FunctionDef) and node.name != "states"
+                 and any(isinstance(inner, ast.Attribute) and inner.attr in ("states", "_last_word", "_last")
+                         for inner in ast.walk(node))}
+        self.assertEqual(calls, {("dashboard.py", "streamer_rows"), ("dashboard.py", "__init__"),
+                                 ("dashboard.py", "_note"), ("dashboard.py", "_last_word")})
+
+
 class WiiMErrorHandlingTests(unittest.TestCase):
     def test_bad_json_and_http_errors_raise_wiim_error(self):
         import http.client

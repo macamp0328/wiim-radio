@@ -20,6 +20,7 @@ about a station's name.
 """
 import difflib
 import html
+import http.client
 import json
 import re
 import ssl
@@ -129,6 +130,8 @@ def _timing(started, seconds=None, per_second: float = 1) -> Info:
 
 # ---- ICY (metadata embedded in the audio stream) ---------------------------
 OPENING_ADVERT = "adw_ad='true'"      # beside an empty title while a new listener is played an advert
+READ_ON = 2                           # seconds for which a look reads on past a line that names no song. The Drop's server sent
+                                      # its 14 in half a second (31 Dec 2026); a second look may take 4 in all (hosted/poller.py)
 ADVERT_PATIENCE = 20                  # seconds; WNXP's took 13 to 18 (23 Dec 2026)
 ADVERT_EVERY = 1800                   # each advert is a play the station is credited with and nobody heard: one
                                       # in half an hour at most (Miles, 23 Dec 2026), and none is set off knowingly
@@ -146,9 +149,51 @@ def read_icy_title(url: str, timeout: float = 6, sit_through: bool = False) -> s
     return read_icy(url, timeout, sit_through)[0]
 
 
-def read_icy(url: str, timeout: float = 6, sit_through: bool = False) -> Tuple[str, str]:
+def _next_text(r, interval: int) -> Optional[bytes]:
+    """The text a stream lays in after its next piece of sound, b"" where there is none, None where the stream ends."""
+    if len(r.read(interval)) < interval:
+        return None
+    size = r.read(1)
+    return r.read(size[0] * 16) if size else None
+
+
+def _title_and_url(said: bytes) -> Tuple[str, str]:
+    title, beside = (re.search(rb"%b='(.*?)';" % key, said) for key in (b"StreamTitle", b"StreamUrl"))
+    return _stream_text(title), _stream_text(beside)
+
+
+def _wait_at_most(r, seconds: float) -> None:
+    """Let an open answer keep silent for so long and no longer. Python has no open way to its socket."""
+    sock = getattr(getattr(getattr(r, "fp", None), "raw", None), "_sock", None)
+    if sock is not None:
+        sock.settimeout(seconds)
+
+
+def _read_on(r, interval: int, no_song: Callable[[str], bool]) -> Optional[Tuple[str, str]]:
+    """The next title in an open stream that names a song, if one comes within READ_ON seconds. A server that stalls
+    is not waited for longer: the poller's second look has 4 seconds for all of it, and would lose what it has."""
+    end = time.monotonic() + READ_ON
+    try:
+        while (left := end - time.monotonic()) > 0:
+            _wait_at_most(r, left)
+            said = _next_text(r, interval)
+            if said is None:
+                break
+            if said and not no_song(_title_and_url(said)[0]):
+                return _title_and_url(said)
+    except (OSError, http.client.HTTPException):
+        pass                    # the look has its answer already
+    return None
+
+
+def read_icy(url: str, timeout: float = 6, sit_through: bool = False,
+             no_song: Optional[Callable[[str], bool]] = None) -> Tuple[str, str]:
     """Return the StreamTitle from a Shoutcast/Icecast stream and the StreamUrl beside it, "" for either
     it does not send.
+
+    A server sends a new listener its last seconds of sound at once, each with the title of its time, so what comes
+    first may be 14 seconds old (The Drop). `no_song` says of a title that it names no song: then the rest of those
+    seconds is read too, since the next song may be named in them already (#568).
 
     `sit_through` is for a stream that names its songs only once its opening advert is over: it is
     listened to until then, and a TimeoutError says that the advert went on for too long. That is done
@@ -176,15 +221,11 @@ def read_icy(url: str, timeout: float = 6, sit_through: bool = False) -> Tuple[s
             if in_advert and time.monotonic() > end:
                 raise TimeoutError("the stream was still in its opening advert")
             blocks += 1
-            if len(r.read(interval)) < interval:
+            said = _next_text(r, interval)
+            if said is None:
                 break
-            size = r.read(1)
-            if not size:
-                break
-            length = size[0] * 16
-            if length:
-                said = r.read(length).decode("utf-8", "replace")
-                if sit_through and OPENING_ADVERT in said:
+            if said:
+                if sit_through and OPENING_ADVERT.encode() in said:
                     if not in_advert and not guest.once(job, ADVERT_EVERY):
                         guest.rest(job, ADVERT_EVERY, everyone=True)
                         raise AdvertAgain()
@@ -194,9 +235,21 @@ def read_icy(url: str, timeout: float = 6, sit_through: bool = False) -> Tuple[s
                     guest.now_known(job, ADVERT_EVERY)
                 if sit_through:
                     guest.answered(job)
-                title, beside = (re.search(rf"{key}='(.*?)';", said) for key in ("StreamTitle", "StreamUrl"))
-                return title.group(1).strip() if title else "", beside.group(1).strip() if beside else ""
+                title, beside = _title_and_url(said)
+                newer = _read_on(r, interval, no_song) if no_song and no_song(title) else None
+                return newer or (title, beside)
     return "", ""
+
+
+def _stream_text(found: Optional["re.Match[bytes]"]) -> str:
+    """What a stream says in one field. UTF-8, and where it cannot be that, the older spelling of Windows. One that
+    only breaks off in the middle of a letter, with others in UTF-8 before it, was cut short: it loses that letter."""
+    said = found.group(1) if found else b""
+    try:
+        return said.decode("utf-8").strip()
+    except UnicodeDecodeError as e:
+        cut = e.reason == "unexpected end of data" and not said[:e.start].isascii()
+        return (said.decode("utf-8", "ignore") if cut else said.decode("cp1252", "replace")).strip()
 
 
 def parse_icy_length(beside: str) -> Info:
@@ -251,12 +304,16 @@ def parse_composer_work(text: str) -> Info:
     return {"artist": parts[0], "title": " - ".join(parts[1:by]), "album": parts[by]}
 
 
+# What stands between two names, and is none itself. Any other sign may be one: "!!!", "?" and "@" are bands.
+_NO_NAME = re.compile("[\\s\\-\u2010-\u2015_|/.,:;~]*")
+
+
 def parse_icy(text: str, order: str = "artist-title") -> Info:
-    if not text or NOT_A_SONG in text.upper():
+    if not text or NOT_A_SONG in text.upper() or _NO_NAME.fullmatch(text):
         return {}
     if BREAK_MARKER in text.upper():
         return {"note": "Station break"}
-    parts = [p.strip() for p in text.split(" - ")]
+    parts = [p.strip() for p in f" {text} ".split(" - ")]       # an empty one keeps its place: "Aretha Franklin - "
     if all(p.casefold() == ADVERT for p in parts):    # every part, so a song with the word in its title stays
         return {}
     if order == "title-by-artist":
@@ -268,14 +325,14 @@ def parse_icy(text: str, order: str = "artist-title") -> Info:
         return {"title": title.strip(), "artist": artist.strip()} if by and title.strip() and artist.strip() else {}
     if order == "title-hyphen-artist":
         return parse_current_stream(text)
-    if len(parts) < 2:
-        return {"title": text}
+    if len([p for p in parts if p]) < 2:
+        return {"title": "".join(parts)}
     if order == "title-artist" and len(parts) > 3:
         # the title has the separator in it ('Haven't You Heard - 12" Version'), so count from the end (#320)
         return {"title": " - ".join(parts[:-2]), "artist": parts[-2], "album": parts[-1]}
     if order == "title-artist":
         return {"title": parts[0], "artist": parts[1], "album": parts[2] if len(parts) > 2 else None}
-    return {"artist": parts[0], "title": " - ".join(parts[1:])}
+    return {"artist": parts[0], "title": " - ".join(p for p in parts[1:] if p)}
 
 
 def show_by_host(st: Station, text: str) -> str:
@@ -289,28 +346,51 @@ def show_by_host(st: Station, text: str) -> str:
     return ""
 
 
+_CALL_SIGN = re.compile(r"\b[WK][A-Z]{2,3}\b")
+
+
+def _names_station(st: Station, name: str) -> bool:
+    """Is `name` only the station's own, or a part of it? It needs a word to go by: "!!!" and "The The" have none
+    that `words` keeps, and are bands. So may "1" be, and only the whole frequency is the station's."""
+    said, own = set(words(name)), set(words(st.name))
+    figures = {word for word in own if word.isdigit()}
+    return bool(said) and said <= own and (not said <= figures or said == figures)
+
+
 def _stream_line(st: Station, text: str) -> Info:
     """What a stream's title says, as `parse_icy` reads it. A line by one of the station's `show_hosts` is
     that host's show. A line with more than one hyphen and none to tell title from artist is cut where Apple
-    knows the song."""
-    order = st.trait("stream_text_order")
+    knows the song. A line by the station itself ("Jazz 90.7 - WNCU") is no song: only its show is kept. So is one
+    with the station's name for its title, where that has the call sign in it: "The Drop" may be a song."""
+    order, text = st.trait("stream_text_order"), in_letters(text)
     info = parse_icy(text, order)
-    if order != "title-hyphen-artist":
-        return info
-    show = show_by_host(st, text) if "title" in info else ""
-    return {"show": show} if show else cut_where_known(info)
+    if order == "title-hyphen-artist":
+        show = show_by_host(st, text) if "title" in info else ""
+        info = {"show": show} if show else cut_where_known(info)
+    title = info.get("title") or ""
+    if _names_station(st, info.get("artist") or "") or _CALL_SIGN.search(title) and _names_station(st, title):
+        return {"show": info["show"]} if info.get("show") else {}
+    return info
 
 
 def fetch_icy(st: Station) -> Info:
+    lag, passed = st.trait("look_lag"), []
+    far_back = isinstance(lag, (int, float)) and lag > READ_ON      # else what a look is told first is new enough
+
+    def no_song(said: str) -> bool:
+        if _stream_line(st, said).get("artist"):
+            return False
+        passed.append(said)
+        return True
     with guest.visit(urllib.parse.urlsplit(st.url).netloc):
-        text, beside = read_icy(st.url, sit_through=waits_for_advert(st))
+        text, beside = read_icy(st.url, sit_through=waits_for_advert(st), no_song=no_song if far_back else None)
     info = _stream_line(st, text)
     if not info.get("artist"):      # a show or a break: what stands beside it is not a song's
         return info
     length = parse_icy_length(beside) if st.trait("timing") == "length_only" else {}
     # A picture nobody has set beside the real sleeves must not beat our own lookup, so only where that comes first.
     picture = parse_icy_picture(beside) if st.trait("art_first") == "lookup" else {}
-    return {**info, **picture, **length}
+    return {**info, **picture, **length, **({"just_in": True} if passed else {})}      # for `live.with_timing`
 
 
 # ---- NPR station sites: Cadence (current) and Composer (older) -------------
@@ -357,7 +437,7 @@ def fetch_cadence(st: Station) -> Info:
     info = parse_cadence_song(data)
     if not info and not reads_both(st):   # some stations only put the track in the stream itself
         try:
-            from_stream = parse_icy(read_icy_title(st.url), st.trait("stream_text_order"))
+            from_stream = _stream_line(st, read_icy_title(st.url))
         except Exception:
             from_stream = {}
         if from_stream.get("title"):
@@ -431,25 +511,33 @@ def parse_wqxr(data: dict) -> Info:
 def fetch_wqxr(st: Station) -> Info:
     info = parse_wqxr(http_json("https://api.wnyc.org/api/v1/whats_on/wqxr/"))
     if not info.get("title"):
-        info.update(parse_icy(read_icy_title(st.url), st.trait("stream_text_order")))
+        info.update(_stream_line(st, read_icy_title(st.url)))
     return info
 
 
-_CURRENT_PLAY = re.compile(
-    r'"plays":\[\{.*?"song":\{.*?"title":"([^"]*)".*?"art_url":(null|"[^"]*")'
-    r'.*?"artist":"([^"]*)".*?"album":(null|"[^"]*")', re.S)
+def page_data(page: str) -> str:
+    """The Current puts its data in the page as JSON inside a script's string. This takes that string's own level of
+    escaping off, so that what is left can be read as JSON."""
+    return re.sub(r'\\(["\\])', r"\1", page)
 
 
 def parse_current(page: str) -> Info:
-    """The Current embeds its playlist as escaped JSON inside the page HTML; take the newest play."""
-    m = _CURRENT_PLAY.search(page.replace('\\"', '"'))
-    if not m:
+    """The newest play in the data inside The Current's playlist page. Only that one is read, and as JSON: a
+    pattern for the whole of it took half a minute, and every other station's look with it, once a key was gone."""
+    data = page_data(page)
+    plays = re.search(r'"plays":\s*\[\s*(?=\{)', data)
+    try:
+        play = json.JSONDecoder().raw_decode(data, plays.end())[0] if plays else {}
+    except (ValueError, RecursionError):
         return {}
-    unquote = lambda v: None if v == "null" else v.strip('"')
-    played = re.search(r'"played_at":"([^"]*)"', m.group(0))     # optional: the card works without them
-    length = re.search(r'"duration":"([^"]*)"', m.group(0))
-    return {"title": m.group(1), "artist": m.group(3), "art": unquote(m.group(2)), "album": unquote(m.group(4)),
-            **_timing(to_epoch(played.group(1)) if played else None, clock_seconds(length.group(1)) if length else None)}
+    song = play.get("song")
+    if not isinstance(song, dict):
+        return {}
+    said = lambda key: song[key] if isinstance(song.get(key), str) else None
+    if not said("title") or not said("artist"):
+        return {}
+    return {"title": said("title"), "artist": said("artist"), "art": said("art_url"), "album": said("album"),
+            **_timing(to_epoch(play.get("played_at")), clock_seconds(song.get("duration")))}
 
 
 # The Drop between songs: "@THEDROP303-@SugaBearOnAir", the station's and a DJ's social media names. Both sides,
@@ -741,6 +829,29 @@ def visible(text: str) -> str:
     return _NEVER_DRAWN.sub("", text)
 
 
+# Some of a feed's names have bytes in them that were read as the wrong alphabet: a run of such characters has one
+# at least that no name has.
+_WRONG_ALPHABET = re.compile("[\u0080-\u00ff]*[\u0080-\u009f][\u0080-\u00ff]*")
+_WEB_CODE = re.compile(r"&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);", re.IGNORECASE)      # with its ";": "R&B" has no code
+
+
+def _right_alphabet(found: "re.Match[str]") -> str:
+    """UTF-8 where it can be that ("Sin\\xc4\\x93ad"), else Windows' own ("There\\x92s")."""
+    said = found.group().encode("latin-1")
+    try:
+        return said.decode("utf-8")
+    except UnicodeDecodeError:
+        return said.decode("cp1252", "ignore")
+
+
+def in_letters(text: str) -> str:
+    """A name as it is to be read: "Martha Reeves &amp; The Vandellas" and "There\\x92s No Place Like Home" are what
+    some feeds send (Dec 2026). A code may itself be written in codes ("&amp;amp;"), so they are undone twice."""
+    for _ in range(2):
+        text = _WEB_CODE.sub(lambda code: html.unescape(code.group()), text)
+    return visible(_WRONG_ALPHABET.sub(_right_alphabet, text))
+
+
 def words(text: str, every: bool = False) -> list:
     """Lower-case words with accents, bracketed extras and "feat. X" credits removed.
     Two spellings of one song come out the same, which is also how the song log spots a repeat.
@@ -1001,9 +1112,9 @@ def same_song(a: Info, b: Info) -> bool:
 
 def parse_stream_song(st: Station, text: str) -> Info:
     """The song a stream's title names, or {}: a show, a break, a web address or the station naming itself."""
-    info = _stream_line(st, visible(text))
+    info = _stream_line(st, text)
     title, artist = info.get("title"), info.get("artist")
-    if not title or not artist or "://" in text or set(words(artist)) <= set(words(st.name)):
+    if not title or not artist or "://" in text:
         return {}
     return {"title": title, "artist": artist}
 
@@ -1090,7 +1201,7 @@ def looks_up_length(st: Station) -> bool:
 
 def ask_feed(st: Station) -> Info:
     """What the station's feed says, with its times as the house hears them."""
-    info = {k: visible(v) if k in ("title", "artist", "album", "show") and isinstance(v, str) else v
+    info = {k: in_letters(v) if k in ("title", "artist", "album", "show") and isinstance(v, str) else v
             for k, v in (FEEDS[st.feed](st) or {}).items()}
     info = {k: v for k, v in info.items() if v}
     if info.get("show"):        # a feed's DJ may be no one's name, as a guide's host may (picking.py)
@@ -1105,6 +1216,8 @@ def ask_feed(st: Station) -> Info:
     if info.get("artist") and info.get("title") and info.get("kind") != PROGRAMME:
         if not info.get("duration") and (info.get("started") or looks_up_length(st)):
             info = with_length(info)
+            if info.get("duration") and st.trait("timing") == "start_and_length":
+                info["looked_up"] = True    # not this recording's for certain (for `live.choose`)
         elif info["title"].islower():       # nothing to ask but how it is spelled (WWOZ gives its own lengths)
             looked = with_length(info)
             info = {**info, "title": looked["title"], "artist": looked["artist"]}

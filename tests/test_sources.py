@@ -217,6 +217,63 @@ class Choosing(unittest.TestCase):
             self.assertEqual(len(log.recent(self.st.name)), 1)
 
 
+class DroppedEarly(unittest.TestCase):
+    """KUTX's feed names no song from the moment its programme changes until the next one (#568)."""
+    def setUp(self):
+        self.entry, self.at, self.st = None, NOON, named("KUTX")
+
+    def look(self, answer, at):
+        heard, sources = live.choose(self.st, self.entry, answer, NOON + at)
+        self.entry = json.loads(json.dumps(live.settle(self.entry, NOON + at, heard, heard, None, sources)))
+        return heard.get("title") or heard["note"]
+
+    def song(self, **more):
+        return {**A, "started": NOON, "duration": 300, **more}
+
+    def test_a_song_with_most_of_it_to_come_stays_until_it_is_nearly_out(self):
+        self.look(self.song(), 60)
+        said = [self.look(SHOW, at) for at in (90, 150, 300 - live.DROPPED - 1, 300 - live.DROPPED, 300)]
+        self.assertEqual(said, [A["title"]] * 3 + [SHOW["title"]] * 2)
+        self.assertEqual(self.entry["since"], NOON + 60)
+
+    def test_it_does_not_keep_the_show_that_has_just_ended(self):
+        self.look(self.song(show="Morning Mix"), 60)
+        self.assertEqual(self.look({"note": np.NOTHING}, 90), A["title"])
+        self.assertNotIn("show", self.entry["heard"])       # the guide's comes in its place (`with_guide_show`)
+
+    def test_the_next_song_takes_its_place_at_once(self):
+        self.look(self.song(), 60)
+        self.look(SHOW, 90)
+        self.assertEqual(self.look({**B, "started": NOON + 80, "duration": 200}, 120), B["title"])
+
+    def test_where_the_feed_names_no_show_either(self):
+        self.look(self.song(), 60)
+        self.assertEqual(self.look({"note": np.NOTHING}, 90), A["title"])
+        self.assertEqual(self.look({"note": "Station break"}, 120), "Station break")
+
+    def test_a_length_that_was_looked_up_holds_no_song(self):
+        with mock.patch.dict(np.FEEDS, {self.st.feed: lambda st: {**A, "started": NOON}}), \
+                mock.patch.object(np, "with_length", lambda info: {**info, "duration": 300}):
+            answer = np.ask_feed(self.st)
+        self.assertTrue(answer["looked_up"])
+        self.look(answer, 60)
+        self.assertNotIn("looked_up", self.entry["heard"])      # it is no part of the card
+        self.assertEqual(self.look(SHOW, 90), SHOW["title"])
+        # the next song, with the station's own length, is held again
+        self.look(self.song(started=NOON + 100), 120)
+        self.assertEqual(self.look(SHOW, 150), A["title"])
+
+    def test_only_with_the_station_s_own_start_and_length_and_measured_times(self):
+        for more in ({"started": None}, {"duration": None}):
+            self.entry = None
+            self.look(self.song(**more), 60)
+            self.assertEqual(self.look(SHOW, 90), SHOW["title"], more)
+        for name in ("KEXP", "WWOZ", "WXPN", "104.5 Dave FM", "WNCU"):      # a start alone, or times nobody measured
+            self.entry, self.st = None, named(name)
+            self.look(self.song(), 60)
+            self.assertEqual(self.look(SHOW, 90), SHOW["title"], name)
+
+
 class FallingBack(unittest.TestCase):
     """A stream that goes back to an old line from another show (WKCR, #415)."""
     BACH = {"title": "Two-Part Invention No. 6", "artist": "Béla Fleck", "show": "BACHFEST"}
@@ -234,10 +291,30 @@ class FallingBack(unittest.TestCase):
         self.entry = json.loads(json.dumps(live.settle(self.entry, self.at, info, heard, None, sources)))
         return info.get("title")
 
-    def test_an_old_line_from_another_show_is_left_out(self):
-        self.assertEqual([self.look(line) for line in (self.BACH, self.OLD, self.OLD, {"note": np.NOTHING}, self.OLD, self.BACH)],
-                         [self.BACH["title"], "Bachfest", "Bachfest", "Bachfest", "Bachfest", self.BACH["title"]])
+    def test_an_old_line_from_another_show_leaves_the_piece_it_broke_into(self):
+        """WKCR on 30 and 31 Dec 2026: 22 of the 24 times the very same piece was back within three minutes (#567)."""
+        self.assertEqual([self.look(line) for line in (self.BACH, self.OLD, self.OLD, self.BACH, self.OLD, self.BACH)], [self.BACH["title"]] * 6)
         self.assertEqual(self.entry["since"], NOON + 60)            # the piece did not start again
+
+    def test_for_a_few_minutes_and_then_the_show_comes(self):
+        """The piece may have ended behind the old line, and nothing says so."""
+        self.assertEqual([self.look(line) for line in (self.BACH, self.OLD, self.OLD, {"note": np.NOTHING}, self.OLD, self.OLD)],
+                         [self.BACH["title"]] * 4 + ["Bachfest"] * 2)
+        self.assertEqual([self.look(line) for line in (self.OLD, self.BACH, self.OLD)], ["Bachfest"] + [self.BACH["title"]] * 2)
+        self.assertEqual(self.entry["since"], NOON + 60)
+
+    def test_an_old_line_keeps_no_piece_of_a_show_that_is_over(self):
+        self.look(self.BACH)
+        self.assertEqual(self.look(self.OLD), self.BACH["title"])
+        self.on = {**self.on, "title": "Jazz Profiles"}
+        self.assertEqual(self.look(self.OLD), "Jazz Profiles")
+
+    def test_an_old_line_does_not_make_the_piece_stay_past_its_time(self):
+        self.look(self.BACH)
+        came, longest = self.at, self.st.trait("longest_piece") * 60
+        for i in range(20):                                         # named every other look, for longer than it can last
+            self.look(self.OLD if i % 2 else self.BACH)
+            self.assertEqual(live.is_over(self.st, self.entry, self.at), self.at > came + longest)
 
     def test_a_connection_that_is_told_nothing_leaves_the_piece_that_is_on(self):
         nothing = {"note": np.NOTHING}
@@ -268,9 +345,37 @@ class FallingBack(unittest.TestCase):
     def test_it_is_believed_until_the_stream_and_the_guide_have_agreed(self):
         self.assertEqual(self.look(self.OLD), "Again")
         self.look(self.BACH)
-        self.assertEqual(self.look(self.OLD), "Bachfest")
+        self.assertEqual(self.look(self.OLD), self.BACH["title"])
         self.on = {**self.on, "title": "Jazz Profiles"}             # the next show, which it has not named
         self.assertEqual(self.look({**self.OLD, "title": "Trap Queen"}), "Trap Queen")
+
+    def test_a_line_left_out_all_through_one_show_is_an_old_one_in_the_next(self):
+        bach = lambda title: {"title": title, "artist": "Johann Sebastian Bach", "show": "BACHFEST"}
+        shown = lambda *lines: [self.look(line) for line in lines]
+        self.assertEqual(shown(bach("Air"), self.OLD, bach("Suite"), self.OLD, bach("Fugue")), ["Air", "Air", "Suite", "Suite", "Fugue"])
+        self.on = {**self.on, "end": self.at + 600}                 # its last minutes, when a line may be the next show's
+        self.assertEqual(shown(self.OLD), ["Fugue"])
+        self.on = {**self.on, "title": "Jazz Profiles", "end": NOON + 20000}
+        jazz = {"title": "The Sidewinder", "artist": "Lee Morgan", "show": "Jazz Profiles"}
+        self.assertEqual(shown(self.OLD, self.OLD, jazz, self.OLD, jazz), ["Jazz Profiles"] * 2 + ["The Sidewinder"] * 3)
+        self.on = None                                              # and where the guide knows nothing
+        self.assertEqual(self.look(self.OLD), "The Sidewinder")
+        self.at += live.STILL_NAMED
+        self.assertIsNone(self.look(self.OLD))
+        self.assertEqual(len(self.entry["sources"]["hidden"]), 1)
+
+    def test_a_show_that_came_long_before_its_time_has_its_piece_shown_once_it_is_due(self):
+        self.look(self.BACH)
+        jazz = {"title": "The Sidewinder", "artist": "Lee Morgan", "show": "Jazz Profiles"}
+        self.assertEqual([self.look(jazz) for _ in range(4)], [self.BACH["title"]] * 3 + ["Bachfest"])
+        self.on = {**self.on, "title": "Jazz Profiles"}
+        self.assertEqual(self.look(jazz), "The Sidewinder")
+
+    def test_the_lines_left_out_are_kept_to_a_number(self):
+        self.look(self.BACH)
+        for i in range(live.LINES_KEPT + 5):
+            self.look({**self.OLD, "title": f"Again {i}"})
+        self.assertEqual(len(self.entry["sources"]["hidden"]), live.LINES_KEPT)
 
     def test_an_old_line_from_this_very_show_leaves_the_piece_that_is_on(self):
         line = lambda title: {"title": title, "artist": "Johann Sebastian Bach", "show": "BACHFEST"}
@@ -383,6 +488,9 @@ class FallingBack(unittest.TestCase):
             cache._fetch(self.st)
             said["line"] = self.OLD
             cache._fetch(self.st)
+            self.assertEqual(cache._entries[self.st.slot]["info"]["title"], self.BACH["title"])
+            cache._entries[self.st.slot]["sources"]["told"] -= live.STILL_NAMED + 1
+            cache._fetch(self.st)
         self.assertEqual(cache._entries[self.st.slot]["info"]["title"], "Bachfest")
 
     def test_a_piece_kept_on_the_mac_s_card_is_not_heard_again_for_the_status_page(self):
@@ -420,6 +528,31 @@ class Unseen(unittest.TestCase):
             self.assertEqual(np.ask_feed(st), {"title": "Christmas Dreaming", "artist": "Laufey"})
         self.assertEqual(np.parse_stream_song(named("WYEP"), "La\U000e0031ufey - Silver Bells")["artist"], "Laufey")
         self.assertEqual(schedule._show(1, 2, "Early\u200b", "E\u200bva")["host"], "Eva")
+
+
+class WebSpelling(unittest.TestCase):
+    """Names with web codes, or with bytes read as the wrong alphabet, all but the last four as real feeds sent them in Dec 2026."""
+    NAMES = (("Martha Reeves &amp; The Vandellas", "Martha Reeves & The Vandellas"), ("Digital Love -&gt; Dripfield", "Digital Love -> Dripfield"),
+             ("There\x92s No Place Like Home", "There\u2019s No Place Like Home"), ("\x93T\x94 Plays It Cool", "\u201cT\u201d Plays It Cool"),
+             ("Sin\xc4\x93ad O'Connor", "Sin\u0113ad O'Connor"), ("Eric \xe2\x80\x9cthe\xe2\x80\x9d Taylor", "Eric \u201cthe\u201d Taylor"),
+             ("Simon &amp;amp; Garfunkel", "Simon & Garfunkel"), ("It&#39;s &#x22;On&#34;", "It's \"On\""),
+             ("Beyonc\u00e9\x92s", "Beyonc\u00e9\u2019s"), ("Lau&shy;fey", "Laufey"))
+    PLAIN = ("R&B", "AT&T; Live", "Rock &copy That", "A &lt B", "Bj\u00f6rk", "Se\u00f1or & Se\u00f1ora", "Mot\u00f6rhead &", "\u4e2d\u6587", "a;b&c;")
+
+    def test_names(self):
+        for sent, name in self.NAMES:
+            self.assertEqual(np.in_letters(sent), name)
+        for name in self.PLAIN:
+            self.assertEqual(np.in_letters(name), name)
+
+    def test_in_a_feed_and_in_a_stream(self):
+        st = named("KEXP")
+        for sent, name in self.NAMES:
+            with mock.patch.dict(np.FEEDS, {st.feed: lambda st, sent=sent: {"title": sent, "artist": sent, "album": sent, "show": sent, "art": "https://x/a?b&amp;c"}}):
+                info = np.ask_feed(st)
+            self.assertEqual([info[key] for key in ("title", "artist", "album")], [name] * 3)
+            self.assertEqual(info["art"], "https://x/a?b&amp;c")
+            self.assertEqual(np.parse_stream_song(named("WYEP"), f"{sent} - Silver Bells"), {"title": "Silver Bells", "artist": name})
 
 
 class Alike(unittest.TestCase):

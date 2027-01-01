@@ -4,6 +4,7 @@
 // folder and keeps its export names; nothing here changes. The contract is in web/README.md.
 import Auth from '../features/auth';
 import BottomKeys from '../features/bottom-keys';
+import Changes from '../features/changes';
 import Figures from '../features/figures';
 import Guide from '../features/guide';
 import Keys from '../features/keys';
@@ -18,6 +19,7 @@ import Screensaver, { ScreensaverWatch } from '../features/screensaver';
 import Status from '../features/status';
 import Strip from '../features/strip';
 import Tuning from '../features/tuning';
+import Welcome from '../features/welcome';
 import Wide from '../features/wide';
 
 export const features = {
@@ -37,7 +39,9 @@ export const features = {
   status: Status,
   saved: Saved,
   knobs: Knobs,
+  changes: Changes,
   figures: Figures,
+  welcome: Welcome,
 };
 
 /** Named exports a feature adds for a slot of the header. */

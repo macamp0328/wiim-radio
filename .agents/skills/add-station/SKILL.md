@@ -77,6 +77,11 @@ A new reader is a pure `parse_x` and a thin `fetch_x` in `onair/nowplaying.py`, 
   ```
 
   A good answer is `png` or `jpeg` and two equal numbers. Nothing at all means the address is wrong. Where the site has nothing better, take its best and say so in the pull request.
+- **`web_logo`**: needed where `logo` is on a company's server and not the station's own (TuneIn, Apple, SecureNet), so that no listener's browser meets that company before anything plays (#556; `tests/test_logos.py` fails without it for those three). Make a small copy of the same picture, square, 192 to 512 px, a few kB, and state it as `web_logo="logos/<call-sign>.webp"`. `logo` stays as it is: the presets hold it.
+
+  ```bash
+  magick <scratch>/logo -resize '300x300>' -strip <scratch>/logo.png && cwebp -q 85 <scratch>/logo.png -o web/public/logos/<call-sign>.webp
+  ```
 - **Traits**: only where it differs. `timing` (`none` for a feed with no start times, `length_only` where a stream's `StreamUrl` has a `duration`, and then `delay` is `Seen(NOT_APPLICABLE, ...)`), `longest_piece` (long works with no lengths), `titles_from` (`stream` where the stream names songs before the feed does), `look_lag` (where the stream is read: seconds after a title changed on an open connection that a new one is told it), `starts_behind` (the "starts behind live" that `tools/grade_now_playing.py` reports), `guide`, `feed_zone` (wherever a guide is read), `scraped`, `platform`. What was observed is a `Seen(value, "YYYY-MM-DD", how=...)`. Leave out what nobody measured: it shows as `?`, never as 0.
 - **`_look(...)`**: hue, lightness, pulse, seconds, latitude, longitude, zone, frequency, `own_signal`.
   - **hue**: one of the free ones from step 1. 15 degrees from every other, 20 from the keys beside and below it. Any hue is free of the page: only the stations have colour (#228), so there is nothing of the page's to check it against.
@@ -154,6 +159,7 @@ The logos in these pictures are stand-ins. Show him `web/.shots/tray/*-phone.png
 | File | What |
 | :--- | :--- |
 | `README.md` | the count at the top ("Seventeen stations"). The line under it, "Most of them are paid for by the people who listen", stays as it is for as long as most are: look at a new station's own page and add it to "Who pays for the new stations" in `docs/station-research.md`; its two pictures in `docs/pictures/` (the dev server's `?sample=hosted`, 427 px wide at double size); the two source tables ("Where the now-playing data comes from", "Where the programme guide comes from"), the delay table, and the lists of who gives a length |
+| `web/index.html` | only when the number of stations changes: the number in `description` and `og:description`, as a word (`tests/test_stations.py` holds it). The welcome letter counts for itself |
 | `docs/station-research.md` | the decision, the order table, and what was measured and how |
 | `docs/station-stories/`, `web/src/stories/` | the "about this station" story of a new station, made as `docs/station-stories/README.md` says (#321), or file an issue for it: without one its Last 10 simply has no line. A renamed station is renamed in `lines.ts`, `index.ts` and its story file, or its story is lost. One that leaves keeps its story |
 | `web/src/features/knobs/places.ts` | where a new station sits between the two knobs, with the reason beside it, and any programme of its guide that sounds different (#275). Opinion, Miles's to correct. Without a line the station never steps out there. A renamed station is renamed here; one that leaves may keep its line |

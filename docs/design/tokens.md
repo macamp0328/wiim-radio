@@ -274,6 +274,19 @@ sideways, a little over four keys in view. Keys are 114 px high, 131 (three line
 Under 700 px wide (#350) the column is 248 to 300 px, about three keys are in view and none is
 narrower than 87 px, the map covers the whole window, and under 650 px the strip leaves the city and the quality out.
 
+A page zoomed far in is a narrow one. Under 300 px wide the stations stand two to a row and the words of
+the bottom keys get smaller with the keys; under 270 px "Nothing playing" takes both lines of the folded
+strip, without the station that played last, and the open strip leaves the city and the quality out; under 260 px the back key has two lines; under 230 px the
+stations stand one to a row, "Last 10" has two lines, the open strip leaves its times out, a time in Last 10
+stands over its song, and the ON AIR sign is at 0.6 of its size.
+
+The other screens do the same (#580), all under 300 px. The signal map is laid out as on the smallest
+phone and drawn smaller, faces and names together (0.8, 0.66 under 245 px, 0.56 under 210), and its strip
+says the show on two lines. The screensaver's map shrinks the same way, and more while a station plays; its
+sign, bar and keys are smaller, the city leaves the station's plate, and under 210 px the line about what
+comes next goes (the Guide has it). In Saved songs the day and the keys stand over the song, in Status
+what a feed says stands under its name, and at the password Open stands under the field.
+
 **The foot of a key never moves.** The side that shows is the depth less how far the face is down,
 so a key goes into its place and no neighbour, gap or row shifts.
 
@@ -395,8 +408,13 @@ What comes in with a motion leaves with one, about twice as fast (Miles, 26 Dec 
 | A screen opened from another | `grow` over the old one, which lies still under it until then | |
 | A toast | `toastIn`, 0.3 s. New words on one that is up: the plate stays and dips 3 px | `toastOut`, 0.15 s |
 | "Signal lost" | `player-rise`, 0.3 s, out of a slot over the bottom keys | `player-sink`, 0.15 s, back into it |
+| The welcome letter | 0.62 s, from 0.7 s after the deck, out of the strip or the foot of the column | 0.27 s, from wherever it is. Let go early by a finger, it springs back in 0.26 s |
 
 A new song joins Last 10 at its top: the lines slide down to make room, 0.3 s.
+
+The creature on that letter takes about 5 s, once: up on the edge, a jump to the words, one stroke through them in 0.7 s, the red
+words one by one, and back to the edge, where it sits for 9 s. Anything that hides the letter, or breaks its lines elsewhere, ends the act with
+the words written. Under "reduce motion" the letter is simply there, all of it written, and gone at once.
 
 A little figure ducks behind its ledge in 0.09 s and comes up in 0.22 s (0.32 s for one that only peeks). Its jumps are
 one curve, as of something thrown; caught in the air it drops to the nearest ledge within 0.18 s. Its feet are 5 px down a

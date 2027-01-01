@@ -54,8 +54,8 @@ from tools import release
 
 BEFORE = package.BUILD / "before.json"      # what AWS ran, for the way back
 # What Auto Release commits by itself after a merge (tools/release.py). The site is made of none of it, but for the
-# version's name, so such a commit is as well tested as the one under it.
-RELEASED = ("CHANGELOG.md", "changelog.d/", release.webbuild.FOLDER + "/")
+# version's name and a few words for listeners (release.py checks those itself), so such a commit is as well tested as the one under it.
+RELEASED = ("CHANGELOG.md", "changelog.d/", release.webbuild.FOLDER + "/", release.LISTENERS)
 CHECK_SECRET = "ONAIR_CHECK_SECRET"         # its name in GitHub's environment and in the Pages project
 CHECK_HEADER, GATE_HEADER = "x-onair-check", "x-onair-gate"     # as in web/functions/api/[[path]].ts
 UNSEEN = ("NOT CHECKED: the stations and songs. Cloudflare challenged this machine at the domain, and the Pages address did not take "
@@ -138,10 +138,11 @@ def git(*args: str, root: Path = ROOT) -> str:
 
 def line_of(tip: str, root: Path = ROOT) -> List[Tuple[str, bool]]:
     """The commits of main, newest first, and whether each is only what Auto Release commits. A merge counts as all it
-    brought in."""
+    brought in. The words for listeners are a release's only beside its change log: alone, somebody put a word right by hand."""
     said = git("log", "--first-parent", "--diff-merges=first-parent", "--name-only", "--format=%x01%H", "-n", str(FAR), tip, root=root)
     found = [part.split("\n") for part in said.split("\x01")[1:]]
-    return [(commit, any(names) and all(name.startswith(RELEASED) for name in names if name)) for commit, *names in found]
+    return [(commit, any(names) and all(name.startswith(RELEASED) for name in names if name)
+             and (release.LISTENERS not in names or "CHANGELOG.md" in names)) for commit, *names in found]
 
 
 def tested(runs: Sequence[Mapping[str, Any]]) -> Set[str]:

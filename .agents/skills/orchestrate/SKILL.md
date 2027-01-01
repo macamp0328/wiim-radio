@@ -17,7 +17,7 @@ Follow these without asking again. What he says in the current conversation wins
 | --- | --- |
 | Who merges | You do, once checks pass and the review is clean. Stop and ask first when the change touches playback or presets. |
 | How many workers | 4 at a time (Miles, 24 Dec 2026). Start nothing new at 85% of the weekly limit, and tell him. |
-| Models | Haiku, Sonnet and Opus, picked by the size of the job (below). |
+| Models | Haiku, Sonnet, Opus and Fable, picked by the size of the job (below). |
 | Review items | All fixed, nits too. A worker may decline one with a written reason on the pull request, and you check the reason. |
 | Review did not run, or 4 rounds and still new items | You review it yourself and settle it. Ask him only about a real choice. |
 | New findings | A bug in the same code is fixed in the same pull request. Everything else becomes an issue. |
@@ -60,6 +60,7 @@ The app takes `user_asked` only in a turn that Miles's own message began. In a t
 | Haiku 5.5 (`claude-haiku-5-5`) | Wording, docs, a fix of a few lines whose place is known |
 | Sonnet 5.6 (`claude-sonnet-5-6`) | The normal choice |
 | Opus 5.6 (`claude-opus-5-6`) | Large or risky: playback, presets, sign-in, secrets, the updater, release jobs |
+| Fable 5.2 (`claude-fable-5-2`) | The hard parts of a run (Miles, 30 Dec 2026) |
 
 If a worker fails twice at the same thing, start again one model up instead of sending a third hint.
 

@@ -83,7 +83,7 @@ export interface Station {
   page_quality?: string;
   /** The direct stream address (what "This phone" plays). */
   url: string;
-  /** The station's logo address, or empty. Check it with `safeHref` before using it. */
+  /** The station's logo address (a whole one, or `logos/...` of the page's own), or empty. Check it with `safeHref`. */
   logo: string;
   look: Look | null;
   /**
@@ -354,6 +354,14 @@ export interface StatusAnswer {
     saved: number;
     waiting: number;
   };
+}
+
+/** `GET /build.json`: what the build of this page says of itself. The release writes it beside the page. */
+export interface BuildAnswer {
+  commit: string;
+  /** The newest version when it was built ('v250') and its day ('2026-12-30'). Builds from before #573 have neither. */
+  version?: string;
+  date?: string;
 }
 
 /** `GET /api/version`: which code is running. */

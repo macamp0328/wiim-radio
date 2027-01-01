@@ -114,7 +114,7 @@ export default defineBench({
     {
       name: 'Casting: a TV that a phone cannot turn',
       sample: 'hosted',
-      render: casting({ phase: 'on', volume: null }),
+      render: casting({ phase: 'on', volume: 'fixed' }),
     },
     {
       name: 'Casting: looking for the TV',

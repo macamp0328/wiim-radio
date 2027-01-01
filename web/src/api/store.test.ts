@@ -1223,6 +1223,22 @@ describe('polling', () => {
     expect(store.getSnapshot().stations).toEqual([]);
   });
 
+  it.each([[{}], [[]], ['ok'], [null], [{ error: 'x' }], [{ stations: null }]])(
+    'takes an answer that is no lineup (%j) for none',
+    async (body: unknown) => {
+      let data: unknown = body;
+      const store = createStoreOn(
+        fakeClient({ now: async () => ({ ok: true, data: data as NowAnswer }) }),
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      expect(store.getSnapshot().connection).toBe('down');
+      data = fixedNow();
+      await vi.advanceTimersByTimeAsync(FIRST_RETRY_MS[0] as number);
+      expect(store.getSnapshot().connection).toBe('ok');
+      expect(store.getSnapshot().stations.length).toBeGreaterThan(0);
+    },
+  );
+
   it('asks again soon while it has nothing to show, then only as often as ever', async () => {
     let asks = 0;
     const store = createStoreOn(

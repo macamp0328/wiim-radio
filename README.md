@@ -82,15 +82,21 @@ The front is a deck, like a portable radio:
   it returns to the box. Tap the logo for the screensaver. Many songs have no cover, and one can come
   up to a minute after the song starts.
 - **Last 10**, **Save**, **Share**, **Guide** and **Stop** are the keys along the bottom. **Stop**
-  stays in the same corner over every screen that covers them (More, Round the back, Status, Saved songs,
+  stays in the same corner over every screen that covers them (More, What changed, Round the back, Status, Saved songs,
   the map, the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.
-- **More**, at the top, is the back of the radio: **Round the back**, **Screensaver**, **Signal map**, the streamers,
+- **More**, at the top, is the back of the deck: **Round the back**, **Screensaver**, **Signal map**, **What changed**, the streamers,
   **Open the status page**, **Saved songs**, **Bigger keys and text**, **Button sounds** and
-  **Little figures**. The public site also has **Even out loud stations**.
+  **Little figures**. The public site also has **Even out loud stations** and **What is this?**, which brings the welcome letter back.
 - **Round the back** (on the Mac's page only, for now): two knobs and a speaker. One knob goes from a cup of tea to a
   boilermaker, the other from a tune you know to "What is this?", and three stations step out; **Talk** brings out whoever
   is talking instead. Drag a knob or tap a side of it. Tapping a face shows what it has on; only **Play** changes the
   station. Where each one sits is hand-picked opinion, and some programmes move their station while they are on.
+- **What changed**, in More: a short list of what a listener might have noticed, newest first, and one line that says which version
+  the page is and from what day. A small dot on its row says there is something on it that this device has not seen. The full
+  record is `CHANGELOG.md`.
+- **The welcome letter** (public site only): on a first visit a handwritten page comes up out of the strip and says what
+  this is, and a small stick creature corrects it with a red pen. Every key beside it plays meanwhile. **Fair enough**, a pull
+  downwards or Escape puts it away, and it does not come back by itself. This device remembers that it has been seen.
 - **Little figures**: once in a long while a small stick creature with a big head turns up on the deck, does one thing
   and is gone again. There is never more than one, for less than half a minute; the first comes a minute or more after you
   arrive and the next 6 to 15 minutes later, and only while something plays. One goes for a walk along the station keys
@@ -120,6 +126,8 @@ The front is a deck, like a portable radio:
   finger put down to stop a turning dial only stops it, however long it stays, and so does one put
   down on any keys that are still scrolling. This phone or
   computer remembers the choice. With "reduce motion" on, it is a plain list.
+- The browser's own zoom works too: far in, the stations stand two to a row and then one, so that every name
+  is whole, and the other screens fit too.
 
 The deck is the same on every screen. A laptop, or a phone or tablet turned on its side, adds a
 narrow column on the right: the **Guide**, the next three hours of every station, each show a bar as
@@ -314,7 +322,9 @@ page say the signal is lost, with **Try again**, and ask whether you just turned
 
 The site is open in every country, but some stations choose where they can be heard. One that never
 starts says **Not reaching you**: it is likely your location or your VPN, or it is just having a bad
-day. A browser cannot tell which, so try another station.
+day. A browser cannot tell which, so try another station. On the map, the guide, the screensaver or over
+a list of songs, a short message says it instead. The stations under the paper can be scrolled clear of
+it, and Escape on a keyboard puts it away.
 
 A page left open picks up a newer version by itself the next time you come back to it, without a
 word. Never while your phone is playing, or within an hour of a pause, or while you are in the
@@ -376,7 +386,8 @@ stops reporting songs overnight. There is no Save or Share then (the song is sti
 
 How close it can be depends on what the station says:
 
-- KUTX, The Current, WYEP and WWOZ give each song's length.
+- KUTX, The Current, WYEP and WWOZ give each song's length. Where KUTX stops naming a song well before its end, as
+  it does when a new show begins, the song stays until it is nearly over.
 - For KEXP, WXPN, WXYC, KXLU, WMSE and 104.5 Dave FM the length is looked up. A longer take than the
   one found leaves the key while still playing, and a shorter one stays up after it has ended.
 - WNCU's stream gives most songs' length.
@@ -762,5 +773,6 @@ On Air is free software under the [GNU Affero General Public License, version 3.
 (AGPL-3.0).
 
 Station names, logos, streams and song data belong to their owners. This project is not
-affiliated with, or endorsed by, any of them. The third-party code and fonts in the built page
+affiliated with, or endorsed by, any of them. The small copies of a few stations' logos in
+`web/public/logos/` are theirs, held only to name them, and the licence above does not cover them. The third-party code and fonts in the built page
 keep their own licenses, listed in the `THIRD-PARTY-NOTICES.txt` the build puts beside it.

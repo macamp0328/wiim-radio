@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
 import {
   type CastView,
   deviceWord,
@@ -12,7 +12,7 @@ import {
 } from '../../api';
 import { CastName, Key, Led, Panel, PlayIcon, stationStyle, useReducedMotion } from '../../theme';
 import { TuningSweep, useCatchingUp, useTunedOnAir } from '../tuning';
-import { CoverBox } from './CoverBox';
+import { CoverBox, useHandOn } from './CoverBox';
 import { type Cover, coverOf, useBox } from './cover';
 import { Tape, type TapePhase } from './Tape';
 import './strip.css';
@@ -133,8 +133,9 @@ export default function Strip({ sweep, saverKey = true }: StripProps) {
             now={now}
             saverKey={saverKey}
             catching={catching}
-            square={
+            square={(focus) => (
               <CoverBox
+                focus={focus}
                 box={box}
                 up={up}
                 place={square}
@@ -143,7 +144,7 @@ export default function Strip({ sweep, saverKey = true }: StripProps) {
                   else if (shows && !taped) setTaped({ cover: shows, phase: 'on' });
                 }}
               />
-            }
+            )}
             // On a TV the line that says so needs the room.
             quality={
               onAir.place === 'tv'
@@ -209,6 +210,35 @@ function OnTv({ cast }: { cast: CastView }) {
   );
 }
 
+/**
+ * Where the station's picture was: the one place on the strip where a key of 40 px or more lies on no
+ * words, and nothing has to move for it.
+ */
+function PlayKey({
+  onPlay,
+  label,
+  focus,
+}: {
+  onPlay: () => void;
+  label: string;
+  focus: RefObject<boolean>;
+}) {
+  return (
+    <Key
+      ref={useHandOn<HTMLButtonElement>(focus)}
+      className="strip-play"
+      depth="flat"
+      stack
+      flush
+      onClick={onPlay}
+      aria-label={label}
+    >
+      <PlayIcon size={18} />
+      Play
+    </Key>
+  );
+}
+
 function Filled({
   row,
   square,
@@ -221,8 +251,8 @@ function Filled({
   tv,
 }: {
   row: StationRow;
-  /** The box with the logo and the cover. */
-  square: ReactNode;
+  /** The box with the logo and the cover, which is told whether the keyboard was on Play. */
+  square: (focus: RefObject<boolean>) => ReactNode;
   state: StripState;
   now: number;
   saverKey: boolean;
@@ -235,6 +265,8 @@ function Filled({
   /** The sound is on the TV this phone casts to. */
   tv: CastView | null;
 }) {
+  // It lives as long as the strip is open: folded, nobody's place is kept.
+  const focus = useRef(false);
   const playing = state === 'playing';
   const song = isSong(row);
   // A stale feed shows its last good answer, whose song is long over: no bar for it.
@@ -254,21 +286,13 @@ function Filled({
     <>
       <div className="strip-main">
         {play ? (
-          // Where the station's picture was: the one place on the strip where a key of 40 px or
-          // more lies on no words, and nothing has to move for it.
-          <Key
-            className="strip-play"
-            depth="flat"
-            stack
-            flush
-            onClick={play}
-            aria-label={`Play ${row.name} on ${tv ? 'your TV' : `this ${deviceWord()}`}`}
-          >
-            <PlayIcon size={18} />
-            Play
-          </Key>
+          <PlayKey
+            onPlay={play}
+            label={`Play ${row.name} on ${tv ? 'your TV' : `this ${deviceWord()}`}`}
+            focus={focus}
+          />
         ) : (
-          square
+          square(focus)
         )}
         <div className="strip-body">
           <div className="strip-id">

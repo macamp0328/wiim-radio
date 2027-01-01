@@ -11,6 +11,88 @@ GitHub Release. `python3 release.py` checks both and manages releases.
 
 Planned ideas and open tasks live in GitHub Issues, not here.
 
+## v257 (31 Dec 2026): The last screens can be read on a page zoomed far in
+
+- Fixed: at a browser zoom of 150% and more on a phone, the signal map keeps every station's face and name in its frame. The screensaver's clock no longer lies on the ON AIR sign, and the song and who is choosing it fit under the map. At 200% the line about what comes next gives way; the Guide has it.
+- Fixed: at the same zoom, Saved songs and Status no longer write a word one letter to a line, and the password field is wide enough to type in (#580).
+
+## v256 (31 Dec 2026): Cards that keep their song
+
+- Fixed: WKCR's card no longer loses its piece for half a minute and then shows the same piece again. An old line from another show, which the station's stream gives now and then, put the show's name there. The piece now stays through it, for three minutes at most (#567).
+- Fixed: KUTX's card no longer drops the song that is playing when a new show begins on the hour, up to three minutes before its end (#568).
+- Fixed: The Drop's card no longer shows the programme when the next song has already begun behind a few seconds of the show's name (#568).
+
+## v255 (31 Dec 2026): A page for what changed
+
+- New: **What changed**, a screen behind More (`#/changes`): a short list for listeners, newest first, not this file. One line on it says which version the page is and from what day (#573).
+- New: a small dot on its row in More while there is something on it that this device has not seen. The privacy page says that this is remembered.
+- Changed: a fragment in `changelog.d/` may end with `For listeners:` and a line or two. The release puts them on that page, so nobody writes a second log by hand.
+
+## v254 (31 Dec 2026): A letter for first-time visitors
+
+- New: the first time you open the public site, a handwritten letter comes up out of the strip and says what this is. A small stick creature disagrees with one line, crosses it out and writes a better one in red. Every station key beside it plays meanwhile. Press "Fair enough" or pull it down and it is gone for good (#571).
+- New: "What is this?" in More, on the public site, brings the letter back.
+- Changed: what a search engine or a shared link says about the site is now the letter's own plain sentence.
+
+## v253 (31 Dec 2026): The last stations are in reach under "Not reaching you", and a page zoomed far in can be read
+
+- Fixed: while the "Not reaching you" paper is up, the last stations can be scrolled clear of it. Nothing moves when it goes. Escape on a keyboard puts it away.
+- Fixed: with a keyboard, Play on the now-playing strip and both Try again keys no longer lose your place when they go.
+- Fixed: at a browser zoom of 150% and more on a phone, station names were cut to a letter or two. The stations now stand two to a row, then one, and the words on the bottom keys, the back key and "Nothing playing" fit.
+
+## v252 (31 Dec 2026): The page is lighter on the phone, and the first tap answers at once
+
+- Changed: the ON AIR light glows as before, with far less work for the phone while a station plays. That should be kinder to the battery.
+- Fixed: the very first tap on a key no longer waits while the browser sets up its sound. In browsers that allow it, such as Chrome on Android, that now happens in a quiet moment after the page has opened. On an iPhone it is as before.
+- Fixed: the Guide opens more smoothly. It no longer works out how to write a time again for every show.
+
+## v251 (31 Dec 2026): A station that will not play says so on every screen
+
+- New: when a station fails while the map, the guide, the screensaver or a list of songs covers the deck, a short message says so: "KEXP is not reaching you. Try another station". Before, only the deck said it, underneath. The map and the screensaver go on saying it until you pick another.
+- Fixed: coming back to the page on a phone that allows no sound without a tap no longer downloads the station's stream in silence.
+- Fixed: an address that was cut short in a message (one that ends in "%") opened an empty page. It now opens the deck, or the list of songs.
+- Fixed: "Travel with Rick Steves" and "The Middle with Jeremy Hobson" keep their whole name on the now-playing strip.
+- Fixed: an answer from the server that is not a list of stations now says "Could not reach On Air" and is asked for again, where the page stayed empty.
+
+## v250 (30 Dec 2026): Truer names on the cards, and sooner
+
+- Fixed: The Current's names with an & or quotation marks in them are whole again: "Pancho & Lefty", David Bowie's "Heroes". They came out cut short or with codes in them, on the card, in the last 10 and in saved songs. The same goes for its hosts and shows. A talk listed there is no longer given to the artist of the song before it.
+- Fixed: if The Current ever changes its page, that can no longer hold up every other station for half a minute.
+- Fixed: WNXP, WNCU and The Drop naming themselves in their stream is not taken for a song. And bands with names such as "!!!" and "The The" are no longer dropped on the stations that had this rule already.
+- Fixed: codes that some stations send in names, such as "&amp;" for &, and apostrophes that went missing, are put right on every station.
+- Fixed: on WKCR an old line from another show, left out all through one show, no longer goes on the card and in the last 10 when the next show begins.
+- Changed: on the public site each station's card is written as soon as that station answers. One slow station held back all the others, so a new song could show about 25 seconds late.
+- Fixed: a fault of On Air's own table is no longer shown on the status page as a station's fault.
+- Fixed: a site that says no just after a round has ended is now left alone as it asked, and not asked again a minute later.
+
+## v249 (30 Dec 2026): Casting: Stop stops the TV, and the phone keeps up with it
+
+- Fixed: **Stop** stops the TV when casting from an Android phone. Chrome on Android drops empty values from messages, so the TV was sent a Stop it could not read (#334).
+- Fixed: after a reload, or a while in another app, the phone hears the TV again. It used to stay on "tuning" while the TV had long changed the station, and then lose the TV (#334).
+
+## v248 (30 Dec 2026): Share and Last 10 answer from memory for a few seconds
+
+- Changed: on the public site, Share and Last 10 use what the site read a moment ago, as the cards already do, so they answer sooner and the table is read less. A new song still shows in Last 10 as soon as it is on the card.
+- Fixed: when YouTube fails to look a song up, the site leaves that song alone for five minutes. The day's searches are then still there for other songs.
+- Changed: `/orchestrate` lists Fable 5.2 for the hard parts of a run.
+
+## v247 (30 Dec 2026): WFMT's story says where to give
+
+- Added: the story of WFMT now ends with a link to the station's own giving page. Miles opened it by hand, along with those of WFMU, WWOZ, WYEP, WMSE, WXPN and The Drop, where On Air's tools could not tell for sure that the page was the right one (#173).
+
+## v246 (30 Dec 2026): Casting: no volume control where it does nothing
+
+- Fixed: on a TV that plays through a stereo, "TV volume" did nothing. After one try it now makes way for a line that says to use the TV's own remote (#395).
+- New: the TV's diary (`python3 -m tools.cast_trail`) also notes how many phones it has and what it was asked for, never who, so that a lost cast can be looked into (#334).
+
+## v245 (30 Dec 2026): A slow Wi-Fi no longer shows every speaker as off
+
+- Fixed: when the Mac's Wi-Fi was slow, the house page could say every speaker was off for a few seconds while the music played on. A speaker is now shown as off only after it misses two or three looks in a row (#548). One you really switch off can take one look longer to show as off.
+
+## v244 (30 Dec 2026): Station logos no longer come from other companies
+
+- Changed: the logos of KUTX, WFMU, WKCR, WMSE, KALX, The Drop and Dave FM are the same pictures, now kept by On Air itself. Opening the site no longer makes a listener's browser ask TuneIn, Apple or SecureNet for a logo before anything is played (#556). The speakers' presets keep the artwork they had.
+
 ## v243 (30 Dec 2026): AI training programs are turned away
 
 - Changed: Cloudflare now refuses programs that collect pages to train AI, Meta's too, instead of asking them to stay away. An AI

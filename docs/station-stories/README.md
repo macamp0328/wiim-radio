@@ -44,13 +44,13 @@ they say, so open them by hand:
 
 | Link | What happened |
 | --- | --- |
-| WWOZ, <https://www.wwoz.org> and <https://www.wwoz.org/donate/> | wwoz.org refuses the tool (403 on its about page), so neither was seen |
+| WWOZ, <https://www.wwoz.org> | Refuses the tool (403 on its about page) |
 | WFMT, <https://www.wfmt.com> | Refused (403) |
-| WKCR, <https://www.wkcr.org> | Sends on to `cc-seas.columbia.edu/wkcr/`, which refused (403) |
-| WMSE giving, <https://wmse.org/give> | Sends on to a form at `wmse.secureallegiance.com`, which refused (403) |
-| WYEP giving, <https://www.wyep.org/donate> | Sends on to a form at `wyep.secureallegiance.com`, which refused (403) |
-| WXPN giving, <https://xpn.org/donate> | Sends on to `giving.xpn.org`, which showed the tool only "Welcome to LWC Communities!" |
-| WFMU giving, <https://pledge.wfmu.org/donate> | The address WFMU's own buttons use, but the tool saw only a "Thanks!" screen and no form |
+
+**Opened by hand by Miles on 30 Dec 2026, and they looked right** (#173): the giving pages of WFMU, WWOZ, WFMT, WYEP, WMSE and WXPN,
+which refused the tool or did not show it enough, that of The Drop, which the tool read but which does not name the station, and
+WKCR's front page. The story of WKCR has no giving link yet:
+the address of its giving page is still to be found. WXYC and Dave FM have none, as none was found.
 
 KXLU's <https://kxlu.com/donate/> is its own page, a shop in which the gift is one item ("Monetary
 Donations", on a Loyola Marymount University store).

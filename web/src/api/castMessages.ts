@@ -113,7 +113,8 @@ export function readTvState(message: unknown): TvState | null {
 export function readPhoneMessage(message: unknown): PhoneMessage | null {
   const said = open(message);
   if (!said || !isCount(said.v) || !isName(said.client)) return null;
-  const { v, client, n, name } = said;
+  // A Stop has no name by the time it is here: Chrome on Android takes every null out of a message on its way.
+  const { v, client, n, name = null } = said;
   if (said.type === 'hello') return { type: 'hello', v, client };
   if (said.type !== 'want' || !isCount(n) || (name !== null && !isName(name))) return null;
   return { type: 'want', v, client, n, name };

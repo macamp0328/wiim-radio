@@ -281,6 +281,21 @@ class Totals(Pages):
             self.says(B, 0, app=two)                    # nobody knows this one
             write.assert_not_called()
 
+    def test_only_so_many_unknown_stops_are_looked_for_at_once(self):
+        self.counts()
+        with mock.patch.object(self.store, "heard", wraps=self.store.heard) as look:
+            for n in range(listeners.STOPS_LOOKED_FOR + 5):
+                self.says(f"{n:032x}", 0)
+            pages = {call.args[1] for call in look.call_args_list}
+            self.assertEqual(len(pages), listeners.STOPS_LOOKED_FOR)
+        one, two = self.api, self.make()
+        self.later(listeners.REUSE)
+        self.counts()
+        self.says(A, 1, app=two)
+        self.says(A, 0, app=one)                        # a few seconds later there is room again
+        self.api = self.make()
+        self.assertEqual(self.counts(), {})
+
     def test_a_row_from_before_the_totals_still_counts(self):
         self.store.put_listening(int(NOW // listeners.BUCKET), A, {"slot": 1, "at": NOW - 5}, NOW + listeners.KEPT)
         self.assertEqual(self.counts(), {1: 1})
