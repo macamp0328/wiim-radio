@@ -5,3 +5,14 @@
 {"station": "WKCR 89.9", "kind": "doubted", "at": 1798763755, "doubted": 52, "scored": true}
 {"station": "WKCR 89.9", "kind": "ahead", "at": 1798763763, "seconds": 3.2}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798763755, "seconds": 2389, "right": 2329}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798773504, "show": "", "seconds": 68, "right": 68}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798773573, "show": "", "seconds": 384, "right": 354, "counted": true, "stream": -32, "card": 29, "timed": 13}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798773958, "show": "", "seconds": 259, "right": 230, "counted": true, "stream": -32, "card": 4, "timed": -12}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798774217, "show": "", "seconds": 297, "right": 280, "counted": true, "stream": -32, "card": 15, "timed": -1}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798774514, "show": "", "seconds": 320, "right": 300, "counted": true, "stream": -32, "card": 18, "timed": 2}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798774834, "show": "", "seconds": 291, "right": 262, "counted": true, "stream": -32, "card": 28, "timed": 13}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798775125, "show": "", "seconds": 174, "right": 166, "counted": true, "stream": -32, "card": 7, "timed": -9}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798775299, "show": "", "seconds": 253, "right": 238, "counted": true, "stream": -32, "card": 13, "timed": -3}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798775553, "show": "", "seconds": 349, "right": 318, "counted": true, "stream": -32, "card": 29, "timed": 13}
+{"station": "WYEP 91.3", "kind": "ahead", "at": 1798773512, "seconds": 32.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798773502, "seconds": 2389, "right": 2389}
