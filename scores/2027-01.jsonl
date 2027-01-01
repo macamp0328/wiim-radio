@@ -115,3 +115,16 @@
 {"station": "The Drop 104.7", "kind": "song", "at": 1798829564, "show": "Radiant Soul Express with DJ Bella Scratch", "seconds": 169, "right": 148, "counted": true, "stream": -10, "card": 20, "timed": -4}
 {"station": "The Drop 104.7", "kind": "ahead", "at": 1798827344, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798827335, "seconds": 2389, "right": 2389}
+{"station": "The Current", "kind": "song", "at": 1798837905, "show": "Top 89 of 2026 with host Mac Wilson", "seconds": 135, "right": 135}
+{"station": "The Current", "kind": "song", "at": 1798838044, "show": "Top 89 of 2026 with host Mac Wilson", "seconds": 170, "right": 138, "counted": true, "stream": -10, "source": 22, "gap": 59, "card": 30, "timed": 9}
+{"station": "The Current", "kind": "song", "at": 1798838302, "show": "Top 89 of 2026 with host Mac Wilson", "seconds": 183, "right": 170, "counted": true, "stream": -10, "source": 4, "gap": 58, "card": 12}
+{"station": "The Current", "kind": "song", "at": 1798838486, "show": "Top 89 of 2026 with host Mac Wilson", "seconds": 268, "right": 228, "counted": true, "stream": -10, "source": -20, "gap": 58, "card": 37, "timed": 17}
+{"station": "The Current", "kind": "song", "at": 1798838756, "show": "Top 89 of 2026 with host Mac Wilson", "seconds": 179, "right": 170, "counted": true, "stream": -10, "source": 29, "gap": 59, "card": 7, "timed": -13}
+{"station": "The Current", "kind": "song", "at": 1798838993, "show": "Top 89 of 2026 with host Mac Wilson", "seconds": 205, "right": 192, "counted": true, "stream": -10, "source": 32, "gap": 58, "card": 10}
+{"station": "The Current", "kind": "song", "at": 1798839201, "show": "Top 89 of 2026 with host Mac Wilson", "seconds": 193, "right": 178, "counted": true, "stream": -10, "source": -16, "gap": 59, "card": 12, "timed": -8}
+{"station": "The Current", "kind": "song", "at": 1798839394, "show": "Top 89 of 2026 with host Mac Wilson", "seconds": 267, "right": 236, "counted": true, "stream": -10, "source": 33, "gap": 58, "card": 29, "timed": 9}
+{"station": "The Current", "kind": "song", "at": 1798839718, "show": "Top 89 of 2026 with host Mac Wilson", "seconds": 230, "right": 222, "counted": true, "stream": -10, "source": 27, "gap": 58, "card": 5, "timed": -28}
+{"station": "The Current", "kind": "song", "at": 1798839948, "show": "Top 89 of 2026 with host Mac Wilson", "seconds": 230, "right": 212, "counted": true, "stream": -10, "source": 38, "gap": 59, "card": 15, "timed": -6}
+{"station": "The Current", "kind": "song", "at": 1798840179, "show": "Top 89 of 2026 with host Mac Wilson", "seconds": 123, "right": 123, "counted": true, "stream": -10, "source": 46, "gap": 58, "card": -4, "timed": 4}
+{"station": "The Current", "kind": "ahead", "at": 1798837913, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798837904, "seconds": 2389, "right": 2389}
