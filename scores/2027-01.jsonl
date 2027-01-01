@@ -74,3 +74,26 @@
 {"station": "WXPN 88.5", "kind": "song", "at": 1798808157, "show": "WXPN Morning Show with Kristen Kurtis, Bob Bumbera", "seconds": 185, "right": 168, "counted": true, "stream": -10, "source": 5, "gap": 22, "card": 15}
 {"station": "WXPN 88.5", "kind": "ahead", "at": 1798805952, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798805942, "seconds": 2389, "right": 2389}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798816467, "show": "The Morning Show with John Richards", "seconds": 181, "right": 181}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798816850, "show": "The Morning Show with John Richards", "seconds": 130, "right": 88, "counted": true, "stream": -10, "source": 29, "gap": 58, "card": 39}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798816981, "show": "The Morning Show with John Richards", "seconds": 181, "right": 170, "counted": true, "stream": -10, "source": -2, "gap": 28, "card": 8}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798817163, "show": "The Morning Show with John Richards", "seconds": 212, "right": 200, "counted": true, "stream": -10, "source": -4, "gap": 31, "card": 6}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798817376, "show": "The Morning Show with John Richards", "seconds": 180, "right": 180, "counted": true, "stream": -10, "source": -16, "gap": 35, "card": -6}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798817696, "show": "The Morning Show with John Richards", "seconds": 239, "right": 224, "counted": true, "stream": -10, "source": 3, "gap": 30, "card": 13}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798817936, "show": "The Morning Show with John Richards", "seconds": 220, "right": 200, "counted": true, "stream": -10, "source": -16, "gap": 34, "card": 14}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798818156, "show": "The Morning Show with John Richards", "seconds": 266, "right": 266, "counted": true, "stream": -10, "source": -17, "gap": 22, "card": -7}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798818576, "show": "The Morning Show with John Richards", "seconds": 159, "right": 124, "counted": true, "stream": -10, "source": 4, "gap": 54, "card": 34}
+{"station": "KEXP 90.3", "kind": "song", "at": 1798818736, "show": "The Morning Show with John Richards", "seconds": 123, "right": 0, "counted": true, "stream": -10}
+{"station": "KEXP 90.3", "kind": "ahead", "at": 1798816469, "seconds": 10.0}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798816488, "show": "Celia Gregory", "seconds": 336, "right": 312}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798816825, "show": "Celia Gregory", "seconds": 215, "right": 168, "counted": true, "stream": -10, "card": 45}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798817040, "show": "Celia Gregory", "seconds": 325, "right": 314, "counted": true, "stream": -10, "card": 10}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798817365, "show": "Celia Gregory", "seconds": 208, "right": 162, "counted": true, "stream": -10, "card": 44}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798817574, "show": "Celia Gregory", "seconds": 143, "right": 126, "counted": true, "stream": -10, "card": 15}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798817718, "show": "Celia Gregory", "seconds": 237, "right": 184, "counted": true, "stream": -10, "card": 52}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798817955, "show": "Celia Gregory", "seconds": 296, "right": 240, "counted": true, "stream": -10, "card": 55}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798818251, "show": "Celia Gregory", "seconds": 179, "right": 118, "counted": true, "stream": -10, "card": 58}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798818430, "show": "Celia Gregory", "seconds": 200, "right": 138, "counted": true, "stream": -10, "card": 59}
+{"station": "WNXP 91.1", "kind": "song", "at": 1798818630, "show": "Celia Gregory", "seconds": 229, "right": 188, "counted": true, "stream": -10, "card": 39}
+{"station": "WNXP 91.1", "kind": "ahead", "at": 1798816469, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798816459, "seconds": 2389, "right": 2389}
