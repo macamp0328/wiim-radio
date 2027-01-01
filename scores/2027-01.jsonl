@@ -27,3 +27,27 @@
 {"station": "WNCU 90.7", "kind": "song", "at": 1798786833, "show": "Jazz Network Overnight", "seconds": 171, "right": 138, "counted": true, "stream": -4, "card": 31, "timed": 10}
 {"station": "WNCU 90.7", "kind": "ahead", "at": 1798784613, "seconds": 3.6}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798784605, "seconds": 2389, "right": 2389}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798794959, "show": "KUTX Music Mix", "seconds": 6, "right": 6}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798795052, "show": "KUTX Music Mix", "seconds": 126, "right": 120, "counted": true, "stream": -32, "source": -7, "gap": 19, "card": 4}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798795179, "show": "KUTX Music Mix", "seconds": 152, "right": 124, "counted": true, "stream": -31, "source": 6, "gap": 20, "card": 27}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798795449, "show": "KUTX Music Mix", "seconds": 75, "right": 46, "counted": true, "stream": -31, "source": 17, "gap": 25, "card": 27}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798795524, "show": "KUTX Music Mix", "seconds": 193, "right": 150, "counted": true, "stream": -31, "source": 21, "gap": 22, "card": 42}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798795805, "show": "KUTX Music Mix", "seconds": 396, "right": 362, "counted": true, "stream": -31, "source": 1, "gap": 22, "card": 31}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798796214, "show": "KUTX Music Mix", "seconds": 144, "right": 130, "counted": true, "stream": -31, "source": -8, "gap": 21, "card": 12}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798796359, "show": "KUTX Music Mix", "seconds": 151, "right": 132, "counted": true, "stream": -31, "source": 7, "gap": 19, "card": 17}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798796579, "show": "KUTX Music Mix", "seconds": 194, "right": 180, "counted": true, "stream": -32, "source": 6, "gap": 18, "card": 7}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798796774, "show": "KUTX Music Mix", "seconds": 209, "right": 204, "counted": true, "stream": -31, "source": -9, "gap": 20, "card": -9}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798797229, "show": "KUTX Music Mix", "seconds": 91, "right": 91, "counted": true, "stream": -32, "source": -23, "gap": 89, "card": -13}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798797333, "show": "KUTX Music Mix", "seconds": 12, "right": 0}
+{"station": "KUTX 98.9", "kind": "ahead", "at": 1798794954, "seconds": 32.0}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798795155, "show": "Mish Mosh Radio with Grant S", "seconds": 129, "right": 106}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798795284, "show": "Mish Mosh Radio with Grant", "seconds": 202, "right": 188, "counted": true, "stream": -4, "source": 22, "gap": 20, "card": 12, "timed": -10}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798795501, "show": "Mish Mosh Radio with Grant S", "seconds": 315, "right": 250, "counted": true, "stream": -4, "source": 45, "gap": 57, "card": 35, "timed": -4}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798795978, "show": "Mish Mosh Radio with Grant S", "seconds": 301, "right": 270, "counted": true, "stream": -4, "source": 48, "gap": 54, "card": 8}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798796283, "show": "Mish Mosh Radio with Grant S", "seconds": 144, "right": 110, "counted": true, "stream": -4, "source": 43, "gap": 59, "card": 32, "timed": -6}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798796428, "show": "Mish Mosh Radio with Grant", "seconds": 191, "right": 152, "counted": true, "stream": -4, "source": 18, "gap": 24, "card": 38, "timed": 16}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798796637, "show": "Mish Mosh Radio with Grant S", "seconds": 126, "right": 100, "counted": true, "stream": -4, "source": 49, "gap": 53, "card": 8, "timed": -13}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798796915, "show": "Mish Mosh Radio with Grant S", "seconds": 340, "right": 308, "counted": true, "stream": -4, "source": 11, "gap": 31, "card": 31}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798797256, "show": "Mish Mosh Radio with Grant", "seconds": 89, "right": 68}
+{"station": "WMSE 91.7", "kind": "ahead", "at": 1798794954, "seconds": 4.1}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798794946, "seconds": 2390, "right": 2390}
