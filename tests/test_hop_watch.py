@@ -216,13 +216,17 @@ class Truth(unittest.TestCase):
         for i in range(1, 5):                                   # four breaks of 50 s; the card is 30 s late for both ends
             said += [(i * 300, "WFMU"), (i * 300 + 50, f"No{i} by No{i} Band")]
             cards += [card(WFMU, i * 300 + 10, SHOW), card(WFMU, i * 300 + 80, song(f"No{i}", duration=None))]
-        rows = h.Report([recording(1700, *cards) + titles(WFMU, *said, end=1700)], [WFMU]).waits()
+        report = h.Report([recording(1700, *cards) + titles(WFMU, *said, end=1700)], [WFMU], scores=heard(WFMU, (0, 300), (360, 240)))
+        rows = report.waits()
         none = "0 / 0 / 0 / 0"                                  # the first song was up from the start: that one is unknown
         self.assertEqual([row.split(" | ")[1:] for row in rows[2:]], [
-            ["3 / 0 / 0 / 0", none, none, "1 / 0 / 0 / 0", "20 s (20 to 20) |"],
-            ["3 / 0 / 0 / 0", none, none, "1 / 0 / 0 / 0", "10 s (10 to 10) |"],
-            ["0 / 0 / 3 / 0", none, none, "0 / 0 / 1 / 0", "- |"], ["0 / 0 / 3 / 0", none, none, "0 / 0 / 1 / 0", "- |"],
-            [none, none, none, none, "- |"]])
+            ["3 / 0 / 0 / 0", none, none, "1 / 0 / 0 / 0 |"],
+            ["3 / 0 / 0 / 0", none, none, "1 / 0 / 0 / 0 |"],
+            ["0 / 0 / 3 / 0", none, none, "0 / 0 / 1 / 0 |"], ["0 / 0 / 3 / 0", none, none, "0 / 0 / 1 / 0 |"],
+            [none, none, none, f"{none} |"]])
+        after = report.after_a_right_exit()
+        self.assertIn("| fact | 20 s (20 to 20), 3 times | -, 0 times |", after)
+        self.assertIn("| unknown | 20 s (20 to 20), 1 times | 30 s (30 to 30), 1 times |", after)
 
 
 def heard(st, *songs):
@@ -263,11 +267,11 @@ class DailyListens(unittest.TestCase):
 
     def test_the_report_has_them_only_when_asked(self):
         events = recording(900, card(KUTX, 210, song("One")), card(KUTX, 300, SHOW), card(KUTX, 410, song("Two", started=400)))
-        self.assertNotIn("daily listens", h.Report([events], [KUTX]).text())
+        self.assertNotIn(", by the daily listens", h.Report([events], [KUTX]).text())
         report = h.Report([events], [KUTX], scores=heard(KUTX, *self.BREAKS) + heard(WFMU, (0, 900)))
         self.assertEqual(report.by_listens([b for _, b in report.breaks], h.STAYS), ["no song"])
         self.assertIn("| KUTX 98.9 | 1 / 0 / 0 / 0 |", report.listens_landing())
-        self.assertIn("by the daily listens", report.text())
+        self.assertIn("## Leaving, by the daily listens", report.text())
 
 
 class Recordings(unittest.TestCase):

@@ -412,7 +412,11 @@ class Listens:
         return next((start for start, end in self.songs if start <= moment < end), None)
 
     def in_break(self, moment: float) -> bool:
-        return any(start <= moment < end for start, end in self.gaps)
+        return self.next_song(moment) is not None
+
+    def next_song(self, moment: float) -> Optional[float]:
+        """Seconds until the next song, where there was none."""
+        return next((end - moment for start, end in self.gaps if start <= moment < end), None)
 
     def leaving(self, shown: float, moment: float, says_breaks: bool) -> str:
         """Was it right to leave after the song that came on the card at `shown`? By the times alone: what began after
@@ -627,15 +631,24 @@ class Report:
         """What a longer wait before leaving would have done, where the stream names its breaks."""
         rows: List[List[object]] = []
         for wait in WAITS:
-            told: List[Tuple[str, str, Optional[float]]] = []
+            told: List[Tuple[str, str]] = []
             for _, b in self.breaks:
                 heard, at = self.heard[b.station], b.start + wait
                 if not b.talk and b.end >= at and heard.says_breaks:
-                    told.append((b.why, heard.leaving(b.song, at), heard.next_song(at)))
-            rows.append([f"{wait} s", *(count([said for why, said, _ in told if why == one], LEFT_ON) for one in WHYS),
-                         middle([after for _, said, after in told if said == "no song" and after is not None])])
-        return table(["Leaving after", *(f"{why}: {' / '.join(LEFT_ON)}" for why in WHYS),
-                      "Where the stream had no song, its next one began after"], rows)
+                    told.append((b.why, heard.leaving(b.song, at)))
+            rows.append([f"{wait} s", *(count([said for why, said in told if why == one], LEFT_ON) for one in WHYS)])
+        return table(["Leaving after", *(f"{why}: {' / '.join(LEFT_ON)}" for why in WHYS)], rows)
+
+    def after_a_right_exit(self) -> List[str]:
+        """How long the station's own next song was away, by its stream and by the daily listens."""
+        rows: List[List[object]] = []
+        for why in WHYS:
+            mine = [b for _, b in self.breaks if b.why == why and not b.talk]
+            stream = [self.heard[b.station].next_song(b.leave) for b in mine if self.left_on(b) == "no song"]
+            daily = [self.listens[b.station].next_song(b.leave) for b in mine]
+            rows.append([why, *(f"{middle(known)}, {len(known)} times" for known in
+                                ([after for after in some if after is not None] for some in (stream, daily)))])
+        return table(["Why", "By the titles in the recordings", "By the daily listens"], rows)
 
     def names_breaks(self, name: str) -> bool:
         return self.heard[name].says_breaks or self.listens[name].says_breaks
@@ -730,6 +743,7 @@ class Report:
             ("Landing: every song that was on offer", self.landing()),
             ("The breaks the streams named", self.real_breaks()),
             ("A longer wait before leaving, on the stations whose stream names its breaks", self.waits()),
+            (f"The station's own next song, after an exit at {STAYS} s into a real break", self.after_a_right_exit()),
             *([("Leaving, by the daily listens", self.listens_leaving()), ("Landing, by the daily listens", self.listens_landing())]
               if any(one.songs for one in self.listens.values()) else []),
             ("The habits", self.habits()), ("Moves an hour, there and back, by the station one starts on", self.each_station())]
