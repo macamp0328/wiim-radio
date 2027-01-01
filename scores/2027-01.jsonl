@@ -97,3 +97,21 @@
 {"station": "WNXP 91.1", "kind": "song", "at": 1798818630, "show": "Celia Gregory", "seconds": 229, "right": 188, "counted": true, "stream": -10, "card": 39}
 {"station": "WNXP 91.1", "kind": "ahead", "at": 1798816469, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798816459, "seconds": 2389, "right": 2389}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798827335, "show": "", "seconds": 272, "right": 272}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798827610, "show": "", "seconds": 1148, "right": 1122, "counted": true, "stream": -10, "card": 24, "timed": 2}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798828759, "show": "", "seconds": 302, "right": 284, "counted": true, "stream": -10, "card": 16, "timed": -7}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798829061, "show": "", "seconds": 181, "right": 166, "counted": true, "stream": -10, "card": 14, "timed": -9}
+{"station": "WFMT 98.7", "kind": "song", "at": 1798829242, "show": "", "seconds": 492, "right": 478, "counted": true, "stream": -10, "card": 12, "timed": -10}
+{"station": "WFMT 98.7", "kind": "ahead", "at": 1798827344, "seconds": 9.9}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798827336, "show": "", "seconds": 236, "right": 236}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798827578, "show": "", "seconds": 236, "right": 208, "counted": true, "stream": -10, "card": 26, "timed": 1}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798827824, "show": "", "seconds": 226, "right": 204, "counted": true, "stream": -10, "card": 20, "timed": -5}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798828050, "show": "", "seconds": 192, "right": 156, "counted": true, "stream": -10, "card": 34, "timed": 9}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798828378, "show": "Radiant Soul Express with DJ Bella Scratch", "seconds": 214, "right": 206, "counted": true, "stream": -10, "card": 6, "timed": -18}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798828607, "show": "", "seconds": 98, "right": 78, "counted": true, "stream": -10, "card": 18, "timed": -8}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798828763, "show": "Radiant Soul Express with DJ Bella Scratch", "seconds": 218, "right": 204, "counted": true, "stream": -10, "card": 11, "timed": -14}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798828985, "show": "", "seconds": 198, "right": 166, "counted": true, "stream": -10, "card": 29, "timed": 3}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798829189, "show": "", "seconds": 230, "right": 224, "counted": true, "stream": -10, "card": 5, "timed": -1}
+{"station": "The Drop 104.7", "kind": "song", "at": 1798829564, "show": "Radiant Soul Express with DJ Bella Scratch", "seconds": 169, "right": 148, "counted": true, "stream": -10, "card": 20, "timed": -4}
+{"station": "The Drop 104.7", "kind": "ahead", "at": 1798827344, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798827335, "seconds": 2389, "right": 2389}
