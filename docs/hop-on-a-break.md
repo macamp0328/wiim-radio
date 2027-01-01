@@ -18,7 +18,7 @@ What these numbers would carry is an **offer**: when KEXP or KUTX says it has no
 
 ## How it was measured
 
-`python3 -m tools.hop_watch report <recordings> --scores <files of the branch accuracy-log>` prints the tables behind this page. With `--since` and `--until` it does so for a part of the time. It plays nothing.
+`python3 -m tools.hop_watch report <recordings> --scores <files of the branch accuracy-log>` prints the tables behind this page, but for the two "daily listens" columns under "How long real breaks are", which were counted from the accuracy log itself. With `--since` and `--until` it does so for a part of the time. It plays nothing.
 
 - **The recordings** are of the public site's cards, looked at every 10 seconds. A gap of more than a minute starts everything afresh.
 - **It leaves** when a card goes from a song to no song and stays so for 20 seconds. A feed that failed is not a break. A programme known to be talk is not one, and after 20 minutes without a song it stops looking. WUNC names no songs and is left out.
@@ -41,7 +41,7 @@ What these numbers would carry is an **offer**: when KEXP or KUTX says it has no
 | guess | No length was known, so five minutes were taken | 397 |
 | unknown | The recording cannot say which | 16 |
 
-**Kept apart:** the recording of 30 Dec, 12:20 to 3:59 PM, has no song lengths, so 218 of its exits are "unknown" (41 were facts and 14 guesses). It is not in any number on this page. Most of its time is in the long listen, which has the lengths. The recordings of 28 and 29 Dec have none either, and are used only where a table says so.
+**Kept apart:** the recording of 30 Dec, 12:20 to 3:59 PM, has no song lengths, so 218 of its exits are "unknown" (41 were facts and 14 guesses). It is not in any number on this page. Most of its time is in the long listen, which has the lengths. The recordings of 28 and 29 Dec have none either. No table here has them; they are behind one remark only, on WYEP's card of 28 Dec.
 
 **On Air's own rules changed twice while it was recorded:** for all stations on 30 Dec at 6:05 PM, and for WKCR, KUTX and The Drop on 31 Dec between 2:39 and 2:45 PM. What that did:
 
@@ -142,7 +142,7 @@ A limit on moves an hour would do more than a shortest stay.
 What can be said is how far each reason is to be trusted:
 
 - **A station's own word (fact) is good, and better since the cards were put right.** In the daily listens 17 of 20 exits were into a real break. The 3 others were all KUTX before the change of 31 Dec: its song still had 3, 18 and 93 seconds to go. After that change all 12 were right: KUTX 5, KEXP 3, The Drop 3 and WFMU 1.
-- **A song's length is not good enough, except on The Current.** The first reading said 11 of 15, and all 11 were The Current, which sends the length of what it plays. In the daily listens it was 1 of 14. WMSE had 12 of those 14, and not one was right: 8 left in the last 12 seconds of the song, or less, and 4 after the next one had begun. WMSE goes from song to song with hardly a break, and its lengths are looked up in a catalogue, so its card loses the song at about the moment it ends.
+- **A song's length is not good enough, except on The Current.** The first reading said 11 of 15, and all 11 were The Current, which sends the length of what it plays. In the daily listens it was 1 of 14. WMSE had 12 of those 14, and not one was right: 8 left in the last 12 seconds of the song, or less, and 4 after the next one had begun. WMSE mostly goes straight from song to song, and its lengths are looked up in a catalogue, so its card loses the song at about the moment it ends.
 - **A guess could be checked once,** on KEXP. It was wrong: the song had 36 seconds to go.
 - **On WKCR, WYEP, WNCU and WNXP** a right exit cannot be seen. Six exits were seen to be wrong in the daily listens, with the next song on already: three by length, three by guess.
 
