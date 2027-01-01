@@ -225,7 +225,61 @@ class Truth(unittest.TestCase):
             [none, none, none, none, "- |"]])
 
 
+def heard(st, *songs):
+    return [{"station": st.name, "kind": "song", "at": at, "seconds": seconds} for at, seconds in songs]
+
+
+class DailyListens(unittest.TestCase):
+    """The log of tools/accuracy.py has times and no titles."""
+    BREAKS = (0, 100), (200, 100), (400, 100), (600, 100), (701, 199), (900, 100)
+
+    def test_what_was_on_when_it_left(self):
+        listens = h.Listens(heard(KUTX, *self.BREAKS))
+        self.assertTrue(listens.says_breaks)
+        self.assertEqual(listens.leaving(210, 330, True), "no song")
+        self.assertEqual(listens.leaving(210, 280, True), "same song")
+        self.assertEqual(listens.leaving(210, 280, False), "cannot tell")      # its title may only have been left up
+        self.assertEqual(listens.leaving(610, 720, True), "next song")
+        self.assertEqual(listens.leaving(610, 700.5, True), "same song")        # a rounded second is no break
+        self.assertEqual(listens.leaving(910, 1200, True), "cannot tell")       # nobody listened any more
+
+    def test_the_first_song_of_a_listen_was_on_already(self):
+        listens = h.Listens(heard(KUTX, (1000, 200), (1210, 200), (90000, 200)))
+        self.assertEqual(listens.leaving(900, 1100, True), "cannot tell")       # the next song, or the same one still?
+        self.assertEqual(listens.leaving(900, 1300, True), "next song")
+        self.assertEqual(listens.leaving(89000, 90100, True), "cannot tell")
+        self.assertEqual(listens.landing(1000, 1010), "cannot tell")
+        self.assertFalse(listens.in_break(50000))                               # between two days' listens
+
+    def test_where_it_landed(self):
+        listens = h.Listens(heard(KUTX, *self.BREAKS))
+        self.assertEqual(listens.landing(210, 215), "right")
+        self.assertEqual(listens.landing(185, 192), "right")
+        self.assertEqual(listens.landing(170, 170), "too early")
+        self.assertEqual(listens.landing(320, 330), "no song")
+        self.assertEqual(listens.landing(800, 810), "another song")
+        self.assertEqual(listens.landing(3000, 3010), "cannot tell")
+        self.assertEqual(h.Listens([]).landing(0, 0), "cannot tell")
+
+    def test_the_report_has_them_only_when_asked(self):
+        events = recording(900, card(KUTX, 210, song("One")), card(KUTX, 300, SHOW), card(KUTX, 410, song("Two", started=400)))
+        self.assertNotIn("daily listens", h.Report([events], [KUTX]).text())
+        report = h.Report([events], [KUTX], scores=heard(KUTX, *self.BREAKS) + heard(WFMU, (0, 900)))
+        self.assertEqual(report.by_listens([b for _, b in report.breaks], h.STAYS), ["no song"])
+        self.assertIn("| KUTX 98.9 | 1 / 0 / 0 / 0 |", report.listens_landing())
+        self.assertIn("by the daily listens", report.text())
+
+
 class Recordings(unittest.TestCase):
+    def test_a_part_of_the_time_can_be_looked_at_alone(self):
+        events = recording(1000, *(card(KUTX, at, what) for at, what in
+                                   ((0, song("One")), (200, SHOW), (300, song("Two")), (500, SHOW), (600, song("Three")))))
+        whole, late = h.Report([events], [KUTX]), h.Report([events], [KUTX], since=400, until=800)
+        self.assertEqual([b.start for _, b in whole.breaks], [200, 500])
+        self.assertEqual([b.start for _, b in late.breaks], [500])
+        self.assertAlmostEqual(late.hours, 400 / 3600)
+        self.assertEqual(h.eastern("2026-12-30 18:05"), 1798671900)
+
     def test_a_time_recorded_twice_counts_once_by_the_one_with_lengths(self):
         old = recording(1000, card(KUTX, 0, song("One", started=10)), card(KUTX, 300, SHOW))
         new = recording(700, card(KUTX, 100, song("One", started=10, duration=260)), card(KUTX, 300, SHOW), start=100)

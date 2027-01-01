@@ -3,6 +3,8 @@ recordings, plays nothing and changes nothing.
 
     python3 -m tools.hop_watch replay recorded.jsonl --out hops.jsonl     # one line a hop
     python3 -m tools.hop_watch report recorded.jsonl                      # the tables behind docs/hop-on-a-break.md
+    python3 -m tools.hop_watch report recorded.jsonl --since "2026-12-30 18:05" --until "2026-12-31 14:39"
+    python3 -m tools.hop_watch report recorded.jsonl --scores scores.jsonl      # checked against the daily listens too
 
 The recordings are those of `python3 -m tools.grade_now_playing watch`: every station's card each time it changed,
 and for the stations it listened to, the titles in the stream. No song's title is printed or written.
@@ -22,7 +24,8 @@ A station with neither is never landed on, and nor is one whose stream may open 
 
 **The truth** is the titles in the streams, for the few stations and hours that were listened to. "Cannot tell" is a
 result: a stream that never names anything but songs keeps a title up through the talk after it, so there a title
-does not say that the song was still on.
+does not say that the song was still on. `--scores` is a second truth: the log of `tools/accuracy.py`, in which each
+station is listened to for some 40 minutes a day. It has no titles, only when each song began and how long it was heard.
 
 Standard library only.
 """
@@ -53,6 +56,7 @@ EXACT = 10                  # the titles are timed to about this many seconds
 SOON = 240                  # a song that its stream comes to within this long was named too early, not wrongly
 WAITS = (20, 30, 40, 60, 90)    # seconds without a song, tried beside STAYS
 REAL_BREAK = 20             # seconds without a song in a stream that count as a break
+ONE_LISTEN = 20 * 60        # the daily listens: songs further apart than this were not heard in one go
 FACT, LENGTH, GUESS, UNKNOWN = WHYS = ("fact", "length", "guess", "unknown")
 SONG, NONE, LOST = "song", "none", "lost"
 UNAVAILABLE = "Feed unavailable"    # the note of a feed that has failed for long (live.settle)
@@ -79,6 +83,7 @@ class Break:
     why: str
     talk: bool                      # a programme that the records call talk
     song: dict                      # what was on before
+    shown: float = 0.0              # when that came on the card
 
     @property
     def until(self) -> float:
@@ -185,7 +190,7 @@ def breaks_of(st: Station, cards: grader.Cards, spans: List[Span], end: float) -
             continue
         back = next((s.start for s in spans[i + 1:] if s.kind == SONG), None)
         found.append(Break(st.name, span.start, span.start + STAYS, back, end if back is None else back,
-                           why_left(st, cards.sent, span.start), is_talk(st, span.rows[0]), spans[i - 1].rows[-1]))
+                           why_left(st, cards.sent, span.start), is_talk(st, span.rows[0]), spans[i - 1].rows[-1], spans[i - 1].start))
     return found
 
 
@@ -253,14 +258,15 @@ def rows_between(rows: List[dict], start: float, end: float) -> List[dict]:
     return ([{**up[-1], "at": start}] if up else []) + inside
 
 
-def stretches_of(rounds: List[List[dict]], stations: List[Station], site: str) -> List[Stretch]:
-    """Every stretch of every recording. Where two recordings cover the same time it is counted once, by the one
-    that has the songs' lengths."""
+def stretches_of(rounds: List[List[dict]], stations: List[Station], site: str,
+                 since: float = float("-inf"), until: float = float("inf")) -> List[Stretch]:
+    """Every stretch of every recording, from `since` to `until`. Where two recordings cover the same time it is counted
+    once, by the one that has the songs' lengths."""
     def without_lengths(events: List[dict]) -> bool:
         return not any("duration" in e for e in events if e["type"] == "card")
 
     found: List[Stretch] = []
-    taken: List[Tuple[float, float]] = []
+    taken: List[Tuple[float, float]] = [(float("-inf"), since), (until, float("inf"))]
     for events in sorted(rounds, key=lambda r: (without_lengths(r), min((e["at"] for e in r if "at" in e), default=0))):
         by_station: Dict[str, List[dict]] = {st.name: [] for st in stations}
         for e in events:
@@ -385,6 +391,51 @@ class Heard:
         return "another song" if part.song else "no song", None
 
 
+class Listens:
+    """What the daily accuracy listens heard of one station: when each song began, and until when it was heard."""
+
+    def __init__(self, lines: List[dict]):
+        songs = sorted((line for line in lines if line["kind"] == "song"), key=lambda line: line["at"])
+        self.songs = [[line["at"], line["at"] + line["seconds"] + line.get("standing", 0)] for line in songs]
+        self.gaps: List[Tuple[float, float]] = []
+        # the first of a listen was on already, so when it began is not known
+        self.seen = {after[0] for one, after in zip(self.songs, self.songs[1:]) if after[0] - one[1] < ONE_LISTEN}
+        for one, after in zip(self.songs, self.songs[1:]):
+            if 0 < after[0] - one[1] < EXACT:                   # no break, only the seconds that were rounded away
+                one[1] = after[0]
+            elif EXACT <= after[0] - one[1] < ONE_LISTEN:
+                self.gaps.append((one[1], after[0]))
+        self.says_breaks = sum(1 for start, end in self.gaps if end - start >= REAL_BREAK) >= SAYS_BREAKS
+
+    def song_at(self, moment: float) -> Optional[float]:
+        """When the song that was on began."""
+        return next((start for start, end in self.songs if start <= moment < end), None)
+
+    def in_break(self, moment: float) -> bool:
+        return any(start <= moment < end for start, end in self.gaps)
+
+    def leaving(self, shown: float, moment: float, says_breaks: bool) -> str:
+        """Was it right to leave after the song that came on the card at `shown`? By the times alone: what began after
+        its card came is the song after it."""
+        if self.in_break(moment):
+            return "no song"
+        began = self.song_at(moment)
+        if began is None:
+            return "cannot tell"
+        if began > shown + NEWEST:
+            return "next song" if began in self.seen else "cannot tell"
+        return "same song" if says_breaks else "cannot tell"
+
+    def landing(self, begins: float, moment: float) -> str:
+        """Was the song that the card says began at `begins` the one that was on? By the times alone."""
+        mine = min(self.seen, key=lambda start: abs(start - begins), default=None)
+        if mine is not None and abs(mine - begins) <= NEWEST and (self.song_at(moment) == mine or mine > moment):
+            return "right" if mine - moment <= EXACT else "too early"
+        if self.in_break(moment):
+            return "no song"
+        return "another song" if self.song_at(moment) in self.seen else "cannot tell"
+
+
 # ---- the pretend listener -----------------------------------------------------------
 @dataclass(frozen=True)
 class Habit:
@@ -491,12 +542,15 @@ LANDED_ON = ("right", "too early", "another song", "no song", "cannot tell")
 
 
 class Report:
-    def __init__(self, rounds: List[List[dict]], stations: List[Station] = STATIONS, site: str = "public"):
-        self.stretches = stretches_of(rounds, stations, site)
+    def __init__(self, rounds: List[List[dict]], stations: List[Station] = STATIONS, site: str = "public",
+                 since: float = float("-inf"), until: float = float("inf"), scores: Iterable[dict] = ()):
+        self.stretches = stretches_of(rounds, stations, site, since, until)
         with_songs = {name for s in self.stretches for name, c in s.courses.items() if any(p.kind == SONG for p in c.spans)}
         self.stations = [st for st in stations if st.name in with_songs]        # one with programmes only has no breaks
         self.left_out = [st.name for st in stations if st.name not in with_songs]
         self.heard = {st.name: Heard(st, rounds) for st in stations}
+        scores = list(scores)
+        self.listens = {st.name: Listens([line for line in scores if line["station"] == st.name]) for st in stations}
         self.breaks = [(s, b) for s in self.stretches for st in self.stations if st.name in s.courses
                        for b in s.courses[st.name].breaks]
         self.hours = sum(s.end - s.start for s in self.stretches) / 3600
@@ -545,20 +599,23 @@ class Report:
         return table(["Why", "Breaks", "What the stream had on: " + " / ".join(LEFT_ON), "The next song, after leaving",
                       f"A place to land at once, and within {NEWEST} s: any station", "Same kind of music"], rows)
 
+    def offers(self, st: Station) -> List[Opening]:
+        """What one could land on, once a song, at the first moment it was on offer."""
+        found: List[Opening] = []
+        for course in (s.courses[st.name] for s in self.stretches if st.name in s.courses):
+            last = None
+            for one in course.openings:
+                if not last or not one_song(last, one.song):
+                    found.append(one)
+                last = one.song
+        return found
+
     def landing(self) -> List[str]:
         rows = []
         for st in self.stations:
-            songs, told, into = 0, [], []
-            for course in (s.courses[st.name] for s in self.stretches if st.name in s.courses):
-                songs += sum(1 for s in course.spans if s.kind == SONG)
-                last = None
-                for one in course.openings:                     # once a song, at the first moment it is on offer
-                    if last and one_song(last, one.song):
-                        continue
-                    last = one.song
-                    said, seconds = self.heard[st.name].landing(one.song, one.start)
-                    told.append(said)
-                    into += [] if seconds is None else [seconds]
+            songs = sum(1 for s in self.stretches if st.name in s.courses for span in s.courses[st.name].spans if span.kind == SONG)
+            landings = [self.heard[st.name].landing(one.song, one.start) for one in self.offers(st)]
+            told, into = [said for said, _ in landings], [seconds for _, seconds in landings if seconds is not None]
             why = ("an advert may come first" if may_open_with_advert(st) else "" if told else
                    "nothing says when its songs are heard")
             rows.append([st.name, songs, why or len(told),
@@ -579,6 +636,38 @@ class Report:
                          middle([after for _, said, after in told if said == "no song" and after is not None])])
         return table(["Leaving after", *(f"{why}: {' / '.join(LEFT_ON)}" for why in WHYS),
                       "Where the stream had no song, its next one began after"], rows)
+
+    def names_breaks(self, name: str) -> bool:
+        return self.heard[name].says_breaks or self.listens[name].says_breaks
+
+    def by_listens(self, some: List[Break], wait: float) -> List[str]:
+        """`LEFT_ON` for each break that lasted for `wait`, by the daily listens."""
+        told = []
+        for b in some:
+            at = b.start + wait
+            if not b.talk and b.end >= at:
+                told.append(self.listens[b.station].leaving(b.shown, at, self.names_breaks(b.station)))
+        return told
+
+    def listens_leaving(self) -> List[str]:
+        rows = []
+        for st in self.stations:
+            mine = [b for _, b in self.of(st)]
+            if any(said != "cannot tell" for said in self.by_listens(mine, STAYS)):
+                rows.append([st.name, *(count(self.by_listens([b for b in mine if b.why == why], STAYS), LEFT_ON[:3]) for why in WHYS)])
+        # where a stream keeps the last title up, a break can never be seen to be one: those are left out here
+        named = [b for _, b in self.breaks if self.names_breaks(b.station)]
+        rows += [[f"Those whose stream names breaks, after {wait} s",
+                  *(count(self.by_listens([b for b in named if b.why == why], wait), LEFT_ON[:3]) for why in WHYS)] for wait in WAITS]
+        return table(["Station", *(f"{why}: {' / '.join(LEFT_ON[:3])}" for why in WHYS)], rows)
+
+    def listens_landing(self) -> List[str]:
+        rows = []
+        for st in self.stations:
+            told = [self.listens[st.name].landing(one.begins, one.start) for one in self.offers(st)]
+            if any(said != "cannot tell" for said in told):
+                rows.append([st.name, count(told, LANDED_ON[:4])])
+        return table(["Station", "What was on: " + " / ".join(LANDED_ON[:4])], rows)
 
     def listeners(self, habit: Habit) -> List[Tuple[Stretch, Station, List[Hop]]]:
         return [(s, st, follow(s, st, habit)) for s in self.stretches for st in self.stations if st.name in s.courses]
@@ -602,12 +691,16 @@ class Report:
         rows = []
         for st in self.stations:
             row: List[object] = [st.name]
+            at_home = [s for s in self.stretches if st.name in s.courses]
+            hours = sum(s.end - s.start for s in at_home) / 3600
+            for habit in (None, HABITS[0]):
+                quiet = sum(s.courses[name].seconds(NONE, a, b) for s in at_home
+                            for name, a, b in legs(s, st.name, follow(s, st, habit) if habit else []))
+                row.append(an_hour(quiet / 60, hours))
             for habit in HABITS[:4]:
-                runs = [(s, follow(s, st, habit)) for s in self.stretches if st.name in s.courses]
-                hours = sum(s.end - s.start for s, _ in runs) / 3600
-                row.append(an_hour(sum(len(hops) for _, hops in runs), hours))
+                row.append(an_hour(sum(len(follow(s, st, habit)) for s in at_home), hours))
             rows.append(row)
-        return table(["Starting on"] + [str(h).removesuffix(", any station") for h in HABITS[:4]], rows)
+        return table(["Starting on", "Minutes an hour with no song on the card: never hops", "The same: comes back, no shortest stay"] + [str(h).removesuffix(", any station") for h in HABITS[:4]], rows)
 
     def real_breaks(self) -> List[str]:
         """The other way round: of the breaks a stream named, how many did the rule leave, and how late?"""
@@ -637,6 +730,8 @@ class Report:
             ("Landing: every song that was on offer", self.landing()),
             ("The breaks the streams named", self.real_breaks()),
             ("A longer wait before leaving, on the stations whose stream names its breaks", self.waits()),
+            *([("Leaving, by the daily listens", self.listens_leaving()), ("Landing, by the daily listens", self.listens_landing())]
+              if any(one.songs for one in self.listens.values()) else []),
             ("The habits", self.habits()), ("Moves an hour, there and back, by the station one starts on", self.each_station())]
         return "\n".join(line for title, lines in parts for line in (f"## {title}", "", *lines, ""))
 
@@ -657,6 +752,10 @@ class Report:
         return lines
 
 
+def eastern(said: str) -> float:
+    return datetime.fromisoformat(said).replace(tzinfo=EASTERN).timestamp()
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="python3 -m tools.hop_watch", description="The hops On Air would have made.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -664,10 +763,15 @@ def main(argv: Optional[List[str]] = None) -> int:
         one = commands.add_parser(name, help=what)
         one.add_argument("files", nargs="+", type=Path, help="recordings of tools.grade_now_playing")
         one.add_argument("--site", default="public", choices=sorted(grader.SITES))
+        one.add_argument("--since", type=eastern, default=float("-inf"), help='Eastern time, as in "2026-12-30 18:05"')
+        one.add_argument("--until", type=eastern, default=float("inf"))
+        if name == "report":
+            one.add_argument("--scores", nargs="+", type=Path, default=[], help="files of the branch accuracy-log")
         if name == "replay":
             one.add_argument("--out", type=Path, help="a new file, instead of the screen")
     args = parser.parse_args(argv)
-    report = Report([grader.read(path) for path in args.files], STATIONS, args.site)
+    scores = [line for path in getattr(args, "scores", []) for line in grader.read(path)]
+    report = Report([grader.read(path) for path in args.files], STATIONS, args.site, args.since, args.until, scores)
     if args.command == "report":
         print(report.text())
         return 0
