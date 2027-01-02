@@ -165,3 +165,11 @@
 {"station": "WYEP 91.3", "kind": "song", "at": 1798873047, "show": "Jess", "seconds": 131, "right": 128, "counted": true, "stream": -31, "card": 1, "timed": -11}
 {"station": "WYEP 91.3", "kind": "ahead", "at": 1798870789, "seconds": 30.1}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798870780, "seconds": 2386, "right": 2386}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798881207, "show": "", "seconds": 18, "right": 18}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798881228, "show": "Jazz Network Overnight", "seconds": 900, "right": 260, "standing": 62, "counted": true, "stream": -4, "card": 18, "timed": -4}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798882190, "show": "Jazz Network Overnight", "seconds": 585, "right": 568, "counted": true, "stream": -4, "card": 15, "timed": -6}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798882776, "show": "Jazz Network Overnight", "seconds": 338, "right": 306, "counted": true, "stream": -4, "card": 30, "timed": 8}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798883115, "show": "Jazz Network Overnight", "seconds": 402, "right": 388, "counted": true, "stream": -4, "card": 11, "timed": 0}
+{"station": "WNCU 90.7", "kind": "song", "at": 1798883518, "show": "Jazz Network Overnight", "seconds": 88, "right": 78}
+{"station": "WNCU 90.7", "kind": "ahead", "at": 1798881214, "seconds": 4.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798881209, "seconds": 2386, "right": 2386}
