@@ -278,7 +278,7 @@ A page zoomed far in is a narrow one. Under 300 px wide the stations stand two t
 the bottom keys get smaller with the keys; under 270 px "Nothing playing" takes both lines of the folded
 strip, without the station that played last, and the open strip leaves the city and the quality out; under 260 px the back key has two lines; under 230 px the
 stations stand one to a row, "Last 10" has two lines, the open strip leaves its times out, a time in Last 10
-stands over its song, and the ON AIR sign is at 0.6 of its size.
+stands over its song, a key on the stations screen over its station's words, and the ON AIR sign is at 0.6 of its size.
 
 The other screens do the same (#580), all under 300 px. The signal map is laid out as on the smallest
 phone and drawn smaller, faces and names together (0.8, 0.66 under 245 px, 0.56 under 210), and its strip
@@ -442,6 +442,8 @@ Back in the middle of an opening folds from there, and opening it again in the m
 | Last 10 opens: the slip comes free, flies rolled up, unrolls | `film.ts` | 0.17 s, 0.3 s, 0.4 s |
 | Last 10 closes: the same backwards | `film.ts` | 1.8 times as fast, about 0.6 s |
 | Last 10's paper turns over, to the station's story and back | script (`turn.ts`) | 0.16 s to its edge, then 0.16 s from there. Turned back in the middle, it goes back from where it is |
+| A story comes out from under its station, on the stations screen (#572) | a transition of its height | 0.3 s out, 0.15 s back, and it turns round from where it is. Folded in the middle of a story, the words in view stay where they are while its foot comes up |
+| The stations are sorted by mood, and back (#572) | script (`useSorted.ts`) | 0.3 s, `ease-out`: each row goes from where it is to its new place, one from far off from just out of sight. The heads of the groups come in 0.3 s and go in 0.15 s |
 | Rows arrive on a sheet | `rowIn` | 0.3 s, `ease-out`, one after another |
 | Bars and panels grow in | `grow` | 0.45 s, `ease-out` |
 | Keys scroll into the tray | `keyIn`, driven by the scroll position where the browser can; done within 32 px, less than ever peeks in at rest. Only a scroll moves them (#236); on a phone on its side there is no such motion | No clock |

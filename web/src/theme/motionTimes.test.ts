@@ -10,6 +10,7 @@ import { OUT_MS as LIGHT_OUT_MS } from '../features/light';
 import { SINK_MS } from '../features/player';
 import { GO_MS, RISE_MS, SET_MS } from '../features/screensaver/Sleeve';
 import { SUN_MS } from '../features/screensaver/Sun';
+import { SORT_MS } from '../features/stations/useSorted';
 import { TURN_MS } from '../features/strip/cover';
 import { LATE_S, OFF_MS, STUCK_MS } from '../features/strip/Tape';
 import { FAIL_MS, LOCK_MS, TUNE_MIN_MS } from '../features/tuning/machine';
@@ -47,6 +48,8 @@ describe('a time the script waits for is the time its style takes (#473)', () =>
     ['--dur-out', LIGHT_OUT_MS, 'features/light/light.css', 'var(--dur-out)'],
     // The lines make room in the time one takes to arrive.
     ['--dur-row', SLIDE_MS, 'features/last10/last10.css', 'rowIn var(--dur-row)'],
+    // The wall is sorted in the time a story takes to come out.
+    ['--dur-open', SORT_MS, 'features/stations/stations.css', 'grid-template-rows var(--dur-open)'],
     // A screen that is asked for again while it folds grows from there by script.
     ['--dur-grow', GROW_MS, 'theme/parts.css', 'grow var(--dur-grow)'],
     ['--dur-toast-out', TOAST_OUT_MS, 'theme/parts.css', 'toastOut var(--dur-toast-out)'],

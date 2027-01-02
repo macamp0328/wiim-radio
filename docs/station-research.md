@@ -52,7 +52,7 @@ Miles's criteria, 22 Dec 2026:
 | Durham | Jazz from NCCU | WNCU | stays |
 | Chicago | Classical | WFMT | **new** |
 | Chapel Hill news | NPR | WUNC | stays |
-| Helena | Variety hits: the odd one out, kept for comparison | 104.5 Dave FM | stays |
+| Helena | Variety hits: the odd one out, the station in the car when Miles visits Helena | 104.5 Dave FM | stays |
 
 **Going:** KCRW Eclectic24 (web-only), WFUV (too close to WXPN and WYEP), WBGO (one jazz station too many), WQXR (WFMT
 covers classical). Their entries are kept (`SHELF` in `onair/stations.py`), since a station may come back. **Considered and left out:** KCRW's FM signal (too much talk), KFJC,

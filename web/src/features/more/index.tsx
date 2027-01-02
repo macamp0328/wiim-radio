@@ -17,6 +17,8 @@ import { SizeRow } from '../keys';
 import { KnobIcon } from '../knobs/icons';
 import { knobsShown } from '../knobs/shown';
 import { FaceIcon } from '../screensaver/FaceIcon';
+import { StationsIcon } from '../stations/StationsIcon';
+import { ROW as THE_STATIONS } from '../stations/words';
 import { WelcomeRow } from '../welcome';
 import { CastRow } from './CastRow';
 import { EvenRow } from './EvenRow';
@@ -96,6 +98,7 @@ export default function More() {
         sub="Where the stations are"
         href="#/map"
       />
+      <LinkRow icon={<StationsIcon />} {...THE_STATIONS} href="#/stations" />
       <ChangesRow />
       <SizeRow />
       <SoundsRow />

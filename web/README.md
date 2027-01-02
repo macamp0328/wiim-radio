@@ -76,6 +76,7 @@ Features, each a folder `src/features/<name>/` and each built by one session:
 | `auth` | The lock of the hosted site | #93 |
 | `figures` | Little figures on the deck | #277 |
 | `knobs` | Round the back: two knobs that bring out three stations | #275 |
+| `stations` | The stations, and why these: the wall of them, with a line to choose by and the story of each. It opens in the deck's order, and one key sorts it by mood. Its words and its groups are in `words.ts` | #572 |
 | `changes` | What changed, for a listener. The release writes its list, `entries.json`, from the `For listeners:` words of a fragment ([`changelog.d/README.md`](../changelog.d/README.md)); its version line is from `build.json` (`loadBuild()`). `ChangesRow` is the row in More, with a dot by `changes-seen` in `localStorage` | #573 |
 | `welcome` | The welcome letter, for a first visit to the public site | #571 |
 
@@ -98,6 +99,7 @@ all of them now; a feature never edits `src/shell`.
 | `#/guide` | The Guide |
 | `#/screensaver` | Screensaver |
 | `#/knobs` | Round the back: the two knobs (the Mac's page only) |
+| `#/stations` | The stations, and why these |
 | `#/changes` | What changed |
 | `#/last10` | Last 10 of the playing station |
 | `#/last10/<slot>` | Last 10 of the station in that slot (the feature gets it as its `slot` prop) |
@@ -167,7 +169,7 @@ names and draws only what goes inside its slot; it never edits `src/shell`.
 | Bottom keys | deck, last row | `features/bottom-keys` default |
 | Engine layer | a layer over the whole deck, taps pass through it | `features/player` default (This phone audio) and `features/tuning` default (the tuning-in show). Each sets `pointer-events: auto` on what must take taps |
 | Lock | over the top of the tray, only while a hosted site wants its password | `features/auth` default (gets `lock`), and `useLock()`, which the shell calls (see "The lock") |
-| Stacked screen | `#/more`, `#/map`, `#/guide`, `#/status`, `#/saved`, `#/screensaver`, `#/knobs` cover the deck on a phone | the feature's default, drawn inside the shell's `ScreenFrame` (heading, scrolling body, back crumb) |
+| Stacked screen | `#/more`, `#/map`, `#/guide`, `#/status`, `#/saved`, `#/screensaver`, `#/knobs`, `#/stations`, `#/changes` cover the deck on a phone | the feature's default, drawn inside the shell's `ScreenFrame` (heading, scrolling body, back crumb) |
 | Sheet | `#/last10`, `#/last10/<slot>` lie over the screen they were opened from (the deck, the map), on any width | `features/last10` default (gets `slot`), drawn inside the shell's `Sheet`. Start with your own heading; the close key sits at the sheet's top right and the first child leaves 44 px for it |
 | Column | wide layout only (900 px and up, or a phone on its side from 560 px): `<aside>` to the right of the deck | `features/wide` default, as `<Wide screen renderScreen />`: with no `screen` it is three hours of the Guide (`features/guide/GuideList.tsx`); else `renderScreen(name)` draws the screen the address names, framed as on a phone. `#/guide` covers the whole window instead (as does `#/map` under 700 px wide), and `#/last10` lies over the column (shell.css) |
 | Screensaver watch | nowhere: it draws nothing | `features/screensaver` **named `ScreensaverWatch`** (from `watchers` in `features.tsx`): after 5 idle minutes, while something plays, it goes to `#/screensaver`, though never on a phone (`isPhone` in `src/api/device.ts`) |

@@ -162,6 +162,7 @@ The logos in these pictures are stand-ins. Show him `web/.shots/tray/*-phone.png
 | `web/index.html` | only when the number of stations changes: the number in `description` and `og:description`, as a word (`tests/test_stations.py` holds it). The welcome letter counts for itself |
 | `docs/station-research.md` | the decision, the order table, and what was measured and how |
 | `docs/station-stories/`, `web/src/stories/` | the "about this station" story of a new station, made as `docs/station-stories/README.md` says (#321), or file an issue for it: without one its Last 10 simply has no line. A renamed station is renamed in `lines.ts`, `index.ts` and its story file, or its story is lost. One that leaves keeps its story |
+| `web/src/features/stations/words.ts` | the group a new station stands in on the stations screen (#572); without one it joins the last, "One of each". A renamed station is renamed here too |
 | `web/src/features/knobs/places.ts` | where a new station sits between the two knobs, with the reason beside it, and any programme of its guide that sounds different (#275). Opinion, Miles's to correct. Without a line the station never steps out there. A renamed station is renamed here; one that leaves may keep its line |
 | `docs/who-picks-the-music.md` | a row for a new station (who picks and when, music or talk, sources and the day read), and the counts in its short answer; a station that leaves loses its row |
 | `hosted/README.md`, `docs/going-live.md` | only when the number of stations changes: the counts and the free tier sums |

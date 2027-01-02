@@ -1,0 +1,255 @@
+/* The stations, and why these (#572). The wall is the page's cream; the only colours are the stations',
+   on their keys. A story is on the same paper as Last 10. */
+.stations {
+  position: relative; /* for a head that is leaving */
+  flex: none;
+  /* the paper changes height above what is being read: the screen stays where fold() puts it */
+  overflow-anchor: none;
+}
+
+.stations ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stations-intro {
+  display: grid;
+  gap: var(--space-2);
+  line-height: var(--lh-easy);
+}
+
+/* What is said only once the lineup is known. */
+.stations-intro .is-unsaid {
+  visibility: hidden;
+}
+
+.key.stations-sort {
+  min-height: 46px;
+  margin-top: 18px;
+  padding: 0 16px;
+}
+
+.stations-mood {
+  padding: 26px 0 2px;
+}
+
+.stations-mood > h3 {
+  margin: 0;
+  font: var(--type-title);
+}
+
+.stations-mood.is-leaving {
+  position: absolute;
+  list-style: none;
+  pointer-events: none;
+}
+
+.stations-row {
+  scroll-margin-top: -8px; /* brought up, it stands where its head would stick */
+  border-bottom: var(--border-hair) solid var(--shade-3);
+}
+
+.stations-row:is(:last-child, :has(+ .stations-mood)) {
+  border-bottom: 0;
+}
+
+.stations-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 0;
+}
+
+/* The deck's own key, no wider than its longest word needs. Its side hangs under it. */
+.key.stations-key {
+  flex: none;
+  gap: 5px;
+  width: 78px;
+  height: 58px;
+  margin-bottom: var(--depth-deep);
+  padding: 0;
+}
+
+.stations-lamp {
+  display: grid;
+  place-items: center;
+  height: 18px;
+}
+
+.stations-words {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.stations-name {
+  margin: 0;
+  font: var(--type-title);
+}
+
+.stations-name > button {
+  display: block;
+  min-height: var(--tap-min);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* All the words of the row are the thing to touch, as they are on the paper of Last 10. */
+.stations-name > button::after {
+  position: absolute;
+  inset: -6px 0;
+  content: "";
+}
+
+.stations-name .icon {
+  display: inline-block;
+  margin-left: 3px;
+  vertical-align: -1px;
+  transition: rotate var(--dur-open) var(--ease-out);
+}
+
+.stations-name > [aria-expanded="true"] .icon {
+  rotate: 90deg;
+}
+
+.stations-city {
+  display: block;
+  color: var(--ink-soft);
+  font: var(--type-talk);
+}
+
+/* Said only when the story is slow to come. */
+.stations-wait {
+  margin-left: var(--space-2);
+  animation: stations-late 0.4s step-end backwards;
+}
+
+@keyframes stations-late {
+  from {
+    opacity: 0;
+  }
+}
+
+.stations-line {
+  padding-top: 3px;
+  line-height: var(--lh-easy);
+}
+
+/* The paper comes out from under the row, and goes back twice as fast. */
+.stations-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows calc(var(--dur-open) / 2) var(--ease-out),
+    visibility 0s calc(var(--dur-open) / 2);
+}
+
+.stations-row[data-open="true"] > .stations-fold {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition:
+    grid-template-rows var(--dur-open) var(--ease-out),
+    visibility 0s;
+}
+
+/* The first time, there was no paper to come out until the story was there. */
+@starting-style {
+  .stations-row[data-open="true"]:not([data-out]) > .stations-fold {
+    grid-template-rows: 0fr;
+  }
+}
+
+.stations-clip {
+  min-height: 0;
+  overflow: hidden;
+  --may-cut: moving; /* it comes out line by line, and then all of it is there */
+}
+
+.paper.stations-paper {
+  margin-bottom: 20px; /* its shadow, and room to the next */
+  padding: 0 12px 4px 14px;
+  font: var(--type-talk);
+  line-height: var(--lh-easy);
+  transition: margin-top var(--dur-open) var(--ease-out);
+}
+
+.stations-paper :is(h4, h5) {
+  margin: 0;
+  padding-top: 14px;
+  font: var(--type-name);
+}
+
+.stations-paper :is(p, li) {
+  margin: 0;
+  padding-top: 6px;
+  overflow-wrap: anywhere;
+}
+
+.stations .stations-paper ul {
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.stations-foot {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 14px;
+  padding-top: 8px;
+}
+
+/* In the red ink, as on the back of Last 10. */
+.stations-foot > * {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hand-red);
+  font: var(--type-paper-song);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.stations-foot > button {
+  margin-left: auto;
+}
+
+.stations-local {
+  padding: 20px 0 6px;
+}
+
+/* While its story is read the row's head stays, with the key. Where the window has the height for both. */
+@media (height > 520px) {
+  .stations-row[data-open="true"] > .stations-head {
+    position: sticky;
+    z-index: 1;
+    top: -6px;
+    background: var(--faceplate);
+  }
+}
+
+/* A page zoomed far in: the key stands over the words, which have the row's width. */
+@media (width < 230px) {
+  .stations-head {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .stations-words {
+    flex-basis: 100%;
+  }
+}

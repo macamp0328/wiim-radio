@@ -149,7 +149,7 @@ describe('the paper that says a station is gone', () => {
   });
 });
 
-const COVERS = ['#/map', '#/guide', '#/screensaver', '#/last10/3'];
+const COVERS = ['#/map', '#/guide', '#/stations', '#/screensaver', '#/last10/3'];
 const host = () => document.querySelector('.toast-host');
 
 describe('a station that fails under a screen that covers the deck', () => {

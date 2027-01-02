@@ -82,7 +82,18 @@ const SMALL = '360x640';
 const SET_SIZES = ['phone', '427x817', SMALL];
 const SIDEWAYS = ['568x320', '667x375'];
 const ZOOMED = {
-  pages: ['#/', '#/more', '#/guide', '#/last10', '#/map', '#/screensaver', '#/saved', '#/status'],
+  pages: [
+    '#/',
+    '#/more',
+    '#/guide',
+    '#/last10',
+    '#/map',
+    '#/stations',
+    '#/changes',
+    '#/screensaver',
+    '#/saved',
+    '#/status',
+  ],
   sets: ['house', 'hosted', 'stopped'],
 };
 // What moves when something happens or comes late.
@@ -119,6 +130,7 @@ const FILLING = [
   '#/guide',
   '#/map',
   '#/knobs',
+  '#/stations',
   '#/changes',
 ];
 const FLOWS = [
