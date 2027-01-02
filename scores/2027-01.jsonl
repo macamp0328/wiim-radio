@@ -141,3 +141,14 @@
 {"station": "The Current", "kind": "song", "at": 1798852107, "show": "The Current's Holiday Music Mixer", "seconds": 74, "right": 38}
 {"station": "The Current", "kind": "ahead", "at": 1798849790, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798849781, "seconds": 2389, "right": 509}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798859856, "show": "Sonidos Colombianos", "seconds": 279, "right": 244, "counted": true, "stream": -3, "card": 33, "timed": 7}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798860136, "show": "Sonidos Colombianos", "seconds": 293, "right": 278, "counted": true, "stream": -3, "card": 13, "timed": -3}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798860430, "show": "Sonidos Colombianos", "seconds": 559, "right": 330, "counted": true, "stream": -3, "card": 19, "timed": 4}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798860990, "show": "Sonidos Colombianos", "seconds": 260, "right": 220, "counted": true, "stream": -3, "card": 39, "timed": 14}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798861250, "show": "Sonidos Colombianos", "seconds": 290, "right": 270, "counted": true, "stream": -3, "card": 18, "timed": -7}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798861541, "show": "Sonidos Colombianos", "seconds": 290, "right": 260, "counted": true, "stream": -3, "card": 28, "timed": 3}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798861831, "show": "Sonidos Colombianos", "seconds": 249, "right": 210, "counted": true, "stream": -3, "card": 37, "timed": 12}
+{"station": "WKCR 89.9", "kind": "song", "at": 1798862081, "show": "Sonidos Colombianos", "seconds": 27, "right": 0}
+{"station": "WKCR 89.9", "kind": "doubted", "at": 1798859709, "doubted": 146, "scored": true}
+{"station": "WKCR 89.9", "kind": "ahead", "at": 1798859717, "seconds": 3.3}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798859712, "seconds": 2386, "right": 2386}
