@@ -775,8 +775,9 @@ The same page, where there is no house.
   that comes late moves it only while nobody has touched anything, and a station tuned on the way does not move it.
 - **Read from that, not his words:** a tap on a face rides there by itself from the whole country too, or the West would be a long lean
   away. At the speed he liked, New York to Seattle would take 25 seconds, so on a long way the bike starts high over the country and
-  comes down as it nears: about 5 seconds, at the same speed on the glass. The speed under the finger is untouched. It turns to go round the
-  Great Lakes, and the key says where it is going.
+  comes down as it nears: about 5 seconds, at the same speed on the glass. The speed under the finger is untouched. It turns as often
+  as it must to go round the Great Lakes and the Gulf, and the key says where it is going. From a very few places (the north of lower
+  Michigan to Billings, the coast by Tampa to California) a turn is too tight and it still leaps over the water, and lands close up.
 - **Proposed while building, his to change:** with nobody in reach the key says "Ride to" the nearest and the bike goes by itself, so there is no dead end and a way for
   whoever cannot drag (`inspiration.md`, lesson 8). A tap on a face rides there and never tunes. There is no strip: the
   dark line on the card has what the station in reach plays, and the one that is on has a ring on the map and its key held down.

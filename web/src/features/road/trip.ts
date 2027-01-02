@@ -3,6 +3,7 @@
 import { FEEL, MILE } from './feel';
 import { far, inReach, nearest } from './near';
 import type { Place, Spot } from './places';
+import { wayRound } from './round';
 
 /** The country's own box, in kilometres. */
 export const COUNTRY = { x: 2301, y: 1454, wide: 4602, high: 2908 } as const;
@@ -50,8 +51,6 @@ const AHEAD = 1.2;
 const LIFT = 0.25;
 /** So near (km) to where it has to turn, it turns: about what it covers in a frame, high up. */
 const TURN = 45;
-/** It plans its way no further than this (km) from land: nearer than it may go, for it cuts a corner. */
-const CLOSE = 25;
 
 export class Trip {
   bike = {
@@ -82,10 +81,10 @@ export class Trip {
   private finger: Finger | null = null;
   private keys = new Set<string>();
   /**
-   * A place the bike rides to by itself. `via`: where it turns, to go round the water. `high`: a long way,
+   * A place the bike rides to by itself. `via`: where it still has to turn, to go round the water. `high`: a long way,
    * and it is still up over the country.
    */
-  private bound: { to: Place; via: Spot | null; stuck: number; high: boolean } | null = null;
+  private bound: { to: Place; via: Spot[]; stuck: number; high: boolean } | null = null;
   private quiet = 0;
   private last = 0;
   private landBy: LandBy;
@@ -246,7 +245,7 @@ export class Trip {
       this.put({ x: to.x + 5, y: to.y + 8 }, false, now);
       return;
     }
-    const via = this.bend(to);
+    const via = wayRound(this.bike, to, this.landBy, FEEL.offshore * MILE) ?? [];
     const high = this.heightFor(this.wayTo(to, via)) < 1;
     this.bound = { to, via, stuck: 0, high };
     if (high) this.glide = null;
@@ -258,34 +257,13 @@ export class Trip {
     const z = (AHEAD * this.base) / Math.max(1, way);
     return clamp(Math.log(z / this.farZ) / Math.log(this.nearZ / this.farZ), 0, 1);
   }
-  private wayTo(to: Spot, via: Spot | null): number {
-    return via ? far(this.bike, via) + far(via, to) : far(this.bike, to);
-  }
-
-  /** Is there land all the way, or a bay it can cross? */
-  private clear(a: Spot, b: Spot): boolean {
-    const steps = Math.ceil(far(a, b) / 30);
-    for (let i = 1; i < steps; i++) {
-      const [x, y] = [a.x + ((b.x - a.x) * i) / steps, a.y + ((b.y - a.y) * i) / steps];
-      if (!this.landBy(x, y, CLOSE)) return false;
+  private wayTo(to: Spot, via: readonly Spot[]): number {
+    let [long, at]: [number, Spot] = [0, this.bike];
+    for (const next of [...via, to]) {
+      long += far(at, next);
+      at = next;
     }
-    return true;
-  }
-  /** Where to turn on the way, when the Great Lakes or the Gulf lie in it. Null: straight on. */
-  private bend(to: Spot): Spot | null {
-    const { bike } = this;
-    if (this.clear(bike, to)) return null;
-    const [dx, dy] = [to.x - bike.x, to.y - bike.y];
-    // The least way round first, to either side.
-    for (let off = 0.05; off <= 0.8; off += 0.05) {
-      for (const along of [0.5, 0.35, 0.65, 0.2, 0.8]) {
-        for (const side of [off, -off]) {
-          const at = { x: bike.x + dx * along - dy * side, y: bike.y + dy * along + dx * side };
-          if (this.landBy(at.x, at.y, 0) && this.clear(bike, at) && this.clear(at, to)) return at;
-        }
-      }
-    }
-    return null;
+    return long;
   }
 
   /** The way the bike is asked to go, as pixels a second. */
@@ -316,15 +294,16 @@ export class Trip {
     }
     if (this.bound) {
       const { to, via } = this.bound;
-      if (via) {
-        const [dx, dy] = [via.x - this.bike.x, via.y - this.bike.y];
+      while (via[0] && far(via[0], this.bike) < TURN) via.shift();
+      if (via[0]) {
+        const [dx, dy] = [via[0].x - this.bike.x, via[0].y - this.bike.y];
         const d = Math.hypot(dx, dy);
-        if (d > TURN) return [(dx / d) * top, (dy / d) * top];
-        this.bound.via = null;
+        return [(dx / d) * top, (dy / d) * top];
       }
       const [dx, dy] = [to.x + 5 - this.bike.x, to.y + 8 - this.bike.y];
       const d = Math.hypot(dx, dy) * this.nearZ;
-      if (d < 4) {
+      // Not before it is slow, or it would roll past, and out of a small station's reach.
+      if (d < 4 && Math.hypot(this.bike.vx, this.bike.vy) < 20) {
         this.bound = null;
         return [0, 0];
       }
@@ -344,7 +323,8 @@ export class Trip {
     bike.vy = ty + (bike.vy - ty) * slow;
     const v = Math.hypot(bike.vx, bike.vy);
     bike.speed = v / (FEEL.top * (this.base / 427));
-    if (v < 2) {
+    // On its way by itself it may turn back a step, and is slow for a moment without being there.
+    if (v < 2 && !(this.bound && v)) {
       bike.vx = bike.vy = bike.speed = 0;
       return;
     }
@@ -401,7 +381,10 @@ export class Trip {
       this.bound.high = this.depth < 0.95;
       if (!this.bound.high) this.dive(now);
     }
+    const { bound } = this;
     this.ride(dt, now);
+    // There, or over a bay with one leap: either way it is down on the road, however high it was.
+    if (bound && !this.bound) this.dive(now);
     // Up there it passes everyone too fast to be heard: the card says where it is going.
     this.here = this.bound?.high ? [] : inReach(this.places, this.bike, this.here[0]?.slot ?? null);
 

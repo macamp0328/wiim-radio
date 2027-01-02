@@ -4,7 +4,7 @@ import type { StationRow } from '../../api';
 import { sampleSet } from '../../api';
 import { FEEL, MILE } from './feel';
 import { landIn, roughShore, sections, thin, unpack } from './land';
-import { howFar, inReach, nearest } from './near';
+import { far, howFar, inReach, nearest } from './near';
 import { CHAPEL_HILL, type Place, placesOf, spotOf, startOf, UNKNOWN_REACH } from './places';
 import { COUNTRY, Trip } from './trip';
 
@@ -431,6 +431,30 @@ describe('riding', () => {
     expect(d.trip.bike.speed).toBe(0);
   });
 
+  it.each([4, 8, 16, 33])('arrives and rests with a picture every %i ms', (ms) => {
+    for (const [dx, dy] of [
+      [0, 31],
+      [0, -60],
+      [200, 3],
+      [-900, 40],
+    ] as const) {
+      const to = place('WXPN');
+      const trip = new Trip({ x: to.x + dx, y: to.y + dy }, flat);
+      trip.places = places;
+      let now = 1000;
+      trip.step(now);
+      trip.rideTo(to, now);
+      let next = trip.step(now);
+      while (next === 'frame' && now < 9000) {
+        now += ms;
+        next = trip.step(now);
+      }
+      expect(next, `from ${dx}, ${dy}`).toBeGreaterThan(0);
+      expect(trip.here[0]?.short).toBe('WXPN');
+      expect(far(trip.bike, to)).toBeLessThan(13);
+    }
+  });
+
   it('is down on the road all the way when it is not far', () => {
     const d = ride(place('WFMU'));
     d.trip.rideTo(place('WXPN'), d.now);
@@ -440,34 +464,65 @@ describe('riding', () => {
     expect(d.trip.depth).toBe(1);
   });
 
-  it('gets to every station from every other without a jump over the Great Lakes', () => {
+  it('is down on the road after a leap too, however long the way was', () => {
+    const { x, y } = CHAPEL_HILL;
+    // Water right across, with no way round it.
+    const sea = (px: number, py: number) =>
+      px < x - 300 && px > x - 900 ? null : { x: px, y: py };
+    const d = ride(CHAPEL_HILL, sea);
+    d.trip.rideTo({ ...place('KEXP'), x: x - 2500, y }, d.now);
+    for (let i = 0; i < 60 && !d.trip.hop; i++) d.run(50);
+    expect(d.trip.hop).not.toBeNull();
+    expect(d.trip.depth).toBeLessThan(0.9);
+    d.run(FEEL.dive + 100);
+    expect(d.trip.depth).toBe(1);
+    expect(d.trip.bike.x).toBeLessThan(x - 2490);
+  });
+
+  it('gets to every station from everywhere in seconds, close up, and round the Great Lakes', () => {
     const packed = readFileSync(`${import.meta.dirname}/land.txt`, 'utf8');
     const shores = unpack(sections(packed).get('coast') ?? '')
       .map((l) => thin(l, 3))
       .filter((l) => l.length > 12)
       .sort((a, b) => b.length - a.length)
       .slice(0, 40);
+    // The Drop joined after the sample was recorded.
+    const drop = { ...place('WXYC'), slot: 18, short: 'The Drop', ...spotOf(39.74, -104.99) };
+    const all = [...places, drop];
+    const towns = [
+      ['Detroit', 42.33, -83.05],
+      ['Rochester', 43.16, -77.61],
+      ['Syracuse', 43.05, -76.15],
+      ['Bangor', 44.8, -68.77],
+      ['Burlington', 44.48, -73.21],
+    ] as const;
+    const starts = [...all, ...towns.map(([short, lat, lon]) => ({ short, ...spotOf(lat, lon) }))];
+    expect(starts).toHaveLength(23);
+    const wrong: string[] = [];
     for (const landBy of [roughShore(), landIn(shores)]) {
-      for (const [a, b] of [
-        ['WKCR', 'KEXP'],
-        ['KEXP', 'WKCR'],
-        ['WMSE', 'WYEP'],
-        ['WKCR', 'The Current'],
-        ['The Current', 'WYEP'],
-        ['WXYC', 'WMSE'],
-      ] as const) {
-        const d = ride(place(a), landBy);
-        d.trip.rideTo(place(b), d.now);
-        let jumps = 0;
-        for (let i = 0; i < 70; i++) {
-          d.run(100);
-          if (d.trip.hop) jumps++;
+      for (const from of starts) {
+        for (const to of all) {
+          if (from === to) continue;
+          const d = ride({ x: from.x, y: from.y }, landBy);
+          d.trip.places = all;
+          d.trip.rideTo(to, d.now);
+          const began = d.now;
+          const there = () =>
+            d.trip.depth === 1 &&
+            d.trip.bike.speed === 0 &&
+            far(d.trip.bike, to) < 13 &&
+            d.trip.here.includes(to);
+          let leapt = false;
+          while (!there() && d.now - began < 7000) {
+            d.run(100);
+            leapt ||= d.trip.hop !== null;
+          }
+          if (leapt || !there())
+            wrong.push(`${from.short} to ${to.short}${leapt ? ', a leap' : ''}`);
         }
-        expect(jumps, `${a} to ${b}`).toBe(0);
-        const { x, y } = place(b);
-        expect(Math.hypot(d.trip.bike.x - x, d.trip.bike.y - y), `${a} to ${b}`).toBeLessThan(15);
       }
     }
+    expect(wrong).toEqual([]);
   });
 });
 
