@@ -128,3 +128,16 @@
 {"station": "The Current", "kind": "song", "at": 1798840179, "show": "Top 89 of 2026 with host Mac Wilson", "seconds": 123, "right": 123, "counted": true, "stream": -10, "source": 46, "gap": 58, "card": -4, "timed": 4}
 {"station": "The Current", "kind": "ahead", "at": 1798837913, "seconds": 10.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798837904, "seconds": 2389, "right": 2389}
+{"station": "The Current", "kind": "song", "at": 1798849782, "show": "Top 89 of 2026 with host Gannon", "seconds": 149, "right": 149}
+{"station": "The Current", "kind": "song", "at": 1798849987, "show": "Top 89 of 2026 with host Gannon", "seconds": 258, "right": 258, "counted": true, "stream": -10, "source": 35, "gap": 59, "card": -7, "timed": -25}
+{"station": "The Current", "kind": "song", "at": 1798850246, "show": "Top 89 of 2026 with host Gannon", "seconds": 209, "right": 172, "counted": true, "stream": -10, "source": 17, "gap": 58, "card": 35, "timed": 17}
+{"station": "The Current", "kind": "song", "at": 1798850455, "show": "Top 89 of 2026 with host Gannon", "seconds": 229, "right": 220, "counted": true, "stream": -10, "source": 48, "gap": 59, "card": 6, "timed": -12}
+{"station": "The Current", "kind": "song", "at": 1798850746, "show": "Top 89 of 2026 with host Gannon", "seconds": 226, "right": 226, "counted": true, "stream": -10, "source": -3, "gap": 59, "card": -15, "timed": 2}
+{"station": "The Current", "kind": "song", "at": 1798850972, "show": "Top 89 of 2026 with host Gannon", "seconds": 198, "right": 168, "counted": true, "stream": -10, "source": 11, "gap": 58, "card": 29, "timed": 11}
+{"station": "The Current", "kind": "song", "at": 1798851171, "show": "Top 89 of 2026 with host Gannon", "seconds": 201, "right": 180, "counted": true, "stream": -10, "source": 52, "gap": 58, "card": 20, "timed": -6}
+{"station": "The Current", "kind": "song", "at": 1798851418, "show": "Top 89 of 2026 with host Gannon", "seconds": 259, "right": 224, "counted": true, "stream": -10, "source": 45, "gap": 58, "card": 33, "timed": -15}
+{"station": "The Current", "kind": "song", "at": 1798851677, "show": "The Current's Holiday Music Mixer", "seconds": 177, "right": 162, "counted": true, "stream": -10, "source": 25, "gap": 57, "card": 14, "timed": -21}
+{"station": "The Current", "kind": "song", "at": 1798851887, "show": "The Current's Holiday Music Mixer", "seconds": 155, "right": 140, "counted": true, "stream": -10, "source": -25, "gap": 56, "card": 13, "timed": -17}
+{"station": "The Current", "kind": "song", "at": 1798852107, "show": "The Current's Holiday Music Mixer", "seconds": 74, "right": 38}
+{"station": "The Current", "kind": "ahead", "at": 1798849790, "seconds": 10.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798849781, "seconds": 2389, "right": 509}
