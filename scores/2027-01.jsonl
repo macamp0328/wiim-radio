@@ -173,3 +173,41 @@
 {"station": "WNCU 90.7", "kind": "song", "at": 1798883518, "show": "Jazz Network Overnight", "seconds": 88, "right": 78}
 {"station": "WNCU 90.7", "kind": "ahead", "at": 1798881214, "seconds": 4.0}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798881209, "seconds": 2386, "right": 2386}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798892224, "show": "", "seconds": 4, "right": 0}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798892377, "show": "KUTX Music Mix", "seconds": 153, "right": 124, "counted": true, "stream": -31, "source": 6, "gap": 23, "card": 27}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798892542, "show": "KUTX Music Mix", "seconds": 212, "right": 168, "counted": true, "stream": -32, "source": 22, "gap": 24, "card": 43}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798892767, "show": "KUTX Music Mix", "seconds": 226, "right": 178, "counted": true, "stream": -31, "source": -4, "gap": 32, "card": -3}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798893147, "show": "KUTX Music Mix", "seconds": 78, "right": 70, "counted": true, "stream": -32, "source": -3, "gap": 46, "card": 7}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798893225, "show": "KUTX Music Mix", "seconds": 148, "right": 98, "counted": true, "stream": -31, "source": 18, "gap": 21, "card": 48}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798893374, "show": "KUTX Music Mix", "seconds": 145, "right": 94, "counted": true, "stream": -32, "source": 30, "gap": 21, "card": 50}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798893662, "show": "KUTX Music Mix", "seconds": 86, "right": 86, "counted": true, "stream": -32, "source": -38, "gap": 71, "card": -28}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798893755, "show": "KUTX Music Mix", "seconds": 30, "right": 0, "counted": true, "stream": -32, "source": 29, "gap": 22, "card": 29}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798893785, "show": "KUTX Music Mix", "seconds": 30, "right": 0, "counted": true, "stream": -31}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798893815, "show": "KUTX Music Mix", "seconds": 31, "right": 31, "counted": true, "stream": -31, "source": -32, "gap": 83, "card": -32}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798893847, "show": "KUTX Music Mix", "seconds": 30, "right": 0, "counted": true, "stream": -31}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798893878, "show": "KUTX Music Mix", "seconds": 30, "right": 30, "counted": true, "stream": -32, "source": -94, "gap": 144, "card": -94}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798893908, "show": "KUTX Music Mix", "seconds": 31, "right": 0, "counted": true, "stream": -32}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798893939, "show": "KUTX Music Mix", "seconds": 30, "right": 30, "counted": true, "stream": -32, "source": -155, "gap": 206, "card": -155}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798893970, "show": "KUTX Music Mix", "seconds": 30, "right": 0, "counted": true, "stream": -31}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798894000, "show": "KUTX Music Mix", "seconds": 30, "right": 30, "counted": true, "stream": -32, "source": -217, "card": -217}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798894030, "show": "KUTX Music Mix", "seconds": 30, "right": 0, "counted": true, "stream": -32}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798894061, "show": "KUTX Music Mix", "seconds": 30, "right": 30}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798894092, "show": "KUTX Music Mix", "seconds": 30, "right": 0, "counted": true, "stream": -32}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798894123, "show": "KUTX Music Mix", "seconds": 30, "right": 30}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798894153, "show": "KUTX Music Mix", "seconds": 30, "right": 0, "counted": true, "stream": -32}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798894183, "show": "KUTX Music Mix", "seconds": 28, "right": 28}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798894344, "show": "KUTX Music Mix", "seconds": 84, "right": 72, "counted": true, "stream": -32, "source": -1, "gap": 41, "card": 9}
+{"station": "KUTX 98.9", "kind": "song", "at": 1798894429, "show": "KUTX Music Mix", "seconds": 152, "right": 136, "counted": true, "stream": -32, "source": 15, "gap": 20, "card": 15}
+{"station": "KUTX 98.9", "kind": "ahead", "at": 1798892232, "seconds": 31.9}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798892225, "show": "", "seconds": 90, "right": 90}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798892370, "show": "The Gearhead Show with Dietrich", "seconds": 111, "right": 74, "counted": true, "stream": -4, "source": 34, "gap": 26, "card": 34}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798892482, "show": "The Gearhead Show with Dietrich", "seconds": 111, "right": 96, "counted": true, "stream": -4, "source": 42, "gap": 18, "card": 12, "timed": -8}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798893212, "show": "The Gearhead Show with Dietrich", "seconds": 168, "right": 134, "counted": true, "stream": -4, "source": 32, "gap": 28, "card": 32}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798893380, "show": "The Gearhead Show with Dietrich", "seconds": 217, "right": 202, "counted": true, "stream": -4, "source": 44, "gap": 16, "card": 14, "timed": -6}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798893598, "show": "The Gearhead Show with Dietrich", "seconds": 195, "right": 188, "counted": true, "stream": -4, "source": 6, "gap": 54, "card": 6, "timed": -14}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798893793, "show": "The Gearhead Show with Dietrich", "seconds": 129, "right": 106, "counted": true, "stream": -4, "source": 51, "gap": 9, "card": 21, "timed": 1}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798893940, "show": "The Gearhead Show with Dietrich", "seconds": 111, "right": 86, "counted": true, "stream": -4, "source": 24, "gap": 36, "card": 24, "timed": -9}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798894051, "show": "The Gearhead Show with Dietrich", "seconds": 165, "right": 129, "counted": true, "stream": -4, "source": 33, "gap": 27, "card": 33, "timed": 13}
+{"station": "WMSE 91.7", "kind": "song", "at": 1798894497, "show": "The Gearhead Show with Dietrich", "seconds": 126, "right": 110, "counted": true, "stream": -4, "source": 7, "gap": 53, "card": 7}
+{"station": "WMSE 91.7", "kind": "ahead", "at": 1798892232, "seconds": 4.0}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798892227, "seconds": 2386, "right": 2386}
