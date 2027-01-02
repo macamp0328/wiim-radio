@@ -152,3 +152,16 @@
 {"station": "WKCR 89.9", "kind": "doubted", "at": 1798859709, "doubted": 146, "scored": true}
 {"station": "WKCR 89.9", "kind": "ahead", "at": 1798859717, "seconds": 3.3}
 {"station": "WUNC 91.5", "kind": "programme", "at": 1798859712, "seconds": 2386, "right": 2386}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798870780, "show": "", "seconds": 168, "right": 168}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798870951, "show": "Jess", "seconds": 207, "right": 168, "counted": true, "stream": -29, "card": 37, "timed": 14}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798871159, "show": "Jess", "seconds": 182, "right": 150, "counted": true, "stream": -32, "card": 29, "timed": 18}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798871341, "show": "Jess", "seconds": 275, "right": 246, "counted": true, "stream": -29, "card": 27, "timed": 14}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798871617, "show": "Jess", "seconds": 251, "right": 218, "counted": true, "stream": -30, "card": 31, "timed": 8}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798871868, "show": "Jess", "seconds": 284, "right": 262, "counted": true, "stream": -32, "card": 20, "timed": -1}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798872152, "show": "Jess", "seconds": 288, "right": 250, "counted": true, "stream": -30, "card": 36, "timed": 13}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798872440, "show": "Jess", "seconds": 190, "right": 170, "counted": true, "stream": -30, "card": 18, "timed": -4}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798872631, "show": "Jess", "seconds": 189, "right": 150, "counted": true, "stream": -32, "card": 37, "timed": 16}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798872820, "show": "Jess", "seconds": 226, "right": 196, "counted": true, "stream": -31, "card": 28, "timed": 7}
+{"station": "WYEP 91.3", "kind": "song", "at": 1798873047, "show": "Jess", "seconds": 131, "right": 128, "counted": true, "stream": -31, "card": 1, "timed": -11}
+{"station": "WYEP 91.3", "kind": "ahead", "at": 1798870789, "seconds": 30.1}
+{"station": "WUNC 91.5", "kind": "programme", "at": 1798870780, "seconds": 2386, "right": 2386}
