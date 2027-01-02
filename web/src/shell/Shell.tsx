@@ -49,6 +49,8 @@ function ScreenBody({ name, quiet }: { name: StackedScreen; quiet?: boolean }) {
       return <features.screensaver />;
     case 'knobs':
       return <features.knobs />;
+    case 'road':
+      return <features.road />;
     case 'changes':
       return <features.changes />;
   }
@@ -150,7 +152,12 @@ function Page({ route: asked }: { route: Exclude<Route, { name: 'bench' }> }) {
   // phone. So does the map where the column is narrow, or its stations lie on one another. The other
   // screens open in the column, with the deck still in reach. The screensaver covers every window from
   // one place, so a phone that is turned keeps it as it is (its map, its cover, its keyboard).
-  const full = screen === 'guide' || screen === 'screensaver' || (screen === 'map' && narrow);
+  // The road trip is ridden, and wants all the room there is.
+  const full =
+    screen === 'guide' ||
+    screen === 'screensaver' ||
+    screen === 'road' ||
+    (screen === 'map' && narrow);
   const stacked = screen && (!wide || full) ? screen : null;
   // Stacked screens cover the deck. Last 10
   // covers a phone; on a wide window it lies in the column, and the deck stays in reach.

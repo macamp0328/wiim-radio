@@ -1,0 +1,207 @@
+/*
+ * The road trip (#437). The map runs from edge to edge of the screen, and under it is a card that never
+ * changes its size, so that nothing moves as you ride but the land. The canvas draws in the page's own ink
+ * and creams (land.ts): only stations have colour.
+ */
+.road-map {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none; /* a finger rides: the page does not scroll or zoom under it */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.road-map:active {
+  cursor: grabbing;
+}
+
+/* The map is cut at the screen's edge, and its focus ring with it: so inside. */
+.road-map:focus-visible {
+  outline-offset: -6px;
+}
+
+.road-note {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  padding: 6px 10px;
+  translate: -50% 0;
+  border: var(--border-mid) solid var(--ink);
+  border-radius: var(--radius-small);
+  background: var(--key-cream);
+}
+
+.road-note .key {
+  flex: none;
+  height: var(--tap-min);
+  margin-bottom: var(--depth-low);
+  padding: 0 12px;
+}
+
+.well.road-song {
+  display: flex;
+  flex-wrap: wrap; /* an artist with no room beside the song goes whole, out of sight below */
+  gap: 10px;
+  align-content: flex-start;
+  height: 30px;
+  padding: 5px 10px 0;
+  overflow: hidden;
+}
+
+.road-song > * {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: var(--lh-label-clip);
+}
+
+.road-keys {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.key.road-tune,
+.key.road-other {
+  height: 62px;
+}
+
+.key.road-tune {
+  position: relative;
+  flex: 1 1 0;
+  justify-content: flex-start;
+  gap: 14px; /* a wing or an ear sticks out */
+  min-width: 0;
+  padding: 0 8px 0 9px;
+  text-align: left;
+}
+
+.road-face {
+  display: block;
+  flex: none;
+  width: 40px;
+}
+
+.road-face .saver-face {
+  width: 100%; /* over the screensaver's own size for a face, which is its window's */
+}
+
+.road-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.road-name {
+  overflow: hidden;
+  font: var(--type-name);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.road-where {
+  overflow: hidden;
+  min-height: 1lh;
+  font: var(--type-talk);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.key.road-other {
+  flex: 0 0 58px;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+}
+
+.road-other .road-face {
+  width: 30px;
+}
+
+.road-short {
+  font: var(--type-key-small);
+  line-height: 1;
+}
+
+/* A narrow column beside the map: only what tells the keys apart. */
+@container (width < 330px) {
+  .key.road-tune:not(:only-child) .road-city {
+    display: none;
+  }
+}
+
+@container (width < 300px) {
+  .key.road-tune:not(:only-child) .road-face,
+  .key.road-tune .road-city {
+    display: none;
+  }
+
+  .key.road-tune {
+    padding-left: 12px;
+  }
+
+  .key.road-other {
+    flex-basis: 50px;
+  }
+}
+
+/* A page zoomed far in: the small keys have a row of their own, and what lies between heading and way back scrolls. */
+@container (width < 240px) {
+  .road-keys {
+    flex-wrap: wrap;
+  }
+
+  .key.road-tune {
+    flex-basis: 100%;
+  }
+
+  .key.road-tune .road-face {
+    display: none;
+  }
+
+  .key.road-other {
+    flex: 1 1 0;
+  }
+}
+
+@media (width < 300px) {
+  .screen:has(.road) .screen-aside {
+    display: none;
+  }
+
+  .screen-body:has(.road) {
+    overflow: hidden auto;
+  }
+
+  .road {
+    flex: 1 0 auto;
+  }
+
+  .road-stage {
+    margin: 0;
+    border-width: var(--border);
+  }
+
+  .well.road-song {
+    height: auto;
+    min-height: 30px;
+    row-gap: 0;
+    padding-bottom: 5px;
+  }
+
+  .road-song > * {
+    white-space: normal;
+  }
+}

@@ -240,19 +240,35 @@
   pointer-events: none;
 }
 
-.key.map-saver {
+/* Its size is `keyRoom` in atlas.ts: beside each other where there is room, else one under the other. */
+.map-keys {
   position: absolute;
   bottom: 9px;
   left: 3px;
   z-index: 4;
-  height: 46px;
-  /* its word's own width, said outright: the stand-in font is narrower */
-  display: grid;
-  grid-template-columns: auto minmax(5.808em, auto);
-  column-gap: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px; /* the upper key's lip is 6 of them */
+  align-items: flex-start;
+}
+
+.map-keys[data-beside] {
+  flex-direction: row;
+  gap: 7px;
+}
+
+.map-keys .key {
+  display: flex;
+  gap: 7px;
   align-items: center;
+  height: 46px;
   padding: 0 11px 0 9px;
   font-size: var(--size-name);
+}
+
+/* Each word's own width, said outright: the stand-in font is narrower. */
+.map-saver-word {
+  min-width: 5.808em;
 }
 
 .map-words {

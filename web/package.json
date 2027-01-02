@@ -23,6 +23,7 @@
     "check:hold": "node scripts/hold-check.mjs",
     "check:entry": "node scripts/entry-check.mjs",
     "check:motion": "node scripts/motion-check.mjs",
+    "check:road": "node scripts/road-check.mjs",
     "shots:tray": "node scripts/tray-shots.mjs",
     "icons": "node scripts/icons.mjs"
   },

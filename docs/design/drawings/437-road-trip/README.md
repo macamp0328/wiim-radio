@@ -1,8 +1,14 @@
-# Road trip: drive a small car across the country (#437)
+# Road trip: ride across the country (#437)
+
+> **It is a bike you ride, not a car you drive** (Miles, 31 Dec 2026): "Lets change the driving car to a riding bike. kill cars. everything
+> else stays the same, just don't make it driving a car. Make it riding a bike", and "Ride, not drive". The page has a bike. What is
+> drawn below still has the car, because it is the record of what he picked from.
 
 > **Where it stands:** **A, dive and rise, with the finger leading the car, is picked** (Miles, 30 Dec 2026, after driving the rough
-> version). The other ways stay as drawings that were not picked. Building it for real is a separate go, which he has not given.
-> Still open: whether it was smooth on his phone, and whether it comes back up too soon. His words are in
+> version), and he gave the go to build it on 31 Dec 2026: "yes, build away. I told you what I liked". It is in `web/src/features/road/`, at
+> `#/road`. The other ways stay as drawings that were not picked. The way in is **B, a key on the signal map** (Miles, 31 Dec 2026; just below).
+> He rode it on 1 Jan 2027 ("Bike rides pretty good"), and since then the bike starts at the station that plays or at home, never under
+> the finger, as it does in the drawings below. His words are in
 > [`decisions.md`](../../decisions.md), section 23. Issue [#437](https://github.com/macamp0328/wiim-radio/issues/437), and where the map data comes from is in
 > [`docs/road-trip-research.md`](../../../road-trip-research.md).
 
@@ -11,6 +17,22 @@ driving, and between two ways of using your finger. It opens at Chapel Hill, wit
 
 **It is silent, and driving never changes what is on.** Only the labelled key at the foot does. Roads, rivers, lakes, coast, state
 lines and towns are where they really are. The faces are the page's own.
+
+## The way in
+
+**B is picked** (Miles, 31 Dec 2026): a "Road trip" key beside Screensaver on the signal map, with the rider on it. It is built. Where the
+map is narrower than on his phone (a window under about 405 px, a phone on its side) it stands under Screensaver, because beside it it would
+lie on WUNC and its line. The three that were drawn, on the real page at 427 px:
+
+<img src="img/way-in-a-427.webp" width="260" alt="The signal map with a small rider on a bike standing on it below the Gulf coast, with no word on it."> <img src="img/way-in-b-427.webp" width="260" alt="The signal map with two keys at its foot: Screensaver and Road trip."> <img src="img/way-in-c-427.webp" width="260" alt="More, with a row Road trip, Ride from station to station, under Signal map.">
+
+- **A. A bike stands on the signal map.** It has no word on it. Tap it and you are on it. Some people will find it and some will miss it.
+- **B. A key beside Screensaver on the map.** Everybody who opens the map sees what it is. On a small phone the map has little room for it.
+- **C. A row in More, under Signal map.** The plainest, and the farthest from the map it belongs to. More grows by a row.
+
+**What was proposed was A**, and Miles chose the one everybody sees. The case for A: the map is already the country, and a rider on it looks like what it does (`inspiration.md`, lessons 1 and 3: it looks
+like what it does, and a part of it shows). It leaves the map as it is, and On Air wants people to explore. It would have said "Road trip" to a
+screen reader and on a mouse held over it.
 
 ## The same in every way
 
@@ -149,6 +171,9 @@ node docs/design/drawings/437-road-trip/source/build.mjs [packed.json]          
 node docs/design/drawings/437-road-trip/source/check.mjs [folder]                        # drives every way by touch; takes the pictures
 node docs/design/drawings/437-road-trip/source/roads-try.mjs                             # 15 trips held to the road
 node docs/design/drawings/437-road-trip/source/pace.mjs                                  # frames a second
+python3 -I docs/design/drawings/437-road-trip/source/to_app.py <packed.json>             # the same land for the page: web/src/features/road/land.txt
+cd web && node ../docs/design/drawings/437-road-trip/source/ways.mjs                     # the three ways in, on the real page
+cd web && node ../docs/design/drawings/437-road-trip/source/one-file.mjs <out.html>      # the real screen in one silent file with sample songs, to try on a phone
 ```
 
 `smooth.html`, `smooth.mjs` and `try-smooth.mjs` made the first page you were sent, the one that only says "Smooth" or "Not smooth".

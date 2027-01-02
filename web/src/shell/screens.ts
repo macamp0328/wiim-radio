@@ -18,6 +18,8 @@ export interface ScreenSpec {
 export type StackedScreen = Exclude<ScreenName, 'last10'>;
 
 const toMore = { href: '#/more', label: 'Back to More' };
+/** The road trip's key is on the map, so that is where it leads back to. */
+const toMap = { href: '#/map', label: 'Back to the map' };
 
 // Last 10 is not here: it is a sheet over the deck, not a stacked screen.
 export const SCREENS: Record<StackedScreen, ScreenSpec> = {
@@ -27,6 +29,7 @@ export const SCREENS: Record<StackedScreen, ScreenSpec> = {
   screensaver: { title: 'Screensaver', bare: true },
   status: { title: 'Status', back: toMore },
   knobs: { title: 'Round the back', back: toMore },
+  road: { title: 'Road trip', aside: 'Touch and lean to ride', casts: true, back: toMap },
   saved: { title: 'Saved songs', back: toMore },
   changes: { title: WHAT_CHANGED },
 };

@@ -38,6 +38,7 @@ describe('Stop over what covers the deck (#237)', () => {
     '#/map',
     '#/guide',
     '#/last10',
+    '#/road',
     '#/screensaver',
   ])('is on %s on a phone, once, and leaves you there', async (hash) => {
     page();
@@ -57,6 +58,7 @@ describe('Stop over what covers the deck (#237)', () => {
     ['#/map', 0],
     ['#/last10', 0],
     ['#/guide', 1],
+    ['#/road', 1],
     ['#/screensaver', 1],
   ])('beside a wide window, %s has %i: the deck in view is not doubled', async (hash, count) => {
     stubMedia({ [WIDE_QUERY]: true });

@@ -55,13 +55,25 @@ const EDGE = { x: 20, top: 20, bottom: 33 };
 const APART = 7;
 /** East of this (in the country's units) a station's face goes out to sea. */
 const EAST = 815;
-/** Room over the country and under it, where the Screensaver key is. */
+/** Room over the country and under it, where the keys are. */
 const OVER = 46;
 const UNDER = 64;
 /** Room for the column at sea. */
 const SEA = CHIP + 8;
-/** The Screensaver key in its corner (map.css): 150 wide and 3 from the left, 46 high and 9 up. */
-export const KEY_ROOM = { width: 153, height: 55 };
+/** What the two keys take of the drawing's corner, from its left edge and its foot. */
+export interface KeyRoom {
+  width: number;
+  height: number;
+  /** The Road trip key is under Screensaver here, in a strip of sea of its own: this much of `height`. */
+  below: number;
+}
+/** From this width the Road trip key fits beside Screensaver, clear of the column at sea and its lines. */
+export const BESIDE = 360;
+/** The keys in their corner (map.css): 3 from the left, 46 high and 9 up, 7 between them, or 13 one under the other. */
+export const keyRoom = (wide: number): KeyRoom =>
+  wide >= BESIDE
+    ? { width: 302, height: 55, below: 0 }
+    : { width: 153, height: 55 + 59, below: 59 };
 /**
  * A patch of sea no face settles in, from the right and the foot. The bottle lay here (#321). It is
  * still kept clear: without it every face settles elsewhere, and KALX comes to lie south of KXLU.
@@ -136,6 +148,8 @@ export function layAtlas(sites: readonly Site[], home: Home, wide: number): Atla
 
 function layIn(sites: readonly Site[], home: Home, wide: number, height: number): Atlas {
   const k = (wide - SEA - 4) / COUNTRY_WIDE;
+  // A key in a strip of its own is under all of this, and moves nothing.
+  const keys = keyRoom(wide);
   const real = known(home) ? placeOn(home.lat, home.lon) : null;
   const free = height - COUNTRY_HIGH * k - OVER - under(real?.off);
   const land = { x: 4, y: OVER + free * 0.45, k };
@@ -146,7 +160,7 @@ function layIn(sites: readonly Site[], home: Home, wide: number, height: number)
     you = { ...draw(real.off ? ISLANDS[real.off] : real.at), off: real.off };
     // The faces out at sea are there already: it goes beside them, under Florida.
     if (real.off === 'east') you = { ...you, x: wide - SEA - 52, y: height };
-    // Its city's name, under it, stays on the drawing, and clear of the Screensaver key and that patch.
+    // Its city's name, under it, stays on the drawing, and clear of the keys and that patch.
     if (real.off) {
       const y = Math.min(you.y, height - CORNER.height - 32);
       you = { ...you, x: Math.max(50, you.x), y };
@@ -190,8 +204,8 @@ function layIn(sites: readonly Site[], home: Home, wide: number, height: number)
   const rest = list.filter((s) => !pins.has(s.id));
   const key: Rect = {
     left: 0,
-    top: height - KEY_ROOM.height,
-    right: KEY_ROOM.width,
+    top: height - keys.height + keys.below,
+    right: keys.width,
     bottom: height,
   };
   const corner: Rect = {
@@ -266,5 +280,5 @@ function layIn(sites: readonly Site[], home: Home, wide: number, height: number)
       if (pair(i, chip, j, at[j] as Point) >= HARD) clashes++;
     }
   });
-  return { pins, you, land, wide, height, clashes };
+  return { pins, you, land, wide, height: height + keys.below, clashes };
 }

@@ -28,6 +28,11 @@ export const ON_PURPOSE = [
     why: 'The screensaver drops its last lines whole when a small window has no room, so the song stays large. The Guide says the show and what is next.',
   })),
   {
+    check: 'short',
+    sel: '.well.road-song .readout in .well.road-song',
+    why: 'The road trip keeps its card the same height while you ride, so it has one line for the song. An artist with no room beside it goes whole, and the deck and the strip have it as soon as the station is tuned.',
+  },
+  {
     check: 'answers',
     sel: '#/last10',
     upTo: 24,

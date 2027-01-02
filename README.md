@@ -83,10 +83,15 @@ The front is a deck, like a portable radio:
   up to a minute after the song starts.
 - **Last 10**, **Save**, **Share**, **Guide** and **Stop** are the keys along the bottom. **Stop**
   stays in the same corner over every screen that covers them (More, What changed, Round the back, Status, Saved songs,
-  the map, the Guide, Last 10 and the screensaver): it stops the sound and leaves you where you are.
+  the map, the Guide, the road trip, Last 10 and the screensaver): it stops the sound and leaves you where you are.
 - **More**, at the top, is the back of the deck: **Round the back**, **Screensaver**, **Signal map**, **What changed**, the streamers,
   **Open the status page**, **Saved songs**, **Bigger keys and text**, **Button sounds** and
   **Little figures**. The public site also has **Even out loud stations** and **What is this?**, which brings the welcome letter back.
+- **Road trip** (its key is on the signal map, by Screensaver): the lower 48 with their true roads, and
+  you on a bike. You start at the station that plays, or at home when nothing does. Touch the country and you dive in where you
+  are; lean your finger and the bike goes that way; let go and you come back up. Tap a station's face and you ride there by yourself.
+  Stations rise as you near them, and the key at the foot tunes the one you hear. Riding never changes what is on. On a
+  computer the arrow keys ride, **Enter** tunes and **Escape** comes back up.
 - **Round the back** (on the Mac's page only, for now): two knobs and a speaker. One knob goes from a cup of tea to a
   boilermaker, the other from a tune you know to "What is this?", and three stations step out; **Talk** brings out whoever
   is talking instead. Drag a knob or tap a side of it. Tapping a face shows what it has on; only **Play** changes the
