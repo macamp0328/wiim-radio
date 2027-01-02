@@ -16,8 +16,11 @@ export const OUT_MS = 270;
 export const GONE_MS = OUT_MS + 60;
 /** A finger that moves less than this is a tap. */
 const SLOP = 6;
-/** Narrower than this, on a page zoomed far in: only the button stays in sight, and the links scroll with the words. */
-const TIGHT = 250;
+/**
+ * Narrower than this, on a page zoomed far in: only the button stays in sight, and the links scroll with the
+ * words. The column of a small phone on its side is 248 px, and has room for both.
+ */
+const TIGHT = 240;
 /** Pulled this far down it goes, or thrown: this fast, in px a ms, and this far. */
 const FAR = 80;
 const THROWN = { speed: 0.5, far: 20 };
