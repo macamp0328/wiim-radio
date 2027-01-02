@@ -375,7 +375,7 @@ function lookingIn(scene: Scene): Shown[] {
   return shown;
 }
 
-/** Draws it all. What it gives back are the faces a finger can tap close up. */
+/** Draws it all. What it gives back are the faces a finger can tap, where they stand on the glass. */
 export function paint(scene: Scene): Shown[] {
   const { ctx, colours, trip, land, dpr, now } = scene;
   const { wide, high } = trip.room;
@@ -403,15 +403,17 @@ export function paint(scene: Scene): Shown[] {
     ctx.globalAlpha = alpha;
   };
   const body = [{ x: at.x, y: at.y - 3, size: 48 }];
+  const small = near < 1 ? atHome(trip) : [];
   if (near < 1) {
     ctx.globalAlpha = 1 - near;
-    drawHeads(scene, atHome(trip), body, near ? undefined : mine);
+    drawHeads(scene, small, body, near ? undefined : mine);
     ctx.globalAlpha = 1;
   }
-  if (near === 0) return [];
+  if (near === 0) return small;
   ctx.globalAlpha = near;
   const heads = risen(trip);
   drawHeads(scene, heads, body, mine);
   ctx.globalAlpha = 1;
-  return near === 1 ? [...heads, ...lookingIn(scene)] : heads;
+  if (near < 1) return near < 0.5 ? small : heads;
+  return [...heads, ...lookingIn(scene)];
 }

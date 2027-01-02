@@ -1,9 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { StationRow } from '../../api';
 import { sampleSet } from '../../api';
 import { FEEL, MILE } from './feel';
+import { landIn, roughShore, sections, thin, unpack } from './land';
 import { howFar, inReach, nearest } from './near';
-import { CHAPEL_HILL, type Place, placesOf, spotOf, UNKNOWN_REACH } from './places';
+import { CHAPEL_HILL, type Place, placesOf, spotOf, startOf, UNKNOWN_REACH } from './places';
 import { COUNTRY, Trip } from './trip';
 
 const stations = sampleSet('house').now.stations as StationRow[];
@@ -75,6 +77,52 @@ describe('where the stations stand', () => {
   });
 });
 
+describe('where the bike stands at first', () => {
+  const shore = roughShore();
+  const from = (lat: number, lon: number, playing: number | null = null) =>
+    startOf(places, playing, { lat, lon, city: 'Home' }, shore);
+  const km = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+    Math.hypot(a.x - b.x, a.y - b.y);
+
+  it('is the station that plays, wherever home is', () => {
+    const start = from(39.1, -94.58, place('KEXP').slot);
+    expect(km(start.at, place('KEXP'))).toBeLessThan(12);
+    expect(start.guess).toBe(false);
+  });
+
+  it('is home when nothing plays, or when what plays is on no map', () => {
+    const kansasCity = { at: spotOf(39.1, -94.58), guess: false };
+    expect(from(39.1, -94.58)).toEqual(kansasCity);
+    expect(from(39.1, -94.58, 99)).toEqual(kansasCity);
+  });
+
+  it('is beside the mast when home is a city with a station', () => {
+    const mast = place('KEXP');
+    const seattle = from(47.61, -122.33).at;
+    expect(km(seattle, mast)).toBeGreaterThan(6);
+    expect(km(seattle, mast)).toBeLessThan(20);
+  });
+
+  it('is Chapel Hill when home is not known, or not in the lower 48', () => {
+    const guess = startOf(places, null, null, shore);
+    expect(guess.guess).toBe(true);
+    expect(km(guess.at, CHAPEL_HILL)).toBeLessThan(12);
+    for (const [lat, lon] of [
+      [51.5, -0.1],
+      [21.3, -157.86],
+      [61.2, -149.9],
+      [-33.9, 151.2],
+      // On the drawing, but not in the country.
+      [43.65, -79.38],
+      [49.28, -123.12],
+      [25.67, -100.31],
+      [Number.NaN, 0],
+    ] as const) {
+      expect(from(lat, lon), `${lat}, ${lon}`).toEqual(guess);
+    }
+  });
+});
+
 describe('who can be heard', () => {
   it('gives the big key to the smaller of two on one mast, until it is lost', () => {
     const { x, y } = place('WXYC');
@@ -129,23 +177,44 @@ describe('down and up', () => {
     expect(d.drawn()).toBe(0);
   });
 
-  it('dives where the finger touches, and rests there under it', () => {
-    const denver = spotOf(39.74, -104.99);
-    tapOn(denver);
+  it('dives where the bike stands, wherever the finger touches, and rests there', () => {
+    const { x, y } = d.trip.bike;
+    tapOn(spotOf(39.74, -104.99));
+    expect(d.trip.hop).toBeNull();
     d.run(FEEL.dive + 100);
     expect(d.trip.depth).toBe(1);
-    expect(d.trip.bike.x).toBeCloseTo(denver.x, 0);
+    expect(d.trip.bike).toMatchObject({ x, y });
     d.drawn();
     d.run(3000);
     expect(d.trip.depth).toBe(1);
     expect(d.drawn()).toBe(0);
   });
 
-  it('means the city when it touches a face', () => {
-    const { x, y } = place('KEXP');
-    const at = d.trip.onScreen({ x, y });
-    d.trip.touch(1, at.x + 9, at.y + 6, d.now);
-    expect(Math.hypot(d.trip.bike.x - x, d.trip.bike.y - y)).toBeLessThan(12);
+  it('is led from there by the lean, and goes on from there when it is touched again', () => {
+    const at = tapOn(spotOf(39.74, -104.99));
+    d.run(FEEL.dive + 100);
+    d.trip.move(1, at.x + 110, at.y);
+    d.run(800);
+    d.trip.letGo(1, d.now);
+    d.run(FEEL.linger + FEEL.rise + 900);
+    expect(d.trip.depth).toBe(0);
+    const { x, y } = d.trip.bike;
+    expect(x).toBeGreaterThan(CHAPEL_HILL.x + 50);
+    tapOn(spotOf(47.6, -122.3));
+    d.run(FEEL.dive + 100);
+    expect(d.trip.bike).toMatchObject({ x, y });
+  });
+
+  it('knows a tap on the whole country from a flick', () => {
+    const at = tapOn(spotOf(39.74, -104.99));
+    d.run(100);
+    expect(d.trip.letGo(1, d.now)).toBe(true);
+    d.run(FEEL.dive + FEEL.linger + FEEL.rise + 500);
+    tapOn(spotOf(39.74, -104.99));
+    d.run(60);
+    d.trip.move(1, at.x + 40, at.y);
+    d.run(40);
+    expect(d.trip.letGo(1, d.now)).toBe(false);
   });
 
   it('stays a moment after a tap, counted from when it is down, and comes up by itself', () => {
@@ -284,23 +353,23 @@ describe('riding', () => {
     expect(trip.bike.x).toBe(5);
   });
 
-  it('says where a tap was, but not where a lean ended', () => {
+  it('knows a tap from a lean', () => {
     const { d, lean, trip } = down();
     lean(60, 0);
     d.run(100);
-    expect(trip.letGo(1, d.now)).toBeNull();
+    expect(trip.letGo(1, d.now)).toBe(false);
     d.run(100);
     trip.touch(2, 30, 40, d.now);
     d.run(80);
-    expect(trip.letGo(2, d.now)).toEqual({ x: 30, y: 40 });
+    expect(trip.letGo(2, d.now)).toBe(true);
   });
 
   it('listens to one finger', () => {
     const { d, trip } = down();
-    trip.touch(2, 10, 10, d.now);
+    expect(trip.touch(2, 10, 10, d.now)).toBe(false);
     trip.move(2, 300, 300);
     d.run(500);
-    expect(trip.letGo(2, d.now)).toBeNull();
+    expect(trip.letGo(2, d.now)).toBe(false);
     expect(trip.bike.speed).toBe(0);
   });
 
@@ -347,6 +416,58 @@ describe('riding', () => {
     d.trip.rideTo({ ...place('WYEP'), x: x + 500, y: CHAPEL_HILL.y }, d.now);
     d.run(3000);
     expect(d.trip.bike.x).toBeGreaterThan(x + 490);
+  });
+
+  it('crosses the country by itself in seconds, from high up, and says where it goes', () => {
+    const d = ride(place('WKCR'));
+    d.trip.rideTo(place('KEXP'), d.now);
+    d.run(1500);
+    expect(d.trip.depth).toBeLessThan(0.5);
+    expect(d.trip.here).toEqual([]);
+    expect(d.trip.next?.short).toBe('KEXP');
+    d.run(5000);
+    expect(d.trip.depth).toBe(1);
+    expect(d.trip.here[0]?.short).toBe('KEXP');
+    expect(d.trip.bike.speed).toBe(0);
+  });
+
+  it('is down on the road all the way when it is not far', () => {
+    const d = ride(place('WFMU'));
+    d.trip.rideTo(place('WXPN'), d.now);
+    d.run(100);
+    expect(d.trip.here.map((s) => s.short)).toContain('WFMU');
+    d.run(FEEL.dive);
+    expect(d.trip.depth).toBe(1);
+  });
+
+  it('gets to every station from every other without a jump over the Great Lakes', () => {
+    const packed = readFileSync(`${import.meta.dirname}/land.txt`, 'utf8');
+    const shores = unpack(sections(packed).get('coast') ?? '')
+      .map((l) => thin(l, 3))
+      .filter((l) => l.length > 12)
+      .sort((a, b) => b.length - a.length)
+      .slice(0, 40);
+    for (const landBy of [roughShore(), landIn(shores)]) {
+      for (const [a, b] of [
+        ['WKCR', 'KEXP'],
+        ['KEXP', 'WKCR'],
+        ['WMSE', 'WYEP'],
+        ['WKCR', 'The Current'],
+        ['The Current', 'WYEP'],
+        ['WXYC', 'WMSE'],
+      ] as const) {
+        const d = ride(place(a), landBy);
+        d.trip.rideTo(place(b), d.now);
+        let jumps = 0;
+        for (let i = 0; i < 70; i++) {
+          d.run(100);
+          if (d.trip.hop) jumps++;
+        }
+        expect(jumps, `${a} to ${b}`).toBe(0);
+        const { x, y } = place(b);
+        expect(Math.hypot(d.trip.bike.x - x, d.trip.bike.y - y), `${a} to ${b}`).toBeLessThan(15);
+      }
+    }
   });
 });
 

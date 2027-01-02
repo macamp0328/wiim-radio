@@ -768,16 +768,23 @@ The same page, where there is no house.
   just don't make it driving a car. Make it riding a bike", and "Ride, not drive". So the page never says car or drive, in its
   words, to a screen reader or in the code. The rider is seen from the side (from above a bike is only a line), looks left
   or right, tips up or down the way it goes, and its light points exactly there. The drawings keep the car they were picked with.
-- **Proposed while building, his to change:** the bike starts where he left it, else (the page just opened) at the station that
-  plays, else at Chapel Hill. With nobody in reach the key says "Ride to" the nearest and the bike goes by itself, so there is no dead end and a way for
-  whoever cannot drag (`inspiration.md`, lesson 8). A tap on a face close up rides there and never tunes. There is no strip: the
+- **Where it starts** (1 Jan 2027, after riding it): "Bike rides pretty good. But it shouldn't always start just where my finger
+  presses. Bike should start as current station or home". So the feel stays as it is. Each time the ride is opened the bike stands at
+  the station that plays; with nothing on, at home, the same place the signal map draws; where home is not known or not in the lower
+  48, at Chapel Hill. A touch dives in where the bike stands and never moves it, and after coming up it goes on from where it is. Home
+  that comes late moves it only while nobody has touched anything, and a station tuned on the way does not move it.
+- **Read from that, not his words:** a tap on a face rides there by itself from the whole country too, or the West would be a long lean
+  away. At the speed he liked, New York to Seattle would take 25 seconds, so on a long way the bike starts high over the country and
+  comes down as it nears: about 5 seconds, at the same speed on the glass. The speed under the finger is untouched. It turns to go round the
+  Great Lakes, and the key says where it is going.
+- **Proposed while building, his to change:** with nobody in reach the key says "Ride to" the nearest and the bike goes by itself, so there is no dead end and a way for
+  whoever cannot drag (`inspiration.md`, lesson 8). A tap on a face rides there and never tunes. There is no strip: the
   dark line on the card has what the station in reach plays, and the one that is on has a ring on the map and its key held down.
   Close up only, a wide window sees further than a phone, and there the card stands in the corner.
 - **The way in: B, a "Road trip" key beside Screensaver on the signal map**, with the rider on it (Miles, 31 Dec 2026, of three that were
   drawn; the builder's pick was a bike with no word on it). Where the map is too narrow for both, it stands under Screensaver and
   the map grows by its height, so no face moves for it. Its back key says "Back to the map", as each screen's leads to where its key is.
-- **Still open:** whether it is smooth on his phone, and
-  whether it comes back up too soon after he lets go. It goes live only when he has ridden it and says yes.
+- **Still open:** whether the new start is right, and whether the long ride is. It goes live only when he has tried them and says yes.
 
 ## 24. The welcome letter (#562, #571)
 

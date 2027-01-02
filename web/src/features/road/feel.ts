@@ -19,7 +19,7 @@ export const FEEL = {
   rise: 900,
   /** Milliseconds it stays down once the finger has gone and the bike stands. */
   linger: 750,
-  /** Milliseconds for the bike to jump to where you touched. */
+  /** Milliseconds for the bike to jump a bay, when it rides by itself. */
   hop: 300,
   /** Miles out to sea before the bike turns along the coast. */
   offshore: 25,

@@ -88,7 +88,8 @@ The front is a deck, like a portable radio:
   **Open the status page**, **Saved songs**, **Bigger keys and text**, **Button sounds** and
   **Little figures**. The public site also has **Even out loud stations** and **What is this?**, which brings the welcome letter back.
 - **Road trip** (its key is on the signal map, by Screensaver): the lower 48 with their true roads, and
-  you on a bike. Touch the country and you dive in there; lean your finger and the bike goes that way; let go and you come back up.
+  you on a bike. You start at the station that plays, or at home when nothing does. Touch the country and you dive in where you
+  are; lean your finger and the bike goes that way; let go and you come back up. Tap a station's face and you ride there by yourself.
   Stations rise as you near them, and the key at the foot tunes the one you hear. Riding never changes what is on. On a
   computer the arrow keys ride, **Enter** tunes and **Escape** comes back up.
 - **Round the back** (on the Mac's page only, for now): two knobs and a speaker. One knob goes from a cup of tea to a

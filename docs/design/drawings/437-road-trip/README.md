@@ -7,7 +7,8 @@
 > **Where it stands:** **A, dive and rise, with the finger leading the car, is picked** (Miles, 30 Dec 2026, after driving the rough
 > version), and he gave the go to build it on 31 Dec 2026: "yes, build away. I told you what I liked". It is in `web/src/features/road/`, at
 > `#/road`. The other ways stay as drawings that were not picked. The way in is **B, a key on the signal map** (Miles, 31 Dec 2026; just below).
-> Still open: whether it is smooth on his phone, and whether it comes back up too soon. His words are in
+> He rode it on 1 Jan 2027 ("Bike rides pretty good"), and since then the bike starts at the station that plays or at home, never under
+> the finger, as it does in the drawings below. His words are in
 > [`decisions.md`](../../decisions.md), section 23. Issue [#437](https://github.com/macamp0328/wiim-radio/issues/437), and where the map data comes from is in
 > [`docs/road-trip-research.md`](../../../road-trip-research.md).
 

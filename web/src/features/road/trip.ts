@@ -1,7 +1,7 @@
 // The bike's sums: diving in, riding, coasting and coming back up (#437). It draws nothing and asks the
 // time of nobody: `step(now)` moves everything on, and says when it wants to be asked again.
 import { FEEL, MILE } from './feel';
-import { inReach, nearest } from './near';
+import { far, inReach, nearest } from './near';
 import type { Place, Spot } from './places';
 
 /** The country's own box, in kilometres. */
@@ -26,12 +26,10 @@ interface Finger {
   ox: number;
   oy: number;
   at: number;
-  /** It has just touched the country and the land is still rising to meet it. */
+  /** It has just touched the whole country, and the land is still rising to meet it. */
   landing: boolean;
   /** It has pulled the bike, so letting go is no tap. */
   leaned: boolean;
-  /** The bike stood here when the finger came. */
-  far: boolean;
 }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -42,6 +40,18 @@ const turnTo = (from: number, to: number) => Math.atan2(Math.sin(to - from), Mat
 /** How far the pedals turn (radians) for each kilometre, and where they may start again from nought. */
 const PEDAL = 0.055;
 const TURNS = Math.PI * 20;
+/**
+ * On a long way by itself the bike sees as far ahead as this many times a phone's width to where it goes, so
+ * it starts high over the country and comes down as it nears. Its speed on the glass is the same as ever:
+ * New York to Seattle takes about 5 seconds, where close up all the way it would be 25.
+ */
+const AHEAD = 1.2;
+/** Seconds the camera takes to get there. */
+const LIFT = 0.25;
+/** So near (km) to where it has to turn, it turns: about what it covers in a frame, high up. */
+const TURN = 45;
+/** It plans its way no further than this (km) from land: nearer than it may go, for it cuts a corner. */
+const CLOSE = 25;
 
 export class Trip {
   bike = {
@@ -62,15 +72,20 @@ export class Trip {
   places: readonly Place[] = [];
   /** Nothing coasts, jumps or eases (the listener asked for less motion). */
   still = false;
-  /** How far the last jump has come: where from, and since when. */
+  /** Somebody has ridden it: from now on it stands only where they leave it. */
+  touched = false;
+  /** How far the last jump over a bay has come: where from, and since when. */
   hop: { x: number; y: number; at: number } | null = null;
   /** Everyone in reach, whoever has the big key first. */
   here: Place[] = [];
   private glide: { from: number; to: number; at: number; ms: number } | null = null;
   private finger: Finger | null = null;
   private keys = new Set<string>();
-  /** A place the bike rides to by itself. */
-  private bound: { to: Place; stuck: number } | null = null;
+  /**
+   * A place the bike rides to by itself. `via`: where it turns, to go round the water. `high`: a long way,
+   * and it is still up over the country.
+   */
+  private bound: { to: Place; via: Spot | null; stuck: number; high: boolean } | null = null;
   private quiet = 0;
   private last = 0;
   private landBy: LandBy;
@@ -111,10 +126,6 @@ export class Trip {
   }
   onScreen(p: Spot, v = this.view()): Spot {
     return { x: (p.x - v.x) * v.z + this.mid.x, y: (p.y - v.y) * v.z + this.mid.y };
-  }
-  private onLand(x: number, y: number): Spot {
-    const v = this.view();
-    return { x: v.x + (x - this.mid.x) / v.z, y: v.y + (y - this.mid.y) / v.z };
   }
 
   // ---- the land
@@ -182,30 +193,17 @@ export class Trip {
 
   // ---- the finger, the keys, and the bike by itself
 
-  touch(id: number, x: number, y: number, now: number): void {
-    if (this.finger) return;
+  /** False when another finger leads already. */
+  touch(id: number, x: number, y: number, now: number): boolean {
+    if (this.finger) return false;
+    this.touched = true;
     this.bound = null;
     this.keys.clear();
-    const far = this.depth < 0.5;
-    if (far) {
-      const to = this.meant(x, y);
-      if (to) this.put(to, true, now);
-    }
-    this.finger = { id, x, y, ox: x, oy: y, at: now, landing: far, leaned: false, far };
+    // Wherever it touches, the bike stays where it is: the finger leads it from there.
+    const landing = this.depth < 0.5;
+    this.finger = { id, x, y, ox: x, oy: y, at: now, landing, leaned: false };
     this.dive(now);
-  }
-
-  /** On the whole country a touch on a face means its city, and one on the bike means here. */
-  private meant(x: number, y: number): Spot | null {
-    const v = this.view();
-    const off = (p: Spot) => {
-      const at = this.onScreen(p, v);
-      return Math.hypot(at.x - x, at.y - y);
-    };
-    if (off(this.bike) < 26) return null;
-    const s = this.places.reduce<Place | null>((a, b) => (a && off(a) <= off(b) ? a : b), null);
-    // Beside the mast, not on it.
-    return s && off(s) < 16 ? { x: s.x + 5, y: s.y + 8 } : this.onLand(x, y);
+    return true;
   }
 
   move(id: number, x: number, y: number): void {
@@ -214,17 +212,19 @@ export class Trip {
     this.finger.y = y;
   }
 
-  /** The finger has gone. Where it was, if that was a tap close up: on a face, it means "go there". */
-  letGo(id: number, now: number): Spot | null {
+  /** The finger has gone. True if that was a tap: on a face, it means "go there". */
+  letGo(id: number, now: number): boolean {
     const f = this.finger;
-    if (f?.id !== id) return null;
+    if (f?.id !== id) return false;
     this.finger = null;
     this.quiet = now;
-    return !f.leaned && !f.far && now - f.at < FEEL.tap ? { x: f.x, y: f.y } : null;
+    const pulled = f.leaned || Math.hypot(f.x - f.ox, f.y - f.oy) > FEEL.rest;
+    return !pulled && now - f.at < FEEL.tap;
   }
 
   press(key: string, now: number): void {
     if (this.finger) return;
+    this.touched = true;
     this.bound = null;
     this.keys.add(key);
     this.dive(now);
@@ -240,9 +240,52 @@ export class Trip {
   /** Rides to a station by itself: for whoever cannot drag, and where there is nobody to hear. */
   rideTo(to: Place, now: number): void {
     this.releaseAll();
-    this.dive(now);
-    if (this.still) this.put({ x: to.x + 5, y: to.y + 8 }, false, now);
-    else this.bound = { to, stuck: 0 };
+    this.touched = true;
+    if (this.still) {
+      this.dive(now);
+      this.put({ x: to.x + 5, y: to.y + 8 }, false, now);
+      return;
+    }
+    const via = this.bend(to);
+    const high = this.heightFor(this.wayTo(to, via)) < 1;
+    this.bound = { to, via, stuck: 0, high };
+    if (high) this.glide = null;
+    else this.dive(now);
+  }
+
+  /** How close up (`depth`) the camera may be with this much of the way (km) still to go. */
+  private heightFor(way: number): number {
+    const z = (AHEAD * this.base) / Math.max(1, way);
+    return clamp(Math.log(z / this.farZ) / Math.log(this.nearZ / this.farZ), 0, 1);
+  }
+  private wayTo(to: Spot, via: Spot | null): number {
+    return via ? far(this.bike, via) + far(via, to) : far(this.bike, to);
+  }
+
+  /** Is there land all the way, or a bay it can cross? */
+  private clear(a: Spot, b: Spot): boolean {
+    const steps = Math.ceil(far(a, b) / 30);
+    for (let i = 1; i < steps; i++) {
+      const [x, y] = [a.x + ((b.x - a.x) * i) / steps, a.y + ((b.y - a.y) * i) / steps];
+      if (!this.landBy(x, y, CLOSE)) return false;
+    }
+    return true;
+  }
+  /** Where to turn on the way, when the Great Lakes or the Gulf lie in it. Null: straight on. */
+  private bend(to: Spot): Spot | null {
+    const { bike } = this;
+    if (this.clear(bike, to)) return null;
+    const [dx, dy] = [to.x - bike.x, to.y - bike.y];
+    // The least way round first, to either side.
+    for (let off = 0.05; off <= 0.8; off += 0.05) {
+      for (const along of [0.5, 0.35, 0.65, 0.2, 0.8]) {
+        for (const side of [off, -off]) {
+          const at = { x: bike.x + dx * along - dy * side, y: bike.y + dy * along + dx * side };
+          if (this.landBy(at.x, at.y, 0) && this.clear(bike, at) && this.clear(at, to)) return at;
+        }
+      }
+    }
+    return null;
   }
 
   /** The way the bike is asked to go, as pixels a second. */
@@ -272,7 +315,13 @@ export class Trip {
       return d ? [(dx / d) * top * 0.6, (dy / d) * top * 0.6] : [0, 0];
     }
     if (this.bound) {
-      const { to } = this.bound;
+      const { to, via } = this.bound;
+      if (via) {
+        const [dx, dy] = [via.x - this.bike.x, via.y - this.bike.y];
+        const d = Math.hypot(dx, dy);
+        if (d > TURN) return [(dx / d) * top, (dy / d) * top];
+        this.bound.via = null;
+      }
       const [dx, dy] = [to.x + 5 - this.bike.x, to.y + 8 - this.bike.y];
       const d = Math.hypot(dx, dy) * this.nearZ;
       if (d < 4) {
@@ -299,7 +348,9 @@ export class Trip {
       bike.vx = bike.vy = bike.speed = 0;
       return;
     }
-    const km = (v * dt) / this.nearZ;
+    // High over the country the same speed on the glass covers more of it.
+    const z = this.bound?.high ? this.view().z : this.nearZ;
+    const km = (v * dt) / z;
     const before = { x: bike.x, y: bike.y };
     const way = Math.atan2(bike.vy, bike.vx);
     if (!this.roll((bike.vx / v) * km, (bike.vy / v) * km)) {
@@ -311,7 +362,9 @@ export class Trip {
     const across = Math.cos(way);
     if (Math.abs(across) > 0.2) bike.face = across > 0 ? 1 : -1;
     if (!this.still)
-      bike.pedal = (bike.pedal + Math.hypot(bike.x - before.x, bike.y - before.y) * PEDAL) % TURNS;
+      bike.pedal =
+        (bike.pedal + Math.hypot(bike.x - before.x, bike.y - before.y) * (z / this.nearZ) * PEDAL) %
+        TURNS;
     // Riding itself, it may run up against the sea: then it jumps the bay.
     if (this.bound && Math.hypot(bike.x - before.x, bike.y - before.y) < km * 0.35) {
       this.bound.stuck += dt;
@@ -342,8 +395,15 @@ export class Trip {
       f.ox = f.x - clamp(f.x - f.ox, -30, 30);
       f.oy = f.y - clamp(f.y - f.oy, -30, 30);
     }
+    if (this.bound?.high) {
+      const to = this.heightFor(this.wayTo(this.bound.to, this.bound.via));
+      this.depth += (to - this.depth) * (1 - Math.exp(-dt / LIFT));
+      this.bound.high = this.depth < 0.95;
+      if (!this.bound.high) this.dive(now);
+    }
     this.ride(dt, now);
-    this.here = inReach(this.places, this.bike, this.here[0]?.slot ?? null);
+    // Up there it passes everyone too fast to be heard: the card says where it is going.
+    this.here = this.bound?.high ? [] : inReach(this.places, this.bike, this.here[0]?.slot ?? null);
 
     if (this.bike.speed || this.bound || this.keys.size) this.quiet = now;
     if (this.glide || this.hop || this.bike.speed || this.bound || this.keys.size) return 'frame';
@@ -358,8 +418,8 @@ export class Trip {
     return this.glide ? 'frame' : null;
   }
 
-  /** The nearest station, near enough to hear or not. */
+  /** The nearest station, near enough to hear or not; on a long way by itself, the one it rides to. */
   get next(): Place | null {
-    return nearest(this.places, this.bike);
+    return this.bound?.high ? this.bound.to : nearest(this.places, this.bike);
   }
 }

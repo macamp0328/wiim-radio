@@ -46,17 +46,18 @@ writeFileSync(
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Road trip, to try out</title>
-<meta name="claude:search" content="A map of the lower 48 United States with its true roads and someone on a bike, to ride with a finger. Touch the country to dive in, lean to ride, let go to come back up. Radio stations rise as cartoon faces when the bike nears them. A silent try-out with sample songs.">
+<meta name="claude:search" content="A map of the lower 48 United States with its true roads and someone on a bike, to ride with a finger. Touch the country to dive in where the bike stands, lean to ride, let go to come back up, tap a face to ride there. Radio stations rise as cartoon faces when the bike nears them. A silent try-out with sample songs.">
 <style>
 ${css.join('\n').replaceAll('</style', '<\\/style')}
-#try{position:fixed;z-index:9999;left:50%;top:64px;translate:-50% 0;width:min(340px,calc(100% - 32px));padding:14px 16px;border:3px solid #2a1a2e;border-radius:12px;background:#fff8e6;color:#2a1a2e;font:18px/1.25 VT323,monospace;pointer-events:none}
-#try[hidden]{display:none}
+.try-card{position:fixed;z-index:9999;left:50%;top:64px;translate:-50% 0;width:min(340px,calc(100% - 32px));padding:14px 16px;border:3px solid #2a1a2e;border-radius:12px;background:#fff8e6;color:#2a1a2e;font:18px/1.25 VT323,monospace}
+.try-card p{margin:0}
+.try-card button{display:block;width:100%;min-height:48px;margin:10px 0}
+.try-card button,.try-again{border:2px solid #2a1a2e;border-radius:10px;background:#2a1a2e;color:#fff8e6;font:20px/1 VT323,monospace;cursor:pointer}
+.try-again{position:fixed;z-index:9999;left:50%;top:6px;translate:-50% 0;min-width:64px;height:40px}
 </style>
 </head>
 <body>
 <div id="root"></div>
-<p id="try">To try out: the real screen, with sample songs and no sound. Touch the country, lean your finger, let go.</p>
-<script>addEventListener('pointerdown',()=>{document.getElementById('try').hidden=true},{once:true,capture:true})</script>
 <script type="module">${js[0].replaceAll('</script', '<\\/script').replaceAll('<!--', '<\\!--')}</script>
 </body>
 </html>

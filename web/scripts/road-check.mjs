@@ -1,7 +1,7 @@
 // Does the road trip ride well? Builds the page, puts a finger on it in headless Chrome, and rides from
-// Chapel Hill to New York; then says how many frames a second it draws on a processor slowed 4 times.
+// Chapel Hill to New York, and with one tap to Seattle; then says how many frames a second it draws on a processor slowed 4 times.
 //
-//   npm run check:road                about 40 seconds; exits 1 on a fault
+//   npm run check:road                about 50 seconds; exits 1 on a fault
 //   npm run check:road -- --shots     also pictures of each stop, in .shots/road/
 //
 // The frames are drawn with this computer's graphics chip, which is faster than a phone's: they say whether
@@ -34,7 +34,8 @@ const home = spot(35.91, -79.06);
 const CHAPEL_HILL = { x: home.x + 6, y: home.y + 9 };
 const PHILADELPHIA = spot(39.95, -75.16);
 const NEW_YORK = spot(40.71, -74.01);
-const KANSAS = spot(38.5, -98.5);
+const NEVADA = spot(39.5, -117);
+const SEATTLE = spot(47.6, -122.3);
 
 const faults = [];
 const ok = (good, what) => {
@@ -147,9 +148,11 @@ async function journey(live, chrome) {
   await wait(1200);
   ok((await p.drawn()) === was, 'nothing is drawn while nothing moves');
 
-  const home = p.at(CHAPEL_HILL);
-  await p.down(home.x, home.y);
+  // A finger on empty land, at the other end of the country: the bike dives in where it stands.
+  const thumb = p.at(NEVADA);
+  await p.down(thumb.x, thumb.y);
   await wait(700);
+  ok((await p.says()).name === 'Tune WXYC', 'a touch far away leaves the bike where it stands');
   was = await p.drawn();
   await wait(400);
   ok((await p.drawn()) === was, 'nor under a finger that rests');
@@ -158,7 +161,7 @@ async function journey(live, chrome) {
   const lean = (from, to) => {
     const [dx, dy] = [to.x - from.x, to.y - from.y];
     const long = Math.hypot(dx, dy);
-    return p.move(home.x + (dx / long) * 110, home.y + (dy / long) * 110);
+    return p.move(thumb.x + (dx / long) * 110, thumb.y + (dy / long) * 110);
   };
   const began = Date.now();
   await lean(CHAPEL_HILL, PHILADELPHIA);
@@ -192,14 +195,38 @@ async function journey(live, chrome) {
   says = await p.says();
   ok(says.on === 'true' && name === `Tune ${says.name}`, `the key tunes: ${name}`);
 
-  const empty = p.at(KANSAS);
-  await p.down(empty.x, empty.y);
+  // One tap on a face, across the whole country. The face stands over its city.
+  const face = p.at(SEATTLE);
+  const tapped = Date.now();
+  await p.down(face.x, face.y - 17);
   await wait(60);
   await p.up();
-  await wait(800);
-  await p.shot('6-kansas');
+  await wait(1500);
   says = await p.says();
-  ok(/^Ride to/.test(says.name), `in Kansas a tap leads on: "${says.name}", ${says.where}`);
+  ok(
+    says.name === 'Ride to KEXP',
+    `a tap on a far face rides there: "${says.name}", ${says.where}`,
+  );
+  await p.shot('6-on-its-way');
+  for (let i = 0; i < 300 && (await p.says()).name !== 'Tune KEXP'; i++) await wait(50);
+  says = await p.says();
+  const took = (Date.now() - tapped) / 1000;
+  ok(
+    says.name === 'Tune KEXP' && took < 9,
+    `New York to Seattle by itself in ${took.toFixed(1)} s: "${says.name}"`,
+  );
+  await p.shot('7-seattle');
+  await wait(2800);
+  // Off into the empty West, where the key leads on.
+  await p.down(thumb.x, thumb.y);
+  await wait(600);
+  await p.move(thumb.x + 110, thumb.y);
+  for (let i = 0; i < 100 && !/^Ride to/.test((await p.says()).name); i++) await wait(50);
+  await wait(300);
+  await p.up();
+  await wait(300);
+  says = await p.says();
+  ok(/^Ride to/.test(says.name), `where nobody is the key leads on: "${says.name}", ${says.where}`);
   await p.tab.evaluate(`document.querySelector('.road-tune').click()`);
   for (let i = 0; i < 240 && !/^Tune/.test((await p.says()).name); i++) await wait(50);
   says = await p.says();
@@ -224,7 +251,7 @@ async function journey(live, chrome) {
     return (await p.tab.evaluate('location.hash')) === is;
   };
   await wait(700);
-  await p.shot('7-the-way-in');
+  await p.shot('8-the-way-in');
   await p.tab.evaluate(`document.querySelector('.map-keys a[href="#/road"]').click()`);
   ok(await hash('#/road'), "the map's key opens it");
   await wait(700);
@@ -235,6 +262,10 @@ async function journey(live, chrome) {
 
 /** With less motion wanted: down and up at once, and no coasting. */
 async function still(live, chrome) {
+  const on = await open(chrome, live, { w: 390, h: 844, dpr: 2 }, { set: 'house' });
+  const first = await on.says();
+  ok(first.on === 'true', `with a station on, it opens there: "${first.name}", ${first.where}`);
+  await on.shot('0-a-station-plays');
   const p = await open(chrome, live, { w: 390, h: 844, dpr: 2 }, { calm: true });
   const at = p.at(PHILADELPHIA);
   await p.down(at.x + 3, at.y);
@@ -268,6 +299,15 @@ async function pace(live) {
       ok(rate > 50, line);
     };
     const at = p.at({ x: PHILADELPHIA.x + 20, y: PHILADELPHIA.y + 20 });
+    await count('across the country by itself, and back', async () => {
+      for (const city of [SEATTLE, PHILADELPHIA]) {
+        const face = p.at(city);
+        await p.down(face.x, face.y - 17);
+        await wait(60);
+        await p.up();
+        await wait(8500);
+      }
+    });
     await p.down(at.x, at.y);
     await wait(900);
     await count('riding round Philadelphia and New York', async () => {

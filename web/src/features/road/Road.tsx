@@ -13,13 +13,12 @@ import { Key, Readout, useReducedMotion, Well } from '../../theme';
 import { songBox } from '../keys/what';
 import { StationFace } from '../screensaver/faces/StationFace';
 import { useTunedOnAir } from '../tuning';
-import { type Bike, left } from './kept';
 import { type Land, roughShore } from './land';
 import { howFar } from './near';
 import { paint, type Shown } from './paint';
 import { type Palette, paletteOf } from './palette';
 import { draw, faceSvg, pictures } from './pictures';
-import { CHAPEL_HILL, type Place, placesOf } from './places';
+import { type Bike, type Place, placesOf, startOf } from './places';
 import { breathe, theLand } from './roads';
 import { Trip } from './trip';
 import { Waits } from './Waits';
@@ -62,7 +61,7 @@ export default function Road({ from }: { from?: Bike }) {
 
 function Ride({ from }: { from?: Bike }) {
   const { onAir } = useTunedOnAir();
-  const { stations, playing: held, mode, switching, actions } = onAir;
+  const { stations, playing: held, mode, switching, listener, actions } = onAir;
   const playing = held && sounds(held) ? held.slot : null;
   const still = useReducedMotion();
   const [land, setLand] = useState<Land | null>(null);
@@ -76,16 +75,16 @@ function Ride({ from }: { from?: Bike }) {
   const faces = new Map(stations.map((st) => [st.slot, faceKey(st)]));
   const worn = [...faces.values()].join('|');
 
-  const [trip] = useState(() => {
-    const at = placesOf(stations).find((s) => s.slot === playing) ?? CHAPEL_HILL;
-    const made = new Trip({ x: at.x + 6, y: at.y + 9 }, roughShore());
-    const parked = from ?? left.bike;
-    if (parked) {
-      Object.assign(made.bike, parked, { face: Math.cos(parked.turn) < 0 ? -1 : 1 });
-    }
+  const [{ trip, guess }] = useState(() => {
+    const shore = roughShore();
+    // The one being tuned in, if somebody came here in the middle of that.
+    const on = stations.find((st) => st.tuning)?.slot ?? playing;
+    const start = startOf(places, on, listener, shore);
+    const made = new Trip(start.at, shore);
+    if (from) Object.assign(made.bike, from, { face: Math.cos(from.turn) < 0 ? -1 : 1 });
     // Already here, so that the very first picture has its stations and its keys.
     made.places = places;
-    return made;
+    return { trip: made, guess: { open: start.guess && !from, shore } };
   });
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -94,6 +93,8 @@ function Ride({ from }: { from?: Bike }) {
   /** Whose name is on the big key. */
   const told = useRef<number | null>(null);
   const shown = useRef<Shown[]>([]);
+  /** The face the finger came down on. */
+  const pressedFace = useRef<Shown | null>(null);
   const wake = useRef(() => {});
   // What a frame reads, always the newest.
   const now = useRef({ land, playing, faces });
@@ -184,7 +185,6 @@ function Ride({ from }: { from?: Bike }) {
       watcher?.disconnect();
       document.removeEventListener('visibilitychange', onHidden);
       window.removeEventListener('blur', onBlur);
-      left.bike = { x: trip.bike.x, y: trip.bike.y, turn: trip.bike.turn };
     };
   }, [trip]);
 
@@ -194,6 +194,18 @@ function Ride({ from }: { from?: Bike }) {
     trip.still = still;
     wake.current();
   }, [trip, places, still, playing, land, worn]);
+
+  // Home that comes late still decides, until somebody has touched anything. So does a home on an island,
+  // which only the true shore knows is land. After that nothing but riding moves the bike: not a station
+  // that is tuned either.
+  useLayoutEffect(() => {
+    if (!guess.open || trip.touched) return;
+    const start = startOf(places, null, listener, land?.by ?? guess.shore);
+    if (start.guess) return;
+    guess.open = false;
+    trip.put(start.at, false);
+    wake.current();
+  }, [trip, guess, places, listener, land]);
 
   useLayoutEffect(() => {
     told.current = around.here[0] ?? around.next;
@@ -254,6 +266,7 @@ function Ride({ from }: { from?: Bike }) {
   const busy = mode === 'house' && switching !== null;
   const tune = useCallback(
     (st: StationRow) => {
+      guess.open = false;
       if (mode === 'house' && switching) {
         if (switching.slot !== st.slot) actions.toast(`Switching to ${switching.name}`, 'warn');
         return;
@@ -269,7 +282,7 @@ function Ride({ from }: { from?: Bike }) {
       }
       void actions.play(st.slot);
     },
-    [mode, switching, actions],
+    [mode, switching, actions, guess],
   );
   const rowOf = (slot: number | null | undefined) => stations.find((st) => st.slot === slot);
   const main = rowOf(around.here[0]);
@@ -340,12 +353,15 @@ function Ride({ from }: { from?: Bike }) {
   const letGo = (e: React.PointerEvent, tapped: boolean) => {
     const tap = trip.letGo(e.pointerId, performance.now());
     wake.current();
-    if (!tap || !tapped) return;
-    // A tap on a face close up: go there.
-    const face = shown.current.find(
-      (s) => Math.hypot(s.x - tap.x, s.y - tap.y) < Math.max(24, s.size / 2 + 6),
-    );
-    if (face) goTo(face.place.slot);
+    // A tap on a face: go there, across the whole country too.
+    if (tap && tapped && pressedFace.current) goTo(pressedFace.current.place.slot);
+  };
+  /** The face nearest to a finger, as far as a fingertip reaches. */
+  const faceAt = (x: number, y: number) => {
+    const off = (s: Shown) => Math.hypot(s.x - x, s.y - y);
+    return shown.current
+      .filter((s) => off(s) < Math.max(24, s.size / 2 + 6))
+      .reduce<Shown | null>((a, b) => (a && off(a) <= off(b) ? a : b), null);
   };
 
   const song = main ? songBox(main) : null;
@@ -365,7 +381,9 @@ function Ride({ from }: { from?: Bike }) {
           onPointerDown={(e) => {
             if (e.button) return;
             e.currentTarget.setPointerCapture?.(e.pointerId);
-            trip.touch(e.pointerId, ...at(e), performance.now());
+            // As it stands now: the country has dived away under the finger by the time it lifts.
+            const face = faceAt(...at(e));
+            if (trip.touch(e.pointerId, ...at(e), performance.now())) pressedFace.current = face;
             wake.current();
           }}
           onPointerMove={(e) => {

@@ -2,8 +2,8 @@
 // them. Everything of it, its roads above all, is asked for only here, when somebody opens it.
 import { type ComponentType, useCallback, useEffect, useState } from 'react';
 import { Key } from '../../theme';
-import type { Bike } from './kept';
 import { askRoads } from './packed';
+import type { Bike } from './places';
 import { Waits } from './Waits';
 
 type Screen = ComponentType<{ from?: Bike }>;
